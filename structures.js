@@ -16,14 +16,14 @@ export function tunnels(code,total,reverse){
 const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMaterial({color:0x414e5b})
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
-export function underground({ranges,offset,length,bar,panel,layout}){
+export function underground({ranges,offset,length,bar,panel,layout,extra}){
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
   for(let d=Math.max(start,offset);d<Math.min(end,offset+length);d+=8){
    const n=Math.min(8,end-d),m=d+n/2
    const twin=layout(m).x>10&&Math.abs(layout(m).other-layout(m).own)<1
-   if(twin)bar(m,11.25,9.85,12.5,.6,n+.52,slate)
-   bar(m,0,9.85,12.5,.6,n+.52,slate)
+   if(twin)bar(m,11.25,9.85,12.5+extra(m),.6,n+.52,slate).translateX(extra(m)/2)
+   bar(m,0,9.85,12.5+extra(m),.6,n+.52,slate).translateX(-extra(m)/2)
    for(const s of [-1,1]){
     bar(m,s*5.57,3.7,.52,7.5,n+.54,grey)
     bar(m,s*5.28,1.79,.08,.35,n+.37,slate)
@@ -45,11 +45,11 @@ export function underground({ranges,offset,length,bar,panel,layout}){
     bar(d+dir*6,x,11.5,13,.96,13,grass)
     for(let j=0;j<6;j++)bar(d+dir*3,x+j*2-5,12.6,2.2,1+(j%3),3,grass)
    }
-   bar(d+dir*5,5.6,10.9,25,1.2,11,grey)
-   bar(d+dir*5,5.6,11.7,26,.5,11,grass)
+   bar(d+dir*5,5.6,10.9,25+2*extra(d),1.2,11,grey)
+   bar(d+dir*5,5.6,11.7,26+2*extra(d),.5,11,grass)
   }
   for(const d of [start,end])if(d>=offset&&d<=offset+length){
-   bar(d,0,10.43,14,1.65,2,grey)
+   bar(d,0,10.43,14+extra(d),1.65,2,grey).translateX(-extra(d)/2)
    for(const s of [-1,1])bar(d,s*6.4,5,1.36,10,2,grey)
    if(d===start)panel(d-1.03,0,10.44,6.6,1.45,c=>{
     c.fillStyle='#144938';c.fillRect(0,0,1024,256)

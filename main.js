@@ -1,3 +1,5 @@
+import {laneProfile,trafficX,mergeAssist} from './lanes.js'
+let lanes
 import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
@@ -33,7 +35,7 @@ city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
- let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev)
+ let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers,idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
 }
@@ -46,6 +48,7 @@ function reset(start=0){
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';keys={};lap=1;manualSong=null
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
+ lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
  guidance=itinerary([...ev,...features],restStops(idx,network[rid]?.code),length,idx===6&&reverse,idx===5)
  // Include the junction shared by the first and last samples of a ring.
  const seam=ev.find(e=>e[9]==='junction'&&e[0]===0&&looping())
@@ -252,13 +255,14 @@ function loop(now){
   x+=((x<0?-2:2)-x)*Math.min(1,dt*8)
   turn=0
  }
- steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62,auto?2:3.62)
- if(!auto&&Math.abs(x)>3.6)v=Math.max(0,v-dt*34)
+ steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62-lanes.extra(d),auto?2:3.62)
+ if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)))v=Math.max(0,v-dt*34)
+ if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
  d+=v*dt
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
  advance(traffic,d,dt,gates)
- for(const a of traffic){
-  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-a.x)<1+a.width/2&&penalty<0){
+ for(const [i,a] of traffic.entries()){
+  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficX(a,lanes.extra(a.d),i))<1+a.width/2&&penalty<0){
    v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
   }
  }
@@ -294,7 +298,7 @@ function loop(now){
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
+ draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,x:trafficX(a,lanes.extra(a.d),i),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

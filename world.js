@@ -1,3 +1,4 @@
+import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
 import {interchange,underground,tunnels} from './structures.js'
@@ -195,16 +196,26 @@ for(let h of [145,246]){let w=h===145?30:13;box(tower,0,h,0,w,9,w,ivory);box(tow
 for(const mat of [vermillion,ivory,black]){const bars=tower.children.filter(o=>o.material===mat),mesh=new T.InstancedMesh(cube,mat,bars.length);bars.forEach((b,i)=>{b.updateMatrix();mesh.setMatrixAt(i,b.matrix);tower.remove(b)});tower.add(mesh)}
 glow(tower,0,333,0,13,13,0xff4422)
 
-let ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
-export function at(d,x=0,y=0,opposite=false){
+let widen=()=>0,ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
+export function at(d,x=0,y=0,opposite=false,physical=false){
  let t=T.MathUtils.clamp(d/L,0,1),p=long?curve.getPoint(t):curve.getPointAt(t),dir=long?curve.getTangent(t):curve.getTangentAt(t)
  const deck=layout(base+d)
+ // The median stays fixed. Move shoulder fixtures with the outer edge,
+ // while car coordinates and extra markings are already in physical metres.
+ if(!physical){
+  if(opposite&&x>=3.3)x+=widen(d)
+  if(!opposite&&x<=-3.3)x-=widen(d)
+  if(!opposite&&x>=14.5)x+=widen(d)
+ }
  if(opposite){x+=deck.x;y+=deck.other}else y+=deck.own
  p.addScaledVector(dir,d<0?d:d>L?d-L:0);p.addScaledVector(dir.clone().cross(up).normalize(),x);p.y+=y
  return p
 }
-function align(obj,d,x=0,y=0){obj.position.copy(at(d,x,y));obj.lookAt(at(d-2,x,y))}
-export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[]){
+function align(obj,d,x=0,y=0,physical=false){
+ obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
+}
+export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes){
+ widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  long=west
  if(track){scene.remove(track);track.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose();if(o.geometry&&o.geometry!==cube&&!o.isSprite)o.geometry.dispose();if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}})}
@@ -223,12 +234,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let parts=[]
  const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
  const o=new T.Object3D()
- function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
+ function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y,Math.abs(x)<4&&w>9);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
  function plate(d,x,y,w,h,draw){
   const t=tex(512,192,draw);t.userData.sign=true
   align(add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track),d-.08,x,y)
  }
- const bays=equipment({tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
+ const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
  rampList=ramps
  function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
@@ -254,6 +265,55 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  strip(-5,0,5,0,roadMat,18,false,true)
  strip(-.08,.026,.08,.026,white,1,true,true)
+ // Additional lane separators and tapered hatch marks on both carriageways.
+ for(const opposite of [false,true]){
+  const points=[],uv=[],side=opposite?1:-1
+  function paint(d,x,e,z,width){
+   const p=(m,u)=>at(m,side*u,.042,opposite,true)
+   const a=p(d,x),b=p(d,x+width),c=p(e,z+width),f=p(e,z)
+   for(const v of [a,b,c,a,c,f])points.push(v.x,v.y,v.z)
+   uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
+  }
+  for(let d=-48;d<L+64;d+=4){
+   const extra=widen(d)
+   for(let n=0;n<2;n++){
+    const extent=extra-n*laneWidth,x=4+n*laneWidth
+    if(extent<.28)continue
+    if((origin+d)%12===0)paint(d,x-.08,d+4,x-.08,.16)
+    if(extent<2.65&&(origin+d)%8===0)paint(d,x+.08,d+2,x+extent-.18,.21)
+   }
+  }
+  if(points.length)add(geometry(points,uv),white,track)
+ }
+ for(const end of lanes.warnings){
+  const d=end-origin-400
+  if(d< -400||d>L)continue
+  if(d>=0){
+  block(d,-6.5,1.8,.16,3.6,.16,0xa7b6c3)
+  plate(d,-6.5,3.5,4.6,1.85,c=>{
+   c.fillStyle='#ffbe17';c.fillRect(0,0,512,192)
+   c.fillStyle='#131a22';c.font='bold 75px sans-serif';c.textAlign='center'
+   c.fillText('車線減少',256,86);c.font='bold 44px sans-serif';c.fillText('LANES END   400 m',256,158)
+  })
+  }
+  const lost=Math.round((widen(d)-widen(end-origin))/laneWidth)
+  for(let lane=0;lane<lost;lane++)for(const back of [340,270,204]){
+   const m=end-origin-back-(lost-1-lane)*115,edge=4+widen(d)-laneWidth*(lane+.5)
+   if(m<0||m>L)continue
+   for(let k=0;k<20;k++){
+    const x=-edge+k*.065
+    align(o,m+k*.45,x,.054,true);o.scale.set(.23+(k>13?(20-k)*.18:0),.018,.51);o.updateMatrix()
+    parts.push([o.matrix.clone(),0xfff0bf])
+   }
+  }
+ }
+ // Transverse expansion joints at stable world intervals.
+ for(let d=Math.ceil(origin/72)*72-origin;d<L;d+=72){
+  if(open(d)||ranges.some(([a,b])=>origin+d>a&&origin+d<b))continue
+  const w=widen(d)
+  block(d,-w/2,.012,9.38+w,.017,.14,0x212934)
+  block(d+.09,-w/2,.012,9.38+w,.017,.035,0x899398)
+ }
  const joist=flat(0x384257)
  for(const side of [-1,1]){
   strip(side*4,.025,side*4.15,.025,white,1,false,true)
@@ -318,11 +378,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
   const overhead=layout(base+pos)
   const side=town||open(pos)||(overhead.x<10.7&&overhead.other>overhead.own)
-  const x=side?(open(pos)?-11.8:-6.9):0,y=side?3.6:6.9
+  const x=side?(open(pos)?-11.8:-6.9):-widen(pos)/2,y=side?3.6:6.9
   if(side)block(pos,x,1.85,.16,3.7,.16,0x94a1b5)
   else{
    for(const s of [-1,1])block(pos,s*5.2,4,.18,8,.24,0x94a1b5)
-   for(const h of [6.1,7.6])block(pos,0,h,10.7,.15,.32,0x8497ae)
+   for(const h of [6.1,7.6])block(pos,-widen(pos)/2,h,10.7+widen(pos),.15,.32,0x8497ae)
   }
   const t=tex(1024,256,c=>{
    c.fillStyle=town?'#164a95':'#006846';c.fillRect(0,0,1024,256)
@@ -342,7 +402,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   })
   t.userData.sign=true
   const sign=add(new T.PlaneGeometry(side?5.4:9.4,side?1.55:2.45),flat(0xffffff,t),track)
-  align(sign,pos-.3,x,y)
+  align(sign,pos-.3,x,y,!side)
  }
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
@@ -368,13 +428,13 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  const player=ev?model3:vela
  vela.visible=model3.visible=false
  for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
- align(player,d,x,.04);player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
+ align(player,d,x,.04,true);player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.49
  for(const wheel of spinners)wheel.rotation.x=-d/.35
  const back=hood?.3:cam.aspect<.85?10:7.55
- cam.position.copy(at(d-back,x*.87,hood?1.34:2.45))
- cam.lookAt(at(d+13,x*.88,hood?1.15:-.11))
+ cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
+ cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
  cam.fov=(cam.aspect<.9?68:54)+Math.min(v,95)*.14
  if(shot>=0){
   const portrait=cam.aspect<.95
@@ -403,14 +463,14 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
-  const z=d+dist,side=i%2?2:-2
+  const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
   r.visible=dist<420&&dist>-20&&z<L
   if(r.visible){
-   r.position.copy(at(z,side,.045,true))
-   r.lookAt(at(z+2,side,.045,true))
+   r.position.copy(at(z,side,.045,true,true))
+   r.lookAt(at(z+2,side,.045,true,true))
   }
  })
- rivals.forEach((r,i)=>{let t=traffic[i];r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45;if(r.visible){align(r,t.d,t.x,.035);for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28}})
+ rivals.forEach((r,i)=>{let t=traffic[i];r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45;if(r.visible){align(r,t.d,t.x,.035,true);for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28}})
  tower.visible=!long&&tower.position.distanceToSquared(cam.position)<1600000;
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.
@@ -476,7 +536,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
  if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random})
- underground({ranges,offset,length:L,bar,panel,layout})
+ underground({ranges,offset,length:L,bar,panel,layout,extra:m=>widen(m-offset)})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})
  const isE1=net?.code==='E1'

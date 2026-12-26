@@ -48,3 +48,9 @@ https://maps.gsi.go.jp/development/vt.html
 highways.json は国土交通省 国土数値情報 N06-23 の高速道路区間から、データ基準時点の路線形状を抽出し、地図背景向けに簡略化したものです。CC BY 4.0。時系列情報は収録していません。
 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2023.html
 第三京浜、横浜横須賀道路、東京湾アクアライン等の補完線は network.json と同じ国土地理院ベクトルタイル等の加工データです。
+
+車線数は国土交通省「令和3年度 全国道路・街路交通情勢調査 一般交通量調査」箇所別基本表（東京都・神奈川県・千葉県）を参照し、ゲームの距離に合わせて加工しました。上下合計からの方向別配分、増減位置、車線幅、路面表示には推定が含まれます。
+https://www.mlit.go.jp/road/census/r3/
+https://www.mlit.go.jp/road/census/r3/data/csv/kasyo13.csv
+https://www.mlit.go.jp/road/census/r3/data/csv/kasyo14.csv
+https://www.mlit.go.jp/road/census/r3/data/csv/kasyo12.csv

@@ -1,5 +1,5 @@
 // Scenic props only. Spacings are anchored to route metres across streamed sections.
-export function equipment({origin,length,at,block,events,boards,ramps,layout,plate,code,tubes}){
+export function equipment({widen,origin,length,at,block,events,boards,ramps,layout,plate,code,tubes}){
  const bays=[]
  const reserved=[...boards.map(b=>b.pos),...events.map(e=>e[0])]
  const free=(m,r)=>!reserved.some(p=>Math.abs(p-m)<r)&&!ramps.some(({from,dir})=>Math.abs(m-from-dir*74)<r+120)
@@ -46,7 +46,7 @@ export function equipment({origin,length,at,block,events,boards,ramps,layout,pla
    block(d-.72,s*2+.19,5.66,.19,.19,.07,0xd94932)
    block(d-.72,s*2-.15,5.65,.22,.22,.07,0x466b79)
   }
-  for(const y of [6.1,6.95])block(d,0,y,10.8,.16,.52,0xa6afb9)
+  for(const y of [6.1,6.95])block(d,-widen(d)/2,y,10.8+widen(d),.16,.52,0xa6afb9)
   for(let i=-5;i<=5;i++)block(d,i,6.5,.09,1.33,.12,0xbec6d6,(i%2?.82:-.82))
  })
  each(2400,2120,(d,i)=>{
