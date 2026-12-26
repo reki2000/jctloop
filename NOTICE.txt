@@ -35,3 +35,8 @@ https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 ゲームの道路線形と行政区域を照合し、通過地点と地名を編集。municipality-data.json
 短い通過区間、海上、所属未定地等は一部省略。暫定境界を含む概算であり、現地の標識位置とは異なります。
+
+structures.json は国土地理院ベクトルタイル（試験公開 experimental_bvmap、ズーム14）の道路データを加工し、首都高のトンネル区間とJCT周辺の道路線を抽出したものです。上下順を演出用の高さに換算。短区間の省略・補間があります。
+https://maps.gsi.go.jp/development/vt.html
+https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html
+料金所、非常駐車帯、速度取締機、距離標等はゲーム上の演出を含み、現地の配置を示すものではありません。
