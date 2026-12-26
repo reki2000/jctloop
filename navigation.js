@@ -30,7 +30,7 @@ function duration(t){
  const s=Math.max(1,Math.ceil(t)),two=x=>String(x).padStart(2,'0')
  return (s>=3600?Math.floor(s/3600)+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60)
 }
-export function navigatorPanel(panel){
+export function navigatorPanel(panel,nextTrack){
  let key='',last=-1,rows=[],times=[],oldPlan
  return (all,plan,d,v,run,wet,weather,fast,en,auto)=>{
   const coming=all.filter(e=>e[0]>d).slice(0,4)
@@ -42,7 +42,12 @@ export function navigatorPanel(panel){
    top.textContent=en?'UP NEXT':'この先'
    const sub=document.createElement('span')
    sub.textContent=en?'DIST.　 DEMO ETA':'距離　 デモ所要'
-   top.append(sub);panel.append(top)
+   const btn=document.createElement('button')
+   btn.id='nextTrack';btn.title=en?'Next track (N)':'次の曲 (N)'
+   btn.setAttribute('aria-label',btn.title)
+   btn.innerHTML='<svg viewBox="0 0 20 16"><path d="M2 1v14l11-7zM14 1h3v14h-3z"/></svg>'
+   btn.onclick=nextTrack
+   top.append(btn,sub);panel.append(top)
    rows=coming.map(e=>{
     const row=document.createElement('div')
     row.className='upcoming'

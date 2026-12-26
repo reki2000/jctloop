@@ -1,3 +1,4 @@
+import {westDistance} from './west.js'
 // Approximate game chainages, in the stored path direction (not GPS guidance).
 // Sources: MLIT N06-23 road sections and junctions, Shutoko PA directory
 // https://www.shutoko.jp/use/pa/ and published per-road interchange distance
@@ -24,7 +25,7 @@ const west=[
 274/赤塚/Akatsuka 288.9/美合/Miai 305.8/豊田上郷SA/Toyota-Kamigo 318/東郷/Togo 333.6/守山/Moriyama
 352.5/尾張一宮/Owari-Ichinomiya +366/羽島/Hashima 381.7/養老SA/Yoro 398/伊吹/Ibuki 418/多賀SA/Taga
 424.5/湖東三山/Koto-Sanzan 438/黒丸/Kuromaru 451.7/菩提寺/Bodaiji 465.6/草津/Kusatsu
-474.6/大津SA/Otsu 490.4/桂川/Katsuragawa 516/吹田SA/Suita`),
+474.6/大津SA/Otsu 492.4/桂川/Katsuragawa`),
  ...rows(`
 24.1/西宮名塩SA/Nishinomiya-Najio 38.4/赤松/Akamatsu 55.8/社/Yashiro 75.6/加西SA/Kasai
 94.5/安富/Yasutomi 106.6/揖保川/Ibogawa 125.7/上月/Kozuki 136.4/楢原/Narahara
@@ -32,9 +33,9 @@ const west=[
 209.5/大佐SA/Osa 228.8/神郷/Shingo 249.2/帝釈峡/Taishakukyo 265.9/本村/Honmura
 283.1/七塚原SA/Nanatsukahara 302/江の川/Gonokawa 322.2/本郷/Hongo 339.9/安佐SA/Asa
 363.2/筒賀/Tsutsuga 379.1/吉和SA/Yoshiwa 395.5/深谷/Fukatani 408.5/朝倉/Asakura
-432.2/鹿野SA/Kano 455.7/荷卸峠/Nioroshi-Toge 473.4/湯田温泉/Yuda-Onsen 487.5/美東SA/Mito
+432.2/鹿野SA/Kano 455.7/荷卸峠/Nioroshi-Toge 472.4/湯田温泉/Yuda-Onsen 487.5/美東SA/Mito
 505.5/伊佐/Isa 529.1/王司/Oji`,518.14),
- ...rows('+1058.9/壇之浦/Dannoura -1060.4/めかり/Mekari'),
+ ...rows('+1057.8/壇之浦/Dannoura -1060.4/めかり/Mekari'),
  ...rows('6.2/吉志/Kishi -34.9/直方/Nogata +36.3/鞍手/Kurate 54.5/古賀SA/Koga 73.4/須恵/Sue',1065.77)
 ]
 
@@ -59,7 +60,7 @@ const network={
  E6:rows('15.5/守谷SA/Moriya 36.1/谷田部東/Yatabe-Higashi 50.4/千代田/Chiyoda 63.2/美野里/Minori 72.9/友部SA/Tomobe 85.5/田野/Tano 101.9/東海/Tokai 117.8/日立中央/Hitachi-Chuo 136.8/中郷SA/Nakago 150.5/関本/Sekimoto 169.4/湯ノ岳/Yunotake'),
  E14:rows('+4.7/京葉市川/Keiyo-Ichikawa 17/幕張/Makuhari'),
  E14T:rows('16.2/市原SA/Ichihara 42.9/君津/Kimitsu'),
- E16:rows('25.8/横須賀/Yokosuka'),
+ E16:rows('24.1/横須賀/Yokosuka'),
  E17:rows('13.9/三芳/Miyoshi 34.8/高坂SA/Takasaka 50.1/嵐山/Ranzan 63.7/寄居/Yorii 75.5/上里SA/Kamisato 98.5/駒寄/Komayose 111.2/赤城/Akagi 118.5/赤城高原SA/Akagi-Kogen 135.5/下牧/Shimomoku 146/谷川岳/Tanigawadake 157.5/土樽/Tsuchitaru'),
  E18:rows('15.5/甘楽/Kanra 42.1/横川SA/Yokokawa 68.8/佐久平/Sakudaira'),
  E20:rows('23.3/石川/Ishikawa 46.5/藤野/Fujino 56.5/談合坂SA/Dangozaka 74.7/初狩/Hatsukari 92.4/釈迦堂/Shakado 103.9/境川/Sakaigawa 118/双葉SA/Futaba 142.5/八ヶ岳/Yatsugatake'),
@@ -67,7 +68,7 @@ const network={
  E50:rows('11.8/波志江/Hashie 26.6/太田強戸/Ota-Godo 47.1/出流原/Izuruhara 77/壬生/Mibu 125.8/笠間/Kasama'),
  E51:rows('8.7/湾岸幕張/Wangan-Makuhari 35.1/酒々井/Shisui 51.6/大栄/Taiei 68.5/佐原/Sawara'),
  E81:rows('22.2/日光口/Nikkoguchi'),
- E83:rows('-7.6/都筑/Tsuzuki +15/保土ヶ谷/Hodogaya'),
+ E83:rows('-7.6/都筑/Tsuzuki +15.7/保土ヶ谷/Hodogaya'),
  E83Y:rows('8.7/戸塚/Totsuka'),
  E84S:rows('9.7/西湘/Seisho'),
  E85:rows('+9.4/平塚/Hiratsuka -15.4/大磯/Oiso +24.3/小田原/Odawara'),
@@ -76,6 +77,6 @@ const network={
 
 // Return fresh tuples so reversing or sorting a route cannot alter later runs.
 export function restStops(idx,code){
-  const list=idx===5?west:idx===6?network[code]:null
+  const list=idx===5?west.map(([m,...row])=>[westDistance(m),...row]):idx===6?network[code]:null
   return Array.isArray(list)?list.map(row=>row.slice()):[]
 }

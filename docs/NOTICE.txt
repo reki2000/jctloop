@@ -28,3 +28,10 @@ https://www.shutoko.jp/driving/route/entrance-exit/
 
 音楽 0.mp3〜23.mp3 と title.mp3 は本作向けに AudioGen で生成。音楽素材単体の再利用に対する MIT 許諾はありません。
 Three.js — MIT. See THREE-LICENSE.txt.
+Barlow Condensed © The Barlow Project Authors (SIL Open Font License 1.1, Barlow-OFL.txt).
+
+国土交通省 国土数値情報 行政区域データ N03-2025（2025年1月1日時点）
+https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html
+CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
+ゲームの道路線形と行政区域を照合し、通過地点と地名を編集。municipality-data.json
+短い通過区間、海上、所属未定地等は一部省略。暫定境界を含む概算であり、現地の標識位置とは異なります。

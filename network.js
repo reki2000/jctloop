@@ -1,5 +1,19 @@
+import {interchanges,junction,rampType} from './interchanges.js'
 export const [network,towers]=await Promise.all(['network','towers'].map(n=>fetch('./'+n+'.json').then(r=>r.json())))
 const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
+for(const r of network){
+ const extra=interchanges[r.code]||[]
+ r.ev=r.ev.filter(e=>!extra.some(a=>a[1]===e[1]))
+ // These two ramps belong to adjacent routes at the same interchange.
+ if(r.code==='B')r.ev=r.ev.filter(e=>e[1]!=='中環大井南')
+ if(r.code==='E1AW')r.ev=r.ev.filter(e=>e[1]!=='駒門SIC')
+ r.ev.push(...extra)
+ r.ev.sort((a,b)=>a[0]-b[0])
+}
+function access(r,row,rev){
+ const [d,j]=row
+ return j.includes('JCT')?'junction':rampType(r,j,d,rev,row[10])
+}
 export function choose(host,en,launch){
  const t=(a,b)=>en?b:a
  host.innerHTML='<h3>'+t('首都圏の路線','Expressway network')+' · '+network.length+'</h3><input id="search" placeholder="'+t('路線・IC・JCT・駅を検索','Road, IC, JCT or station')+'"><select id="roads" size="5"></select><canvas width="900" height="310"></canvas><label>'+t('逆方向','Reverse')+'<input type="checkbox" id="reverse"></label><label>'+t('開始地点','Start')+'<select id="begin"></select></label><button id="launch">'+t('この路線を走る　→','Start route　→')+'</button>'
@@ -9,7 +23,7 @@ export function choose(host,en,launch){
   g.clearRect(0,0,900,310);begin.innerHTML='';$('launch').disabled=!r
   if(!r)return
   begin.add(new Option(t('全区間','Entire road'),0))
-  for(const e of flip.checked?[...r.ev].reverse():r.ev)begin.add(new Option(e[1+en]+' · '+e[5+en]+t('駅',' Station'),Math.max(0,(flip.checked?(r.path.length-1)*25-e[0]:e[0])-350)))
+  for(const e of flip.checked?[...r.ev].reverse():r.ev)if(access(r,e,flip.checked))begin.add(new Option(e[1+en]+' · '+e[5+en]+t('駅',' Station'),Math.max(0,(flip.checked?(r.path.length-1)*25-e[0]:e[0])-350)))
   const xs=r.path.map(p=>p[0]),ys=r.path.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,k=Math.min(820/w,240/h)
   const X=a=>450+(a-x-w/2)*k,Y=a=>155+(a-y-h/2)*k
   function line(p,c,b){g.beginPath();for(const [i,j] of p)g.lineTo(X(i),Y(j));g.strokeStyle=c;g.lineWidth=b;g.stroke()}
@@ -20,7 +34,7 @@ export function choose(host,en,launch){
  }
  function filter(){
   const q=$('search').value.trim().toLowerCase();list.innerHTML=''
-  network.forEach((r,i)=>{if([r.code,r.ja,r.en,...r.ev.flat()].join(' ').toLowerCase().includes(q))list.add(new Option((r.group?'':'首都高 ')+(label(r))+'　'+(en?r.en:r.ja)+'　'+((r.path.length-1)/40).toFixed(1)+' km',i))})
+  network.forEach((r,i)=>{if([r.code,r.ja,r.en,r.code.startsWith('E16')?'横横 よこよこ Yokoyoko':'',r.code==='B'?'Wangan 湾岸 首都高湾岸線':'',...r.ev.flat()].join(' ').toLowerCase().includes(q))list.add(new Option((r.group?'':'首都高 ')+(label(r))+'　'+(en?r.en:r.ja)+'　'+((r.path.length-1)/40).toFixed(1)+' km',i))})
   list.selectedIndex=0;update()
  }
  $('search').oninput=filter;flip.onchange=list.onchange=update
@@ -32,11 +46,40 @@ export function prepare(i,rev,paths,names,lessons,stops){
  paths[6]=rev?[...r.path].reverse():r.path
  names[11]=lessons[6]=[label(r)+' '+r.ja,label(r)+' '+r.en]
  stops.length=16
- return r.ev.map(([d,j,e,x,z,s,a,rail,m,b,ramps])=>{
+ return r.ev.filter(row=>access(r,row,rev)).map(([d,j,e,x,z,s,a,rail,m,b,ramps])=>{
  const n=stops.push([x/3,z/3,s,a])-1
  const dirs=['東','南東','南','南西','西','北西','北','北東'],eng=['E','SE','S','SW','W','NW','N','NE']
+ const kind=rampType(r,j,d,rev,ramps)
+ const branch=junction(r,j,network,label)
+ const type=branch?'junction':kind
+ const [jp,en]=branch||({entry:['入口・本線合流','Entry / Merge'],exit:['出口・一般道','Exit / Local road'],both:['出口・入口合流','Exit / Merge'],rest:['休憩施設','Rest area'],link:['路線接続','Road link']}[type])
+ if(!r.group&&!branch&&['entry','exit','both'].includes(type)&&!/[出入]口/.test(j)){
+  j+=type==='both'?' 出入口':type==='entry'?' 入口':' 出口'
+  e+=type==='both'?' Entry/Exit':type==='entry'?' Entry':' Exit'
+ }
  const info=ramps?'　入口 '+ramps[0]+' / 出口 '+ramps[1]:''
  const tr=v=>v.replaceAll('内回り','inner').replaceAll('外回り','outer').replaceAll('上り','inbound').replaceAll('下り','outbound').replaceAll('東行き','east').replaceAll('西行き','west').replaceAll('北行き','north').replaceAll('南行き','south').replaceAll('、',', ')
- return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):'')]
+ return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):''),jp,en,type]
  }).sort((a,b)=>a[0]-b[0])
+}
+
+// Launch just before the landmark rather than having the player hunt for it.
+export function quickRoutes(en,launch){
+ const box=document.createElement('section')
+ box.innerHTML='<h3>'+(en?'Featured drives':'路線・エリアから走る')+'</h3><div class="loopGrid"></div>'
+ for(const [code,ja,english,place] of [
+  ['B','湾岸線','Bayshore'],['E83','第三京浜','Daisan Keihin'],
+  ['E16','横横・横浜横須賀道路','Yokohama–Yokosuka'],['E17','練馬 → 大泉','Nerima → Oizumi'],
+  ['C1','竹橋JCT','Takebashi JCT','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
+  ['C2','扇大橋 → 江北','Ogi-ohashi → Kohoku','扇大橋'],['E16B','金沢支線 → 並木','Kanazawa → Namiki']
+ ]){
+  const i=network.findIndex(r=>r.code===code),r=network[i]
+  const start=place?Math.max(0,r.ev.find(e=>e[1]===place)[0]-1300):0
+  const button=document.createElement('button')
+  button.style.cssText='font-size:14px;padding:10px 3px'
+  button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)
+  button.onclick=()=>launch(i,false,start)
+  box.lastChild.append(button)
+ }
+ return box
 }

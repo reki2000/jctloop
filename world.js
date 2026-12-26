@@ -1,3 +1,5 @@
+import {junctions} from './junctions.js'
+import {westDistance} from './routes.js'
 import {tomeiScenery} from './tomei.js'
 import {tesla} from './tesla.js'
 import {pins} from './pins.js'
@@ -204,9 +206,13 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  track=new T.Group();scene.add(track);lamps=[]
  curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>new V(x,h==null?2.7*sin((i+origin/75)*.56):h*.28,z)));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  let parts=[]
+ const {ramps,boards,open}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
  function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
+ if(!opp&&x<=-4&&X<0&&open(d+2)){
+  if(x<-4.5||d%8)continue
+ }
  if(dashed&&d%12)continue
  let a=at(d,x,y,opp),b=at(d,X,Y,opp),c=at(d+4,X,Y,opp),e=at(d+4,x,y,opp)
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
@@ -237,6 +243,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let o=new T.Object3D()
  function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
+ if(s<0&&open(d))continue
  block(d,s*5,1.05,.11,.55,.14,0x48505d)
  if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0){
@@ -256,14 +263,62 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    block(d,x+4,y+8,2,.1,.22,0xffe8bc)}
   }
  }
- for(let [d,jp,en,num] of events){
- let pos=Math.max(34,d-65)
- const overhead=layout(base+pos)
- if(overhead.x<10.7&&overhead.other>overhead.own)continue
- for(let s of [-1,1])block(pos,s*5.2,4,.18,8,.24,0x94a1b5)
- for(let h of [6.1,7.6])block(pos,0,h,10.7,.15,.32,0x8497ae)
- let t=tex(1024,256,c=>{c.fillStyle='#007451';c.fillRect(0,0,1024,256);c.strokeStyle=c.fillStyle='white';c.lineWidth=6;c.strokeRect(7,7,1010,242);c.font='bold 134px sans-serif';c.fillText('↑',35,169);c.font='bold 75px sans-serif';c.fillText(jp,196,121,570);c.font='bold 42px Arial';c.fillText(en,199,192,570);c.beginPath();c.arc(887,128,84,0,2*PI);c.stroke();c.font='bold 69px Arial';c.textAlign='center';c.fillText(num,887,151)})
- t.userData.sign=true;let sign=add(new T.PlaneGeometry(8.6,2.15),flat(0xffffff,t),track);align(sign,pos-.3,0,6.84)
+ // A taper grows from the shoulder, then drops away from the deck.
+ for(const {from,dir} of ramps){
+  const point=(u,lift,outer)=>{
+   const spread=Math.max(0,u-34)
+   const edge=-4.66-spread*spread*.00136
+   return at(from+dir*u,edge-outer*Math.min(4.6,u*.096),lift-.00038*Math.max(0,u-62)**2)
+  }
+  function band(a,b,y,h,mat,start=0){
+   const points=[],uv=[]
+   for(let u=start;u<188;u+=4){
+    const A=point(u,y,a),B=point(u,h,b),C=point(u+4,h,b),D=point(u+4,y,a)
+    for(const v of [A,B,C,A,C,D])points.push(v.x,v.y,v.z)
+    const k=u/18,l=(u+4)/18
+    uv.push(0,k,1,k,1,l,0,k,1,l,0,l)
+   }
+   const g=geometry(points,uv);g.computeVertexNormals()
+   const m=add(g,mat,track);m.receiveShadow=true
+  }
+  band(0,1,-.012,-.012,roadMat)
+  band(.89,.925,.012,.012,white)
+  band(.08,.115,.012,.012,white,48)
+  band(1,1,-.48,.88,concrete)
+  band(0,0,-.42,.88,concrete,68)
+  band(.96,1,.88,.88,rail)
+  for(let u=12;u<180;u+=12){
+   const p=point(u,.78,1)
+   o.position.copy(p);o.scale.set(.18,.16,.21);o.updateMatrix()
+   parts.push([o.matrix.clone(),0xffbc36])
+  }
+ }
+ for(const {pos,j,e,hint,arrow,badge,town} of boards){
+  const overhead=layout(base+pos)
+  const side=town||open(pos)||(overhead.x<10.7&&overhead.other>overhead.own)
+  const x=side?(open(pos)?-11.8:-6.9):0,y=side?3.6:6.9
+  if(side)block(pos,x,1.85,.16,3.7,.16,0x94a1b5)
+  else{
+   for(const s of [-1,1])block(pos,s*5.2,4,.18,8,.24,0x94a1b5)
+   for(const h of [6.1,7.6])block(pos,0,h,10.7,.15,.32,0x8497ae)
+  }
+  const t=tex(1024,256,c=>{
+   c.fillStyle=town?'#164a95':'#006846';c.fillRect(0,0,1024,256)
+   c.strokeStyle=c.fillStyle='white';c.lineWidth=6;c.strokeRect(7,7,1010,242)
+   if(town){
+    c.textAlign='center';c.font='bold 110px sans-serif';c.fillText(j,512,132,965)
+    c.font='bold 62px sans-serif';c.fillText(e,512,215,950);return
+   }
+   c.font='bold 112px sans-serif';c.fillText(arrow,20,137)
+   c.font='bold 75px sans-serif';c.fillText(j,160,93,610)
+   c.font='bold 40px sans-serif';c.fillText(e,164,146,600)
+   c.fillStyle='#e9ffad';c.font='bold 48px sans-serif';c.fillText(hint,30,222,960)
+   c.fillStyle='#f7fff9';c.fillRect(788,30,205,110)
+   c.fillStyle='#005c41';c.textAlign='center';c.font='bold 64px sans-serif';c.fillText(badge,891,107,183)
+  })
+  t.userData.sign=true
+  const sign=add(new T.PlaneGeometry(side?5.4:9.4,side?1.55:2.45),flat(0xffffff,t),track)
+  align(sign,pos-.3,x,y)
  }
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
@@ -430,7 +485,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false){
    function clear(p,r){return center.every(c=>(p.x-c.x)**2+(p.z-c.z)**2>(r+12)**2)}
    for(let d=Math.ceil(offset/95)*95;d<offset+L;d+=95){
      let j=ref(d),city=j<30000||Math.abs(j-345000)<33000||Math.abs(j-512000)<33000||j>1144000
-     let sea=tokai.river(d)||Math.abs(j-1059500)<920||Math.abs(j-251000)<650
+     let sea=tokai.river(d)||Math.abs(j-1055250)<920||Math.abs(j-251000)<650
      if(sea)continue
      for(let s of [-1,1]){
        if(city){
@@ -455,7 +510,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false){
      for(let d=fujiD-1100;d<fujiD+1000;d+=85)if(nearby(d,300)&&clear(at(local(d),150*orientation),99))mountain(d,150*orientation,34+sin(d)*6,99,green)
    }
    // A ship passing the Yui coast, plus fishing boats at Lake Hamana.
-   for(let [mark,side] of [[135970,-142],[136410,-235],[250930,120],[251140,-105],[1059700,170]]){
+   for(let [mark,side] of [[135970,-142],[136410,-235],[250930,120],[251140,-105],[1055450,170]]){
      const d=tokai.station(mark),x=side*orientation
      if(!nearby(d))continue
      bar(d,x,-11,26,7,91,maroon);bar(d,x,-6,25,4,86,navy)
@@ -464,18 +519,18 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false){
      bar(d+26,x,12,1,13,1,railWhite)
    }
    // Kyoto skyline, tapering white observation tower with red antenna.
-   if(nearby(485000)){
-     const p=at(local(485000),-115)
+   if(nearby(westDistance(485000))){
+     const p=at(local(westDistance(485000)),-115)
      function tier(y,r,R,h,mat){
        let o=add(new T.CylinderGeometry(r,R,h,20),mat,track)
        o.position.copy(p);o.position.y+=y
      }
-     bar(485000,-115,8,51,40,44,urban)
+     bar(westDistance(485000),-115,8,51,40,44,urban)
      tier(58,3,12,60,railWhite);tier(90,10,4,6,railWhite)
      tier(96,10,10,6,navy);tier(101,7,10,4,railWhite)
      for(let j=0;j<5;j++)tier(106+j*5,1,1,5,j%2?railWhite:red)
    }
-   for(let [start,len] of [...tokai.tunnels,[477000,1100],[531000,900],[794000,1900],[904000,1200]]){
+   for(let [start,len] of [...tokai.tunnels,[westDistance(477000),1100],[westDistance(531000),900],[westDistance(794000),1900],[westDistance(904000),1200]]){
      const end=start+len
      if(start>offset+L||end<offset)continue
      // Swept vault with continuous seams, amber lights and a dark portal.
@@ -516,7 +571,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false){
      g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
      add(g,vault,track)
    }
-   if(1155800-offset<L&&1155800>offset){
+   if(westDistance(1155800)-offset<L&&westDistance(1155800)>offset){
      let end=offset+L
      bar(end+25,0,17,138,46,24,urban)
      for(let j=-15;j<=15;j++)bar(end+12.5,j*4.4,17,.45,45,.65,railWhite)
@@ -539,8 +594,8 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false){
      beam(point(j),point(j+20),.63,railWhite);beam(point(j),at(local(bridge+j),s*6.4),.13,railWhite)
    }
  }
- for(let [d,jp] of events)if(d>offset&&d<offset+L&&/JCT|IC/.test(jp)){
-   for(let k=0;k<12;k++)bar(d+k*4,-7-k*.58,-.18,5,.3,4.3,cement)
+ for(let [d,jp] of events)if(d>offset&&d<offset+L&&/JCT/.test(jp)){
+
    bar(d+9,-7.8,1,5,1.25,.25,white)
    for(let j=-2;j<=2;j++)bar(d+8.8,-7.8+j,1,.49,1.22,.15,red).rotateZ(-.4)
    if(west){

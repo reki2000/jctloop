@@ -7,9 +7,9 @@ main{bottom:5%;width:max-content}#actions{display:flex;gap:10px;justify-content:
 @media(max-height:550px){#map canvas{width:145px}#map span{padding:4px;font-size:10px}#hint,#song{display:none}#touch button{height:39px}.playing #map,.playing #meters{bottom:49px}#guide{top:3%}#station{line-height:1.2}}
 .lesson{display:block;width:100%;text-align:left;margin:5px 0;padding:10px}.lesson small{float:right;color:#cbd5df}@media(max-width:620px){.lesson small{display:block;float:none;margin-top:5px}}
 .routeBadge{display:inline-flex;border:2px solid white;align-items:center;justify-content:center;border-radius:50%;width:34px;height:34px;font:700 16px Arial}
-#skip{padding:7px 13px;font-size:12px;margin-bottom:7px}
+
 #status{max-width:47vw;text-wrap:balance}#status:not(:empty){background:#091421c9;border-radius:7px;padding:6px 13px}
-@media(max-height:520px){#skip{padding:4px 7px}#status{font-size:11px}}
+@media(max-height:520px){#status{font-size:11px}}
 #title{display:block;background:none;padding:0;border:0;text-shadow:inherit}#title:after{content:"  ⌄";color:var(--lime)}#title:hover{color:var(--lime)}
 #search,#roads,#launch,#openRoads{display:block;width:100%;max-width:none;padding:10px;border-radius:8px;font:inherit;margin:8px 0}#search{background:#243551;color:white;border:1px solid #657388}#launch,#openRoads{background:var(--lime);color:#0c1727}#roads option{padding:5px}#roads option:checked{background:#127067;color:white}#network canvas{background:#081422;border-radius:9px}#launch:disabled{opacity:.4}
 #rpm{float:left;font:italic bold 12px Arial;color:var(--lime);margin-top:2px}@media(max-width:900px){#rpm{float:none;font-size:10px}}
@@ -26,8 +26,8 @@ main{bottom:5%;width:max-content}#actions{display:flex;gap:10px;justify-content:
 @media(max-width:690px) and (min-height:551px){#ahead{top:26%;width:47%;font-size:10px}.navHeading,.upcoming{padding:4px 5px;gap:3px}.navHeading{font-size:9px}#guide{top:11%}#station{max-width:90vw}}
 @media(max-height:550px){#ahead{top:23%;width:26%;font-size:10px}.navHeading,.upcoming{padding:3px 5px;gap:3px}.navHeading{font-size:9px}#map canvas{width:119px}}
 @media(max-width:690px) and (min-height:551px){
- .playing main:has(#skip:not([hidden])){bottom:5%}
- .playing #skip{margin:0}
+
+
  #ahead{width:49%}
  .upcoming span:last-child{min-width:3.2em}
 }
@@ -64,3 +64,16 @@ h1{font:italic 1000 clamp(54px,8.2vw,168px)/.98 Arial,sans-serif;letter-spacing:
 @media(max-aspect-ratio:4/5){.lobby #splash{justify-content:space-between;top:12%;height:81%;width:86%}.lobby #menu{width:100%;grid-template-columns:1fr 1fr}.lobby #menu button{padding:14px 10px;font-size:13px}#menu small{float:none;display:block;font-size:10px;margin-top:4px}#listen{bottom:-6%}h1{font-size:15.5vw}.lobby #shade{background:linear-gradient(0deg,#030b1de0,transparent 50%,#030b1dae)}}
 @media(max-height:550px){#range,.playing #range{bottom:166px;left:calc(3% + 125px);font-size:10px}#listen{display:none}#menu{gap:5px;width:230px}#menu button,#playerPanel button{padding:7px 13px;font-size:13px}h1{font-size:48px}.lobby #splash{left:5%}#playerPanel{padding:10px;width:280px}#playerPanel select{margin:8px 0}}
 #gear[hidden],#rev[hidden],#rpm[hidden]{display:none!important}#home{font-size:20px}.lobby #cut{z-index:-1}#listen{white-space:nowrap;max-width:86vw;overflow:hidden;text-overflow:ellipsis}
+@font-face{font-family:Barlow;src:url('/barlow.woff2') format('woff2');font-weight:700;font-display:swap}
+body{font-family:Barlow,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP",sans-serif;letter-spacing:.025em}
+h1,#speed,#timer,#gear,#rpm,#menu small,#range,#watermark,#song,.routeBadge,.upcoming strong{font-family:inherit}
+h1{font-family:Barlow,sans-serif;letter-spacing:-.035em}
+#speed,#timer{font-family:Barlow,sans-serif;letter-spacing:.01em}
+#nextTrack{display:grid;place-items:center;width:32px;height:26px;padding:0;color:var(--lime);pointer-events:auto;border-radius:6px}
+#nextTrack svg{fill:currentColor;width:15px}
+#returnTitle,.loopPick{background:var(--lime);color:#101b2c}
+.loopGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px}
+.loopPick{font-size:15px;padding:10px 3px}
+.loopPick small{display:block;font-size:11px;margin-top:3px}
+#actions{flex-wrap:wrap}
+@media(max-width:760px){#nextTrack{width:26px;height:21px}.navHeading{letter-spacing:0}}

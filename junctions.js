@@ -1,0 +1,50 @@
+// Chainage is local to the current streaming window. Keep complete tapers
+// across window boundaries, including the advance signs for the next window.
+export function junctions(events,length,rural){
+ const ramps=[],boards=[]
+ function ramp(pos,merge){
+  const dir=merge?-1:1
+  const from=pos-48*dir
+  ramps.push({from,dir})
+ }
+ function board(pos,j,e,hint,arrow,badge,town=false){
+  if(pos<4||pos>length+32)return
+  boards.push({pos,j,e,hint,arrow,badge,town})
+ }
+ for(const [d,j,e,code,,note,,branch,,kind] of events){
+  if(code==='town'){board(d,j,e,'','','',true);continue}
+  const rest=code==='rest'||/[SP]A/.test(j)
+  const fork=kind==='junction'||/JCT/.test(j)
+  const pair=rest||kind==='both'||(!kind&&/出入口|IC/.test(j))
+  const enter=kind==='entry'||(!kind&&!pair&&/入口/.test(j))
+  const exit=pair||fork||kind==='exit'||(!kind&&/出口/.test(j))
+  const badge=rest?'P':code
+  const hint=fork&&branch?'分岐　'+branch:branch||(fork?(note||'本線を直進'):rest?'休憩施設 ／ 本線は直進':enter?'左から合流':exit?'出口 ／ 本線は直進':'')
+  const arrow=enter?'↗':exit?'↖':'↑'
+  if(exit)ramp(d,false)
+  if(enter)ramp(d,true)
+  const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
+  if(exit||enter){
+   const advance=rural?1000:300
+   board(d-advance,name,e,hint,arrow,advance===1000?'1 km':'300 m')
+  }
+  board(d-72,name,e,hint,arrow,badge)
+  if(pair){
+   const merge=d+(rest?290:210)
+   ramp(merge,true)
+   board(merge-58,rest?j+' 出口合流':j.replace('出入口','').trim()+' 入口',e+' · Merge','左から本線に合流','↗',badge)
+  }
+ }
+ const open=d=>ramps.some(({from,dir})=>(d-from)*dir>=-2&&(d-from)*dir<=68)
+ // At shared IC / PA sites keep both names but use one gantry.
+ boards.sort((a,b)=>a.pos-b.pos)
+ for(let i=boards.length-1;i>0;i--){
+  const a=boards[i-1],b=boards[i]
+  if(!a.town&&!b.town&&b.pos-a.pos<36){
+   a.j+='・'+b.j
+   a.e+=' / '+b.e
+   boards.splice(i,1)
+  }
+ }
+ return {ramps,boards,open}
+}
