@@ -30,7 +30,7 @@ export function recycle(a,cars,d){
  a.v=a.cruise
 }
 // Process leaders before followers. A hard bound also protects against long frames.
-export function advance(cars,d,dt){
+export function advance(cars,d,dt,gates=[]){
  for(const a of cars)if(a.d<d-35||a.d>d+1150)recycle(a,cars,d)
  const leaders=new Map()
  for(const a of [...cars].sort((a,b)=>b.d-a.d)){
@@ -42,7 +42,11 @@ export function advance(cars,d,dt){
    accel-=1.7*(desired/Math.max(1,gap))**2
    limit=front.d-(front.length+a.length)*.5-5
   }
-  a.stop=accel<-.65
+  for(const gate of gates){
+   const gap=gate-a.d
+   if(gap>=-12&&gap<200)limit=Math.min(limit,a.d+dt*Math.sqrt(28+7*Math.max(0,gap-16)))
+  }
+  a.stop=limit<a.d+a.v*dt||accel<-.65
   a.v=Math.max(0,Math.min(a.v+Math.max(-7,accel)*dt,(limit-a.d)/Math.max(dt,.001)))
   a.d=Math.min(limit,a.d+a.v*dt)
   leaders.set(a.x,a)

@@ -67,18 +67,23 @@ export function prepare(i,rev,paths,names,lessons,stops){
 export function quickRoutes(en,launch){
  const box=document.createElement('section')
  box.innerHTML='<h3>'+(en?'Featured drives':'路線・エリアから走る')+'</h3><div class="loopGrid"></div>'
- for(const [code,ja,english,place] of [
+ for(const [code,ja,english,place,rev=false] of [
+  ['B','本牧ふ頭 → 大黒','Honmoku → Daikoku','本牧ふ頭'],
+  ['CA','海ほたる → 木更津','Umihotaru → Kisarazu','海ほたるPA'],
   ['B','湾岸線','Bayshore'],['E83','第三京浜','Daisan Keihin'],
   ['E16','横横・横浜横須賀道路','Yokohama–Yokosuka'],['E17','練馬 → 大泉','Nerima → Oizumi'],
+  ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
+  ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],
   ['C1','竹橋JCT','Takebashi JCT','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
   ['C2','扇大橋 → 江北','Ogi-ohashi → Kohoku','扇大橋'],['E16B','金沢支線 → 並木','Kanazawa → Namiki']
  ]){
   const i=network.findIndex(r=>r.code===code),r=network[i]
-  const start=place?Math.max(0,r.ev.find(e=>e[1]===place)[0]-1300):0
+  const marker=place?r.ev.find(e=>e[1]===place)[0]:0
+  const start=rev?(r.path.length-1)*25-marker-2050:Math.max(0,marker-1300)
   const button=document.createElement('button')
   button.style.cssText='font-size:14px;padding:10px 3px'
   button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)
-  button.onclick=()=>launch(i,false,start)
+  button.onclick=()=>launch(i,rev,start)
   box.lastChild.append(button)
  }
  return box

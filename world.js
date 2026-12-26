@@ -1,3 +1,6 @@
+import {interchange,underground,tunnels} from './structures.js'
+import {equipment} from './roadside.js'
+import {roadside} from './waterfront.js'
 import {junctions} from './junctions.js'
 import {westDistance} from './routes.js'
 import {tomeiScenery} from './tomei.js'
@@ -190,7 +193,7 @@ for(let h of [145,246]){let w=h===145?30:13;box(tower,0,h,0,w,9,w,ivory);box(tow
 for(const mat of [vermillion,ivory,black]){const bars=tower.children.filter(o=>o.material===mat),mesh=new T.InstancedMesh(cube,mat,bars.length);bars.forEach((b,i)=>{b.updateMatrix();mesh.setMatrixAt(i,b.matrix);tower.remove(b)});tower.add(mesh)}
 glow(tower,0,333,0,13,13,0xff4422)
 
-let track,curve,L,lamps=[],long=false,layout,base=0
+let ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
 export function at(d,x=0,y=0,opposite=false){
  let t=T.MathUtils.clamp(d/L,0,1),p=long?curve.getPoint(t):curve.getPointAt(t),dir=long?curve.getTangent(t):curve.getTangentAt(t)
  const deck=layout(base+d)
@@ -204,9 +207,27 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  long=west
  if(track){scene.remove(track);track.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose();if(o.geometry&&o.geometry!==cube&&!o.isSprite)o.geometry.dispose();if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}})}
  track=new T.Group();scene.add(track);lamps=[]
- curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>new V(x,h==null?2.7*sin((i+origin/75)*.56):h*.28,z)));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
+ ranges=tunnels(roadCode,total,reverse)
+ curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
+  const m=i*spacing+origin
+  let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
+  for(const [a,b] of ranges){
+   const t=Math.min(1,Math.max(0,Math.min(m-a+140,b-m+140)/260))
+   elevation-=t*t*(3-2*t)*6
+  }
+  return new V(x,elevation,z)
+ }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  let parts=[]
- const {ramps,boards,open}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
+ const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
+ const o=new T.Object3D()
+ function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
+ function plate(d,x,y,w,h,draw){
+  const t=tex(512,192,draw);t.userData.sign=true
+  align(add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track),d-.08,x,y)
+ }
+ const bays=equipment({tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
+ const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
+ rampList=ramps
  function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
@@ -240,13 +261,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  strip(-5,-.42,5,-.42,joist,1,false,true)
  strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
- let o=new T.Object3D()
- function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
  if(s<0&&open(d))continue
  block(d,s*5,1.05,.11,.55,.14,0x48505d)
  if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
- if((d+(s===1?20:0))%40===0){
+ if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(base+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
  block(d,s*5,4,.115,8,.115,0x404b60)
  block(d,s*4.35,8.32,1.54,.095,.13,0x566178,-s*.45)
@@ -309,7 +328,9 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     c.textAlign='center';c.font='bold 110px sans-serif';c.fillText(j,512,132,965)
     c.font='bold 62px sans-serif';c.fillText(e,512,215,950);return
    }
-   c.font='bold 112px sans-serif';c.fillText(arrow,20,137)
+   c.save();c.translate(82,88);c.rotate(arrow==='↖'?-.74:arrow==='↗'?.74:0)
+   c.beginPath();c.moveTo(0,-58);c.lineTo(46,-10);c.lineTo(14,-10);c.lineTo(14,54)
+   c.lineTo(-14,54);c.lineTo(-14,-10);c.lineTo(-46,-10);c.closePath();c.fill();c.restore()
    c.font='bold 75px sans-serif';c.fillText(j,160,93,610)
    c.font='bold 40px sans-serif';c.fillText(e,164,146,600)
    c.fillStyle='#e9ffad';c.font='bold 48px sans-serif';c.fillText(hint,30,222,960)
@@ -415,7 +436,7 @@ for(let i=0;i<pos.count;i++){
 }
 ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
-export function landscape(offset,west,bridge,events,net,towers,reverse=false){
+export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null){
  long=west
  for(let g of cityGroups)g.visible=!west
  const local=d=>d-offset, nearby=(d,r=1300)=>d>offset-r&&d<offset+L+r
@@ -450,6 +471,9 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false){
      plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
    }
  }
+ underground({ranges,offset,length:L,bar,panel,layout})
+ interchange({track,at,offset,length:L,net,events,bar,localCourse})
+ roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})
  const isE1=net?.code==='E1'
  const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
  if(net&&!isE1){

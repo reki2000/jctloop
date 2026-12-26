@@ -2,10 +2,10 @@
 // across window boundaries, including the advance signs for the next window.
 export function junctions(events,length,rural){
  const ramps=[],boards=[]
- function ramp(pos,merge){
+ function ramp(pos,merge,toll=false){
   const dir=merge?-1:1
   const from=pos-48*dir
-  ramps.push({from,dir})
+  ramps.push({from,dir,toll})
  }
  function board(pos,j,e,hint,arrow,badge,town=false){
   if(pos<4||pos>length+32)return
@@ -13,6 +13,11 @@ export function junctions(events,length,rural){
  }
  for(const [d,j,e,code,,note,,branch,,kind] of events){
   if(code==='town'){board(d,j,e,'','','',true);continue}
+  if(code==='toll'||code==='sight'){
+   const gate=code==='toll'
+   board(d-(gate?300:90),j,e,gate?'ETC専用　速度を落としてください':'','↑',gate?'300 m':'◆')
+   continue
+  }
   const rest=code==='rest'||/[SP]A/.test(j)
   const fork=kind==='junction'||/JCT/.test(j)
   const pair=rest||kind==='both'||(!kind&&/出入口|IC/.test(j))
@@ -21,8 +26,8 @@ export function junctions(events,length,rural){
   const badge=rest?'P':code
   const hint=fork&&branch?'分岐　'+branch:branch||(fork?(note||'本線を直進'):rest?'休憩施設 ／ 本線は直進':enter?'左から合流':exit?'出口 ／ 本線は直進':'')
   const arrow=enter?'↗':exit?'↖':'↑'
-  if(exit)ramp(d,false)
-  if(enter)ramp(d,true)
+  if(exit)ramp(d,false,!rest&&!fork&&rural)
+  if(enter)ramp(d,true,true)
   const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
   if(exit||enter){
    const advance=rural?1000:300
@@ -31,7 +36,7 @@ export function junctions(events,length,rural){
   board(d-72,name,e,hint,arrow,badge)
   if(pair){
    const merge=d+(rest?290:210)
-   ramp(merge,true)
+   ramp(merge,true,!rest)
    board(merge-58,rest?j+' 出口合流':j.replace('出入口','').trim()+' 入口',e+' · Merge','左から本線に合流','↗',badge)
   }
  }

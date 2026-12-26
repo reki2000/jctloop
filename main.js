@@ -1,3 +1,5 @@
+import {facilities} from './facilities.js'
+let gates=[]
 import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
 import {restStops} from './rest.js'
 let guidance=[],evCar=false,mapRange=0,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
@@ -23,20 +25,24 @@ import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
+const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
  let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,ev,idx===6?network[rid]:null,towers,idx===6&&reverse)
+ landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers,idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
 }
 function reset(start=0){
  topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
- ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx);plan=profile(paths[idx],idx>=5,fast,ev,idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';keys={};lap=1;manualSong=null
+ ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
+ const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
+ gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
+ plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';keys={};lap=1;manualSong=null
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
- guidance=itinerary(ev,restStops(idx,network[rid]?.code),length,idx===6&&reverse,idx===5)
+ guidance=itinerary([...ev,...features],restStops(idx,network[rid]?.code),length,idx===6&&reverse,idx===5)
  // Include the junction shared by the first and last samples of a ring.
  const seam=ev.find(e=>e[9]==='junction'&&e[0]===0&&looping())
  const terminal=ev.find(e=>e[0]>=length-20)||seam
@@ -233,11 +239,15 @@ function loop(now){
  turn=x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
+ if(!auto&&gates.some(g=>g-d<80&&g-d>-9)){
+  x+=((x<0?-2:2)-x)*Math.min(1,dt*8)
+  turn=0
+ }
  steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62,auto?2:3.62)
  if(!auto&&Math.abs(x)>3.6)v=Math.max(0,v-dt*34)
  d+=v*dt
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
- advance(traffic,d,dt)
+ advance(traffic,d,dt,gates)
  for(const a of traffic){
   if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-a.x)<1+a.width/2&&penalty<0){
    v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
@@ -266,7 +276,7 @@ function loop(now){
  if(text!==stamp){
  stamp=text;el('title').textContent=names[road][en]+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
  el('sign').innerHTML='<b>'+(/JCT/.test(next[1])?'<span class="routeBadge">'+next[3]+'</span>':'↑')+'</b><div>'+next[1+en]+'</div><small>'+(dist>=1000?km(dist):10*Math.ceil(dist/10)+' m')+'</small>'
- el('station').innerHTML=next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ el('station').innerHTML=['toll','sight'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
