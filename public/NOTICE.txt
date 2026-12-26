@@ -26,5 +26,5 @@ https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html
 https://www.shutoko.jp/driving/route/entrance-exit/
 このゲームは非公式です。案内や形状はゲーム用の概略で、現実の通行可否や規制を示すものではありません。
 
-音楽 0.mp3〜23.mp3 は本作向けに AudioGen で生成。音楽素材単体の再利用に対する MIT 許諾はありません。
+音楽 0.mp3〜23.mp3 と title.mp3 は本作向けに AudioGen で生成。音楽素材単体の再利用に対する MIT 許諾はありません。
 Three.js — MIT. See THREE-LICENSE.txt.

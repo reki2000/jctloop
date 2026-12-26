@@ -1,3 +1,5 @@
+import {tomeiScenery} from './tomei.js'
+import {tesla} from './tesla.js'
 import {pins} from './pins.js'
 import {decks} from './carriageways.js'
 import {vehicle,dimensions} from './fleet.js'
@@ -140,7 +142,31 @@ function car(){
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
  return group
 }
-const player=car()
+const vela=car(),model3=tesla()
+scene.add(model3)
+const teslaBrakes=[]
+model3.traverse(o=>{if(o.name==='brake')teslaBrakes.push(o)})
+scene.environment=cityReflection
+const reflections=new T.WebGLCubeRenderTarget(64,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+const probe=new T.CubeCamera(.3,360,reflections)
+let lastProbe=-1000
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFSoftShadowMap
+sun.castShadow=true
+sun.shadow.mapSize.set(soft?512:1024,soft?512:1024)
+Object.assign(sun.shadow.camera,{left:-19,right:19,bottom:-19,top:19,near:1,far:135})
+sun.shadow.camera.updateProjectionMatrix()
+sun.shadow.bias=-.0003;sun.shadow.normalBias=.023
+scene.add(sun.target)
+function shadeCar(group){
+ group.traverse(m=>{
+  if(!m.isMesh||m.material.transparent)return
+  m.castShadow=true
+  m.receiveShadow=!m.material.isMeshBasicMaterial
+ })
+}
+shadeCar(vela);shadeCar(model3)
+
 const up=new V(0,1,0)
 const tower=new T.Group()
 scene.add(tower)
@@ -185,7 +211,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let a=at(d,x,y,opp),b=at(d,X,Y,opp),c=at(d+4,X,Y,opp),e=at(d+4,x,y,opp)
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  let k=d/period,l=(d+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
- let g=geometry(p,u);g.computeVertexNormals();add(g,mat,track)}
+ let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat;ribbon.castShadow=mat===roadMat||mat===wall}
  strip(-5,0,5,0,roadMat,18)
  strip(-.085,.022,.085,.022,white,1,true)
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide}),rail=flat(0x98a7b9)
@@ -239,7 +265,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let t=tex(1024,256,c=>{c.fillStyle='#007451';c.fillRect(0,0,1024,256);c.strokeStyle=c.fillStyle='white';c.lineWidth=6;c.strokeRect(7,7,1010,242);c.font='bold 134px sans-serif';c.fillText('↑',35,169);c.font='bold 75px sans-serif';c.fillText(jp,196,121,570);c.font='bold 42px Arial';c.fillText(en,199,192,570);c.beginPath();c.arc(887,128,84,0,2*PI);c.stroke();c.font='bold 69px Arial';c.textAlign='center';c.fillText(num,887,151)})
  t.userData.sign=true;let sign=add(new T.PlaneGeometry(8.6,2.15),flat(0xffffff,t),track);align(sign,pos-.3,0,6.84)
  }
- let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});track.add(mesh)
+ let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
 }
 const rain=new T.BufferGeometry(),drops=new Float32Array(1000*6)
@@ -258,7 +284,11 @@ const incoming=Array.from({length:10},(_,i)=>{
  for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
  return r
 })
-export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en){
+for(const car of [...rivals,...incoming])shadeCar(car)
+export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0){
+ const player=ev?model3:vela
+ vela.visible=model3.visible=false
+ for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
  align(player,d,x,.04);player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.49
@@ -266,9 +296,26 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  const back=hood?.3:cam.aspect<.85?10:7.55
  cam.position.copy(at(d-back,x*.87,hood?1.34:2.45))
  cam.lookAt(at(d+13,x*.88,hood?1.15:-.11))
- cam.fov=(cam.aspect<.9?68:54)+Math.min(v,95)*.14;cam.updateProjectionMatrix()
+ cam.fov=(cam.aspect<.9?68:54)+Math.min(v,95)*.14
+ if(shot>=0){
+  const portrait=cam.aspect<.95
+  const [distance,side,y,focus,level]=[
+    [6.6-f*.85,-2.15+f,1.22+f*.34,-.35,.95],
+    [8-f*1.4,3.75,3.4-f*1.2,.5,1.2],
+    [12+f*3,-2,7+f*2,6,.7],
+    [6.5+f,-2.85,1.08,0,.87],
+    [9-f*2,3,1.7+f,.3,1.2]
+  ][shot]
+  cam.position.copy(at(d-distance*(portrait?1.45:1),side,y))
+  cam.lookAt(at(d+focus,x-(portrait?0:2.4),level))
+  cam.fov=portrait?57:45
+ }
+ cam.updateProjectionMatrix()
  sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.wet.value=wet
  scene.fog.density=.00165+wet*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
+ sun.target.position.copy(at(d+9))
+ sun.position.copy(sun.target.position).add(new V(-48,22+day*38,25))
+ scene.environmentIntensity=.48+day*.84
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet)
  roadMat.specular.setScalar(.08+wet*.75)
@@ -287,6 +334,22 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  rivals.forEach((r,i)=>{let t=traffic[i];r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45;if(r.visible){align(r,t.d,t.x,.035);for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28}})
  tower.visible=!long&&tower.position.distanceToSquared(cam.position)<1600000;
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
+ // The reflection probe excludes both player cars to prevent feedback.
+ if(!soft&&!hood&&performance.now()-lastProbe>420){
+  player.visible=false
+  probe.position.copy(player.position);probe.position.y+=1.3
+  renderer.shadowMap.autoUpdate=false
+  probe.update(renderer,scene)
+  renderer.shadowMap.autoUpdate=true
+  player.visible=true;lastProbe=performance.now()
+  player.traverse(m=>{
+   if(!m.isMesh||m.material.envMap===reflections.texture)return
+   if(m.material.envMap===cityReflection||m.name==='paint'||m.name==='glass'){
+    m.material.envMap=reflections.texture
+    m.material.needsUpdate=true
+   }
+  })
+ }
  renderer.render(scene,cam);pins(cam,showPins,networkPins,en)
 }
 const ridge=new T.SphereGeometry(1,26,14)
@@ -297,7 +360,7 @@ for(let i=0;i<pos.count;i++){
 }
 ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
-export function landscape(offset,west,bridge,events,net,towers){
+export function landscape(offset,west,bridge,events,net,towers,reverse=false){
  long=west
  for(let g of cityGroups)g.visible=!west
  const local=d=>d-offset, nearby=(d,r=1300)=>d>offset-r&&d<offset+L+r
@@ -332,7 +395,9 @@ export function landscape(offset,west,bridge,events,net,towers){
      plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
    }
  }
- if(net){
+ const isE1=net?.code==='E1'
+ const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
+ if(net&&!isE1){
    const grid=new Map()
    const key=(x,z)=>Math.floor(x/100)+','+Math.floor(z/100)
    for(let d=0;d<=L;d+=10){
@@ -356,14 +421,16 @@ export function landscape(offset,west,bridge,events,net,towers){
     apartment(p.x,p.y-15,p.z,23,22+random(d+side)*45,24)
    }
  }
- if(west&&!net){
+ if(tokai){
+   const ref=d=>isE1&&reverse?(net.path.length-1)*25-d:d
+   const orientation=isE1&&reverse?-1:1
    // Keep terrain clear of the carriageway even on winding mountain roads.
    let center=[]
-   for(let d=0;d<L+30;d+=30)center.push(at(d))
+   for(let d=0;d<L+30;d+=30)center.push(at(d),at(d,0,0,true))
    function clear(p,r){return center.every(c=>(p.x-c.x)**2+(p.z-c.z)**2>(r+12)**2)}
    for(let d=Math.ceil(offset/95)*95;d<offset+L;d+=95){
-     let city=d<30000||Math.abs(d-345000)<33000||Math.abs(d-512000)<33000||d>1144000
-     let sea=Math.abs(d-1059500)<920||Math.abs(d-251000)<650
+     let j=ref(d),city=j<30000||Math.abs(j-345000)<33000||Math.abs(j-512000)<33000||j>1144000
+     let sea=tokai.river(d)||Math.abs(j-1059500)<920||Math.abs(j-251000)<650
      if(sea)continue
      for(let s of [-1,1]){
        if(city){
@@ -371,20 +438,25 @@ export function landscape(offset,west,bridge,events,net,towers){
            let h=22+random(d+k*s)*72,x=s*(45+random(d*s+k)*95)
            if(clear(at(local(d+k*28),x),20))bar(d+k*28,x,h/2-15,25,h,25,urban).rotation.y=0
          }
-       }else if(!(d>82000&&d<88000&&s>0||d>130000&&d<146000&&s<0)){
+       }else if(!(j>81200&&j<88000&&s*orientation>0||j>130000&&j<146000&&s*orientation<0)){
          for(let [x,h,r,mat] of [[360,135+95*sin(d*.032),245,rock],[129,55+30*sin(d*.022),90,green]]){
            if(clear(at(local(d),s*x),r))mountain(d,s*x,h,r,mat)
          }
          for(let j=0;j<10;j++){
-             let z=d+9*j,x=s*(24+random(d+j)*16),h=21+random(d-j)*10
+             let z=d+9*j,x=s*((s>0?35:24)+random(d+j)*16),h=21+random(d-j)*10
              mountain(z,x,h,6,pine);mountain(z,x,h-4,10,pine)
            }
        }
      }
    }
-   if(nearby(84000)){fuji(at(local(84000),340,-14));for(let d=82900;d<85000;d+=85)if(nearby(d,300))mountain(d,150,34+sin(d)*6,99,green)}
+   const fujiD=tokai.station(84000)
+   if(nearby(fujiD)){
+     fuji(at(local(fujiD),orientation*440,-14))
+     for(let d=fujiD-1100;d<fujiD+1000;d+=85)if(nearby(d,300)&&clear(at(local(d),150*orientation),99))mountain(d,150*orientation,34+sin(d)*6,99,green)
+   }
    // A ship passing the Yui coast, plus fishing boats at Lake Hamana.
-   for(let [d,x] of [[135970,-142],[136410,-235],[250930,120],[251140,-105],[1059700,170]]){
+   for(let [mark,side] of [[135970,-142],[136410,-235],[250930,120],[251140,-105],[1059700,170]]){
+     const d=tokai.station(mark),x=side*orientation
      if(!nearby(d))continue
      bar(d,x,-11,26,7,91,maroon);bar(d,x,-6,25,4,86,navy)
      bar(d+26,x,1,18,12,15,railWhite);bar(d+26,x,4,19,2,16,navy)
@@ -403,7 +475,7 @@ export function landscape(offset,west,bridge,events,net,towers){
      tier(96,10,10,6,navy);tier(101,7,10,4,railWhite)
      for(let j=0;j<5;j++)tier(106+j*5,1,1,5,j%2?railWhite:red)
    }
-   for(let [start,len] of [[69500,1650],[172200,2010],[477000,1100],[531000,900],[794000,1900],[904000,1200]]){
+   for(let [start,len] of [...tokai.tunnels,[477000,1100],[531000,900],[794000,1900],[904000,1200]]){
      const end=start+len
      if(start>offset+L||end<offset)continue
      // Swept vault with continuous seams, amber lights and a dark portal.
@@ -420,21 +492,24 @@ export function landscape(offset,west,bridge,events,net,towers){
      }
      for(let d=from;d<to;d+=8){
        let endD=Math.min(to,d+8),span=endD-d,mid=(endD+d)/2
-       band(ring(d,5.65,3.9),ring(endD,5.65,3.9),0x242634)
+       band(ring(d,5.45,5.8),ring(endD,5.45,5.8),0x242634)
        for(let s of [-1,1]){
-         bar(mid,s*5.91,1.65,.6,3.6,span+.1,lining)
-         bar(mid,s*5.56,2.15,.08,.24,span+.1,maroon)
-         bar(mid,s*4.25,5.86,.2,.13,span*.55,amber)
-         bar(mid,s*5.48,1.25,.19,.16,.33,white)
+         bar(mid,s*5.58,1.65,.32,3.6,span+.1,lining)
+         bar(mid,s*5.36,2.15,.08,.24,span+.1,maroon)
+         bar(mid,s*4.25,6.83,.2,.13,span*.55,amber)
+         bar(mid,s*5.35,1.25,.19,.16,.33,white)
        }
      }
      for(let d of [start,end])if(d>=from&&d<=to){
-       band(ring(d,5.65,3.9),ring(d,7.6,5.6),0xa2a8b0)
-       band(ring(d,7.6,5.6),ring(d+1.3,7.6,5.6),0x62667a)
+       band(ring(d,5.45,5.8),ring(d,5.72,6.44),0xa2a8b0)
+       band(ring(d,5.72,6.44),ring(d+1.3,5.72,6.44),0x62667a)
        for(let s of [-1,1]){
-         bar(d,s*7,1.3,2.3,4.5,2,railWhite)
-         bar(d+4,s*21,1,27,20,8,slate)
-         mountain(d+16,s*46,68,37,green)
+         bar(d,s*5.51,1.3,.44,4.5,2,railWhite)
+         const step=d===start?1:-1
+         const outer=s<0?-21:33
+         if(clear(at(local(d),outer+s*8),14))bar(d+4*step,outer+s*8,1,27,20,8,slate)
+         const side=s<0?-60:73
+         if(clear(at(local(d+16*step),side),37))mountain(d+16*step,side,68,37,green)
        }
      }
      const g=new T.BufferGeometry()

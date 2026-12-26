@@ -1,6 +1,6 @@
 import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
 import {restStops} from './rest.js'
-let guidance=[]
+let guidance=[],evCar=false,mapRange=0,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 const showAhead=navigatorPanel(document.querySelector('#ahead'))
 import {dimensions} from './fleet.js'
 import {powertrain,populate,advance,recycle} from './driving.js'
@@ -10,11 +10,11 @@ import {network,towers,choose,prepare} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
-let best=0,topSpeed=0,prev=-100,stamp="",fast=true,plan
+let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
 import {city,route,draw,at,landscape} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
-let en=0,idx=0,mode='ready',auto=false,muted=false,hood=false,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
+let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 city(data)
 function section(){
@@ -22,12 +22,12 @@ function section(){
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
  let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,ev.filter(e=>e[0]>offset&&e[0]<offset+4800||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1059500:idx===4?L-385:0,ev,idx===6?network[rid]:null,towers)
+ landscape(offset,west,idx===5?1059500:idx===4?L-385:0,ev,idx===6?network[rid]:null,towers,idx===6&&reverse)
 }
 function reset(start=0){
  topSpeed=0;best=0
- try{best=Number(localStorage.getItem('best-'+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
- ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx);plan=profile(paths[idx],idx>=5,fast,ev,idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-100;stamp="";notice='';keys={};section()
+ try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
+ ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx);plan=profile(paths[idx],idx>=5,fast,ev,idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';keys={};section()
  guidance=itinerary(ev,restStops(idx,network[rid]?.code),L,idx===6&&reverse,idx===5)
  traffic=populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
 }
@@ -35,16 +35,16 @@ reset()
 function music(){
  if(!ctx){
  ctx=new AudioContext();motor=createEngine(ctx)}
- ctx.resume()
+ if(ctx.state!=='running')ctx.resume().catch(()=>{})
 }
 function soundtrack(id,dt){
  let on=mode==='run'&&!muted&&!modal.open
  if(mode==='run'&&!modal.open)drive=transmission(dt,v,gasOn,footBrake)
- motor?.(on,v,drive.rpm,drive.load,footBrake,steer,wet)
+ motor?.(on,v,drive.rpm,drive.load,footBrake,steer,wet,evCar)
  playMusic(id,dt,on,ctx)
 }
 function start(demo){
- auto=demo;reset(chapter);mode='run';music();modal.close();ui()
+ listenMode=false;musicPaused=false;auto=demo;reset(chapter);mode='run';music();modal.close();ui()
 }
 function pauseGame(){
  if(modal.open){modal.close();return}
@@ -53,7 +53,18 @@ function pauseGame(){
 }
 function ui(){
  document.documentElement.lang=en?'en':'ja'
- document.body.className=mode==='run'?'playing':''
+ document.body.className=mode==='title'?'lobby':mode==='run'?'playing':''
+ el('race').textContent=t('ドライブ','Drive')
+ el('tour').textContent=t('オートデモ','Auto demo')
+ el('garage').innerHTML=t('車両','Vehicle')+'<small>'+(evCar?'Tesla Model 3':'VELA GT')+'</small>'
+ el('jukebox').textContent=t('ミュージックモード','Music mode')
+ el('exitMusic').textContent=t('メニューへ戻る','Back to menu')
+ el('home').title=t('タイトルへ戻る','Title screen')
+ el('menu').style.display=listenMode?'none':'grid'
+ el('playerPanel').hidden=!listenMode
+ el('musicToggle').textContent=musicPaused?'▶':'Ⅱ'
+ for(const id of ['gear','rev','rpm'])el(id).hidden=evCar
+ el('range').textContent='⊕　'+(mapRange?mapRange+' km':t('全体','All'))
  el('touch').style.visibility=auto?'hidden':''
  el('lang').textContent=t('EN','日本語')
  el('sound').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'
@@ -69,6 +80,11 @@ function options(demo=false){
  (demo?'<label>'+t('デモ速度','Demo speed')+'<select id="fast"><option>'+t('通常','Normal')+'</option><option '+(fast?'selected':'')+'>'+t('高速・上限 1,000 km/h','Fast · up to 1,000 km/h')+'</option></select></label>':[['時間帯' ,'Time',['自動','昼','夕暮れ','夜'],['Auto','Day','Dusk','Night'],time],['天候','Weather',['自動','晴れ','雨'],['Auto','Clear','Rain'],weather],['視点','View',['後方','ドライバー'],['Chase','Driver'],+hood]].map(([j,e,a,b,v],i)=>'<label>'+t(j,e)+'<select id="s'+i+'">'+t(a,b).map((s,k)=>'<option '+(k===v?'selected':'')+'>'+s+'</option>').join('')+'</select></label>').join(''))+
  '<h3>'+t('シナリオを選択','Choose a scenario')+'</h3>'+lessons.slice(0,6).map((a,i)=>'<button class="lesson" data-i="'+i+'"><b>'+['C1','1','2','3','11','EX'][i]+'</b>　'+a[en]+'<small>'+a[2+en]+'</small></button>').join('')+
  '<label>'+t('博多行きの開始地点','Hakata start')+'<select id="chapter"><option value="0">'+t('東京ICから全区間','Full run from Tokyo')+'</option>'+events(5).map(e=>'<option value="'+(e[0]-1100)+'">'+e[1+en]+'</option>').join('')+'</select></label><p>'+t('手動走行はアクセルを離すと巡航。カーブは操舵補助付き。','Release throttle to cruise. Steering assist follows the road.')+'</p>'
+ const carPicker=document.createElement('label')
+ carPicker.innerHTML=t('自車','My car')+'<select><option>VELA GT</option><option>Tesla Model 3 · EV</option></select>'
+ const carSelect=carPicker.querySelector('select');carSelect.selectedIndex=+evCar
+ carSelect.onchange=()=>{evCar=!!carSelect.selectedIndex;ui()}
+ article.querySelector('h3').before(carPicker)
  const btn=document.createElement('button');btn.id='openRoads';btn.textContent=t('首都高・首都圏 '+network.length+' 路線から選ぶ　›','Explore '+network.length+' routes　›')
  article.querySelector('h3').before(btn)
  btn.onclick=()=>{const box=document.createElement('div');box.id='network';btn.replaceWith(box);choose(box,en,(i,r,c)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo)});box.scrollIntoView()}
@@ -79,10 +95,13 @@ function options(demo=false){
 }
 function map(c,big=false){
  let g=c.getContext('2d'),w=c.width,h=c.height,p=paths[idx],xx=p.map(a=>a[0]),yy=p.map(a=>a[1]),min=Math.min(...xx),top=Math.min(...yy),rx=Math.max(...xx)-min,ry=Math.max(...yy)-top,scale=Math.min((w-120)/rx,(h-88)/ry)
+ const center=at(d-offset)
+ if(mapRange){scale=h/(mapRange*1000);min=center.x-rx/2;top=center.z-ry/2}
  let X=x=>(x-min-rx/2)*scale+w/2,Y=y=>(y-top-ry/2)*scale+h/2
  g.clearRect(0,0,w,h);g.strokeStyle='#b0d3ff14';g.lineWidth=1
  for(let i=0;i<w;i+=38){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i);g.stroke()}
  function line(points,color,r){g.beginPath();for(let [x,y] of points)g.lineTo(X(x),Y(y));g.strokeStyle=color;g.lineWidth=r;g.lineJoin=g.lineCap='round';g.stroke()}
+ if(mapRange&&idx===6)for(const r of network)line(r.path,'#435575',2)
  if(idx<5)paths.slice(0,5).forEach(q=>line(q,'#64718a',5))
  line(p,'#071728',16);line(p,'#55e8f5',8)
  function dot(a,b,r,col){g.beginPath();g.arc(a,b,r,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#0b1c2b';g.lineWidth=4;g.stroke()}
@@ -98,6 +117,14 @@ function map(c,big=false){
 }
 function showMap(){
  article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('水色は走行ルート、黄色は鉄道駅、黄緑は現在地と案内地点。','Cyan route, yellow stations, lime position and waypoints.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:'')+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ const bar=document.createElement('div');bar.id='scales'
+ $('article canvas').before(bar)
+ for(const range of [10,50,0]){
+ const button=document.createElement('button')
+ button.textContent=range?range+' km':t('全体','All')
+ button.classList.toggle('active',range===mapRange)
+ button.onclick=()=>{mapRange=range;prev=-Infinity;ui();map($('article canvas'),true);for(const b of bar.children)b.classList.toggle('active',b===button)}
+ bar.append(button)}
  map($('article canvas'),true);modal.showModal();modal.scrollTop=0
 }
 el('skip').onclick=()=>{
@@ -107,11 +134,50 @@ el('skip').onclick=()=>{
  if(pos<=d)return
  d=pos;v=Math.min(v,plan.speed[Math.floor(d/plan.step)]||30)
  if(idx>=5)section()
- traffic=populate(d,auto,dimensions);prev=-100
+ traffic=populate(d,auto,dimensions);prev=-Infinity
 }
+el('range').onclick=()=>{mapRange=mapRange===0?10:mapRange===10?50:0;prev=-Infinity;ui()}
 el('title').onclick=()=>options()
+el('race').onclick=()=>options()
+el('tour').onclick=()=>options(true)
+el('garage').onclick=()=>{evCar=!evCar;ui()}
+el('home').onclick=()=>{
+ idx=0;chapter=0;auto=false;reset();mode='title';showStarted=performance.now()
+ listenMode=false;titleSong=-1;musicPaused=false;ui()
+}
+const tracks=el('tracks')
+const tunes=['JCT LOOP — MAIN TITLE','C1 / PHASE I','C1 / PHASE II','C1 / AURORA','C1 / SUNLINE','01 / NIGHT AIR','01 / COAST','02 / LIQUID','02 / GROOVE','03 / PULSE','03 / CITY','11 / NEON','11 / SKY']
+for(const [i,n] of names.slice(5,11).entries())tunes.push(n[1]+' / NIGHT',n[1]+' / DAY')
+for(const r of network)tunes.push(r.en+' / NIGHT',r.en+' / DAY')
+tunes.forEach((n,i)=>tracks.add(new Option(n,i-1)))
+function selectSong(i){
+ tracks.selectedIndex=(i+tunes.length)%tunes.length
+ titleSong=tracks.selectedIndex-1;musicPaused=muted=false;music();ui()
+}
+tracks.onchange=()=>selectSong(tracks.selectedIndex)
+el('backSong').onclick=()=>selectSong(tracks.selectedIndex-1)
+el('forwardSong').onclick=()=>selectSong(tracks.selectedIndex+1)
+el('musicToggle').onclick=()=>{musicPaused=!musicPaused;muted=false;music();ui()}
+el('jukebox').onclick=()=>{listenMode=true;selectSong(titleSong+1)}
+el('exitMusic').onclick=()=>{listenMode=false;titleSong=-1;musicPaused=false;ui()}
+function unlock(){if(!ctx||ctx.state!=='running')music()}
+window.addEventListener('pointerdown',unlock,true)
+window.addEventListener('keydown',unlock,true)
+music()
+function titleFrame(now,dt){
+ const elapsed=Math.max(0,now-showStarted)/1000,shot=Math.floor(elapsed/5)%5,f=(elapsed%5)/5
+ const [start,light,rain]=[[10,.49,0],[1280,.05,.52],[3080,.98,0],[4520,.22,0],[850,.68,.75]][shot]
+ const pos=start+f*115
+ el('cut').style.opacity=String(Math.max(0,1-Math.min(f,1-f)*9))
+ const playing=ctx?.state==='running'&&!muted&&!musicPaused
+ const msg=playing?'♫　'+tunes[titleSong+1]:muted||musicPaused?'':t('タップして音楽を再生','Tap to enable music')
+ if(el('listen').textContent!==msg)el('listen').textContent=msg
+ motor?.(false,0,0,0,false,0,0,true)
+ playMusic(titleSong,dt,playing,ctx)
+ draw(pos,1.55,23,0,light,rain,traffic.map((a,i)=>({...a,d:pos+22+i*48+f*(a.v-21)*5})),false,false,elapsed,false,false,en,evCar,shot,f)
+}
 el('go').onclick=()=>mode==='pause'?pauseGame():start(false);el('demo').onclick=()=>options(true);el('settings').onclick=()=>options();el('pause').onclick=pauseGame;el('close').onclick=()=>modal.close();el('map').onclick=showMap;el('lang').onclick=()=>{en=1-en;ui()};el('sound').onclick=()=>{muted=!muted;ui()}
-window.onkeydown=e=>{if(modal.open||e.repeat)return;keys[e.code]=true
+window.onkeydown=e=>{if(modal.open||e.repeat||mode==='title')return;keys[e.code]=true
  if(e.code==='KeyN'&&!el('skip').hidden)el('skip').click()
  if(e.code==='KeyC')hood=!hood
  if(e.code==='KeyM')showMap()
@@ -137,6 +203,7 @@ const westNotes={
 }
 function loop(now){
  let dt=clamp((now-last)/1000,0,.13);last=now
+ if(mode==='title'){titleFrame(now,dt);requestAnimationFrame(loop);return}
  if(mode==='run'&&!modal.open){
  run+=dt;penalty-=dt
  let gas=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
@@ -159,7 +226,7 @@ function loop(now){
  }
  topSpeed=Math.max(topSpeed,v)
  if(d>=L){d=L;mode='end';v=0;stamp=''
- if(!auto&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
+ if(!auto&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
  ui()}
  }
  let shift=idx===3?1925:0
@@ -187,7 +254,7 @@ function loop(now){
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en)
+ draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

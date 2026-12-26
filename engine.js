@@ -22,7 +22,8 @@ export function createEngine(ctx) {
     return node
   }
   const master = gain(ctx.destination)
-  const exhaust = gain(master, 1)
+  const drivetrain = gain(master)
+  const exhaust = gain(drivetrain, 1)
   const outlet = filter(exhaust, 'lowpass', 600, -2)
   const throat = filter(outlet, 'peaking', 180, 1.1)
   throat.gain.value = 3
@@ -77,17 +78,22 @@ export function createEngine(ctx) {
   const pan = ctx.createStereoPanner()
   pan.connect(master)
   const scrub = hiss(pan, 990, 11)
-  const shift = hiss(master, 240, .7)
-  const valve = hiss(master, 2050, 1.4)
+  const shift = hiss(drivetrain, 240, .7)
+  const valve = hiss(drivetrain, 2050, 1.4)
 
-  let active = false, priorRpm = 0, priorLoad = 0, lastShift = -1
-  return (on, speedMps, rpm, load, braking, steer, wet) => {
+  let evMode = false, active = false, priorRpm = 0, priorLoad = 0, lastShift = -1
+  return (on, speedMps, rpm, load, braking, steer, wet, ev = false) => {
     const t = ctx.currentTime
     const glide = (param, value, tau = .045) => param.setTargetAtTime(value, t, tau)
     if (!on) {
       if (active) glide(master.gain, 0, .022)
       active = false
       return
+    }
+    const switched = evMode !== ev
+    if (!active || switched) {
+      evMode = ev
+      glide(drivetrain.gain, ev ? 0 : 1, .015)
     }
     const revs = Math.min(10500, Math.max(800, rpm || 0))
     const power = clamp(load), rain = clamp(wet)
@@ -97,7 +103,7 @@ export function createEngine(ctx) {
     const high = clamp((revs - 900) / 7500)
     const upshift = priorRpm - revs > 780 && !braking && rolling > .35
     const lift = priorLoad - power > .5 && priorRpm > 3900
-    if (active && t - lastShift > .26 && (upshift || lift)) {
+    if (!ev && !switched && active && t - lastShift > .26 && (upshift || lift)) {
       lastShift = t
       // Brief torque cut, transmission clunk and air bypass on throttle lift.
       glide(exhaust.gain, upshift ? .21 : .65, .009)

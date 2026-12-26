@@ -6,10 +6,11 @@ const names = ['JPN Taxi','Kei van','4t freight','Minivan','10t freight','Sports
 const finishes = [0x182943,0xbcded0,0x2b6393,0xe5e8ef,0x20827d,0xa42236]
 const graphite=0x181d28, tyre=0x0d1016, chrome=0xabb6c7, glass=0x203647
 const red=0xff182d, amber=0xffb335, headlamp=0xf3f6ff
-const bodyMat=new T.MeshPhongMaterial({vertexColors:true,shininess:54,specular:0x596676,side:T.DoubleSide})
+const bodyMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.35,side:T.DoubleSide})
+const windowMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.58,roughness:.12,side:T.DoubleSide})
 const lampMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const block=new T.BoxGeometry()
-const axle=new T.CylinderGeometry(1,1,1,12).rotateZ(Math.PI/2)
+const axle=new T.CylinderGeometry(1,1,1,24).rotateZ(Math.PI/2)
 const templates=[]
 
 // Compile the painted surfaces and self-lit details into two draws per vehicle.
@@ -25,10 +26,10 @@ function build(k){
   group.name=names[k]
   const [width,length]=dimensions[k],w=width/2,l=length/2
   const paint=finishes[k],truck=k===2||k===4, taxi=k===0,kei=k===1,sport=k===5
-  const bins=[{p:[],c:[]},{p:[],c:[]}]
+  const bins=Array.from({length:3},()=>({p:[],c:[]}))
   const color=new T.Color()
   function vertex(x,y,z,c,lit=false){
-    const {p,c:colors}=bins[+lit]
+    const {p,c:colors}=bins[lit?1:c===glass?2:0]
     p.push(x,y,z)
     color.set(c)
     colors.push(color.r,color.g,color.b)
@@ -41,15 +42,21 @@ function build(k){
   function loft(rows,c){
     let last
     for(const [y,r,front,rear,cut] of rows){
-      const ring=[[-r+cut,y,front],[r-cut,y,front],[r,y,front+cut],[r,y,rear-cut],
-                  [r-cut,y,rear],[-r+cut,y,rear],[-r,y,rear-cut],[-r,y,front+cut]]
-      if(last)for(let j=0;j<8;j++){
-        const m=(j+1)%8
+      const ring=[]
+      for(let corner=0;corner<4;corner++){
+        const sx=corner===0||corner===3?-1:1,sz=corner<2?-1:1
+        for(let n=0;n<5;n++){
+          const angle=Math.PI+(corner+n/4)*Math.PI/2
+          ring.push([sx*(r-cut)+cut*Math.cos(angle),y,(sz<0?front:rear)-sz*cut+cut*Math.sin(angle)])
+        }
+      }
+      if(last)for(let j=0;j<ring.length;j++){
+        const m=(j+1)%ring.length
         for(const p of [last[j],ring[j],ring[m],last[j],ring[m],last[m]])vertex(...p,c)
       }
       last=ring
     }
-    for(let j=1;j<7;j++)for(const p of [last[0],last[j],last[j+1]])vertex(...p,c)
+    for(let j=1;j<last.length-1;j++)for(const p of [last[0],last[j],last[j+1]])vertex(...p,c)
   }
   const radius=[.32,.277,.415,.35,.505,.338][k]
   const wheelZ=truck?(k===4?[-l+1.35,-l+3.1,l-3.05,l-1.75]:[-l+1.1,l-1.7]):[-l*.62,l*.61]
@@ -60,6 +67,10 @@ function build(k){
       part(s*(w-.123),radius,z,.245,radius,radius,tyre,false,axle)
       part(s*(w+.002),radius,z,.016,radius*.64,radius*.64,chrome,false,axle)
       part(s*(w+.013),radius,z,.016,radius*.43,radius*.43,graphite,false,axle)
+      for(let j=0;j<8;j++){
+        const a=j*Math.PI/4
+        part(s*(w+.037),radius*(1+.32*Math.cos(a)),z+radius*.32*Math.sin(a),.022,.027,.027,chrome,false,axle)
+      }
       part(s*(w+.025),radius,z,.027,radius*.2,radius*.2,chrome,false,axle)
     }
   }
@@ -138,6 +149,17 @@ function build(k){
       }))
     }
   }
+  if(!truck){
+    const h=sport?.89:kei?1.05:1.03
+    for(let s of [-1,1]){
+      part(s*(w-.01),.252,0,.055,.087,length*.61,graphite)
+      part(s*(w-.026),h-.024,0,.019,.018,length*.83,chrome)
+      for(let z of [-.12,.83])part(s*(w-.009),h-.108,z,.036,.032,.181,chrome)
+      part(s*(w-.24),.32,l-.008,.156,.03,.031,red,true)
+    }
+    part(0,.255,l-.024,width*.77,.085,.09,graphite)
+    part(0,h-.14,l-.016,width*.56,.025,.041,chrome)
+  }
   const y=truck?radius*2:.499
   part(0,y,l+.004,.37,.19,.032,graphite)
   part(0,y,l+.023,.34,.163,.01,kei?0xffcb24:taxi||truck?0x14674e:0xf6f5ea,true)
@@ -146,8 +168,8 @@ function build(k){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(p,3))
     g.setAttribute('color',new T.Float32BufferAttribute(c,3))
-    if(!i)g.computeVertexNormals()
-    group.add(new T.Mesh(g,i?lampMat:bodyMat))
+    if(i!==1)g.computeVertexNormals()
+    group.add(new T.Mesh(g,i===2?windowMat:i?lampMat:bodyMat))
   })
   return group
 }

@@ -1,10 +1,26 @@
 <!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>JCT LOOP / 首都高</title>
 <link rel="stylesheet" href="/style.css">
-<body><div id="shade"></div><canvas id="pins"></canvas><aside id="ahead"></aside><div id="watermark" hidden>AUTO DEMO</div>
+<body class="lobby">
+<div id="splash">
+ <div class="wordmark"><div class="overline"><i>///</i>　TOKYO　·　EXPRESSWAY</div><h1>JCT <em>LOOP</em></h1></div>
+ <div id="menu">
+  <button id="race"></button><button id="tour"></button>
+  <button id="garage"></button><button id="jukebox"></button>
+ </div>
+ <div id="playerPanel" hidden>
+  <small>JCT LOOP　/　ORIGINAL SOUNDTRACK</small>
+  <select id="tracks" aria-label="Music"></select>
+  <div><button id="backSong">◀</button><button id="musicToggle">Ⅱ</button><button id="forwardSong">▶</button></div>
+  <button id="exitMusic"></button>
+ </div>
+ <div id="listen"></div>
+</div>
+<div id="cut"></div>
+<div id="shade"></div><canvas id="pins"></canvas><aside id="ahead"></aside><div id="watermark" hidden>AUTO DEMO</div>
 <header><strong><i>///</i> JCT <em>LOOP</em></strong><button id="title"></button><div id="progress"><div></div></div></header>
-<nav><button id="lang">EN</button><button id="sound"></button><button id="settings">☼</button><button id="pause">Ⅱ</button></nav>
+<nav><button id="home">⌂</button><button id="lang">EN</button><button id="sound"></button><button id="settings">☼</button><button id="pause">Ⅱ</button></nav>
 <div id="guide"><div id="sign"></div><div id="station"></div></div>
-<button id="map"><canvas width="600" height="430"></canvas><span></span></button>
+<button id="range"></button><button id="map"><canvas width="600" height="430"></canvas><span></span></button>
 <section id="meters"><div id="rpm"></div><div id="timer"></div><div><b id="gear">N</b><strong id="speed">000</strong> km/h</div><div id="rev"><div></div></div><small id="song"></small></section>
 <main><button hidden id="skip"></button><div id="status"></div><div id="actions"><button id="go"></button><button id="demo"></button></div><div id="hint"></div></main>
 <div id="touch"><button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button><button data-key="ArrowDown">−</button><button data-key="ArrowUp">＋</button></div>

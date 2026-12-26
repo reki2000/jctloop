@@ -4,7 +4,46 @@ import cues from './music-loops.json' with {type:'json'}
 // [return point, exit point] pairs. All tracks share the same tempo.
 const cache = new Map()
 const history = new Map()
-let current, wanted, loading, retryAt = 0
+const pending = new Map()
+const retryAt = new Map()
+const audible = new Set()
+let current, wanted, loading, request = 0
+
+// Analyze the title theme once after decoding. Choose phrase-length cuts
+// with similar low and high band energy through each two-beat overlap.
+function titleCues(buffer) {
+  const beat = 60 / 144
+  const x = buffer.getChannelData(0), hop = Math.round(buffer.sampleRate * beat / 32)
+  const bins = Math.floor(x.length / hop)
+  const low = [], high = []
+  let total = 0
+  for (let i=0; i<bins; i++) {
+    let bass = 0, treble = 0
+    for (let j=i*hop+1; j<(i+1)*hop; j+=4) {
+      bass += x[j] ** 2
+      treble += (x[j]-x[j-1]) ** 2
+    }
+    total += bass
+    low.push(Math.log(.01+bass))
+    high.push(Math.log(.005+treble))
+  }
+  const edits = []
+  for (const beats of [64,72,80]) {
+    const lag = Math.round(beats * beat * buffer.sampleRate / hop)
+    let best = Infinity, index = 0
+    for (let i=Math.max(32*12,bins-lag-320); i<bins-lag-68; i++) {
+      let diff = 0
+      for (let j=i-32; j<i+32; j++) {
+        diff += (low[j]-low[j+lag])**2 + (high[j]-high[j+lag])**2
+      }
+      if (diff<best) { best=diff; index=i }
+    }
+    const start = index * hop / buffer.sampleRate
+    edits.push([start,start+beats*beat,best])
+  }
+  edits.sort((a,b)=>a[2]-b[2])
+  return [beat, Math.min(.67, .05/Math.sqrt(4*total/x.length)), edits]
+}
 
 // Reuse the 12 day/night pairs as backing tracks for the extended road network.
 // The original C1 day tracks are consecutive, unlike the other pairs.
@@ -84,9 +123,10 @@ function routeVoice(ctx, id) {
 
 async function bufferFor(id, ctx) {
   if (cache.has(id)) return cache.get(id)
-  const response = await fetch('./' + id + '.mp3')
+  const response = await fetch(id === -1 ? './title.mp3' : './' + id + '.mp3')
   if (!response.ok) throw new Error('Track unavailable: ' + id)
   const data = await ctx.decodeAudioData(await response.arrayBuffer())
+  if (id === -1) cues[id] = titleCues(data)
   cache.set(id, data)
   if (cache.size > 3) cache.delete(cache.keys().next().value)
   return data
@@ -97,13 +137,16 @@ function begin(id, ctx, buffer) {
   const arrangement = id >= 24 ? routeVoice(ctx,id) : null
   const now = ctx.currentTime
   // Wait for the outgoing beat before introducing the incoming track.
-  const start = current
+  const start = current && audible.size < 2
     ? current.origin + Math.ceil((now + .04 - current.origin) / beat) * beat
     : now + .04
-  const blend = current ? beat * 8 : .15
+  // Shorten any unfinished transition when quickly skipping tracks.
+  for (const track of audible) if (track !== current) track.fade(now, .08)
+  const blend = current ? beat * (audible.size > 1 ? 1 : 8) : .15
   current?.fade(start, blend)
   const bus = ctx.createGain()
   bus.connect(ctx.destination)
+  bus.gain.value = 0
   bus.gain.setValueAtTime(0, start)
   bus.gain.linearRampToValueAtTime(volume, start + blend)
   const playing = new Set()
@@ -116,6 +159,8 @@ function begin(id, ctx, buffer) {
   let stopped = false
   let timer
   const state = {id, origin, fade}
+  audible.add(state)
+  let silentAt = Infinity
   let layer
   if (arrangement) {
     layer = ctx.createBufferSource()
@@ -141,14 +186,15 @@ function begin(id, ctx, buffer) {
     filter.type = 'lowpass'
     filter.Q.value = -.8
     const cutoff = filter.frequency
-    cutoff.setValueAtTime(first && !saved ? 850 : 20000, time)
+    const openHz = Math.min(20000,ctx.sampleRate/2)
+    cutoff.setValueAtTime(first && !saved ? 850 : openHz, time)
     if (first && !saved) {
       // Open up the arrangement across the first two bars, once per track.
-      cutoff.exponentialRampToValueAtTime(20000, time + 8 * beat)
+      cutoff.exponentialRampToValueAtTime(openHz, time + 8 * beat)
     } else if (seam === 2) {
-      cutoff.setValueAtTime(20000, out - 8 * beat)
+      cutoff.setValueAtTime(openHz, out - 8 * beat)
       cutoff.exponentialRampToValueAtTime(3000, out - 4 * beat)
-      cutoff.exponentialRampToValueAtTime(20000, out)
+      cutoff.exponentialRampToValueAtTime(openHz, out)
     }
     source.connect(filter).connect(gain).connect(bus)
     gain.gain.setValueAtTime(first ? 1 : 0, time)
@@ -157,7 +203,10 @@ function begin(id, ctx, buffer) {
     gain.gain.linearRampToValueAtTime(0, out + 2 * beat)
     const item = {source, time, offset, seam}
     playing.add(item)
-    source.onended = () => playing.delete(item)
+    source.onended = () => {
+      playing.delete(item)
+      if (stopped && !playing.size) audible.delete(state)
+    }
     source.start(time, offset)
     source.stop(out + 2 * beat)
     first = false
@@ -169,13 +218,15 @@ function begin(id, ctx, buffer) {
   }
 
   function fade(when, duration) {
-    if (stopped) return
+    if (when + duration >= silentAt) return
+    const save = !stopped
+    silentAt = when + duration
     stopped = true
     clearTimeout(timer)
     // Save position on departure. A returning daytime/nighttime track continues
     // from its body instead of repeatedly replaying the introduction.
     for (const item of playing) {
-      if (item.time <= when) {
+      if (save && item.time <= when) {
         const at = item.offset + when - item.time
         const [back, end] = edits[item.seam]
         const next = at > end - 10 * beat ? back : at
@@ -199,20 +250,32 @@ function begin(id, ctx, buffer) {
 
 export function soundtrack(id, dt, on, ctx) {
   if (!ctx) return
-  wanted = on ? id : undefined
+  const next = on ? id : undefined
+  if (wanted !== next) {
+    wanted = next
+    request++
+    loading = undefined
+  }
   if (!on) {
-    current?.fade(ctx.currentTime, .14)
+    if (current) for (const track of audible) track.fade(ctx.currentTime, .09)
     current = undefined
     return
   }
-  if (current?.id === id || loading === id || ctx.currentTime < retryAt) return
+  const key = backing(id)
+  if (current?.id === id || loading === id || ctx.currentTime < retryAt.get(key)) return
+  const ticket = request
   loading = id
-  bufferFor(backing(id), ctx).then(buffer => {
-    if (wanted === id && current?.id !== id) begin(id, ctx, buffer)
+  // Multiple arrangements may share the same pending MP3. Only the most
+  // recent selection may start playback after the asynchronous decode.
+  if (!pending.has(key)) {
+    pending.set(key, bufferFor(key, ctx).finally(()=>pending.delete(key)))
+  }
+  pending.get(key).then(buffer => {
+    if (request === ticket) begin(id, ctx, buffer)
   }).catch(error => {
-    retryAt = ctx.currentTime + 4
+    retryAt.set(key, ctx.currentTime + 4)
     console.warn('Music loading failed', error)
   }).finally(() => {
-    if (loading === id) loading = undefined
+    if (request === ticket) loading = undefined
   })
 }
