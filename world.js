@@ -220,12 +220,14 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  const split=(fork?.at??-10000)-origin
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+60
- if(fork?.side===1){
+ if(fork){
   const normal=layout
   layout=m=>{
    const deck=normal(m)
    // Leave clearance above the outbound connector.
-   deck.other=Math.max(deck.other,7.2*Math.max(0,1-((m-fork.at-60)/290)**2)**2)
+   const blend=Math.min(1,Math.abs(m-fork.at)/180)
+   deck.own*=blend*blend*(3-2*blend)
+   if(fork.side===1)deck.other=Math.max(deck.other,7.2*Math.max(0,1-((m-fork.at-60)/290)**2)**2)
    return deck
   }
  }
@@ -240,7 +242,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const t=Math.min(1,Math.max(0,Math.min(m-a+140,b-m+140)/260))
    elevation-=t*t*(3-2*t)*6
   }
-  if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)
+  if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
   return new V(x,elevation,z)
  }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  let parts=[]

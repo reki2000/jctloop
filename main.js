@@ -1,4 +1,4 @@
-import {takebashi,chooseFive} from './takebashi.js'
+import {approaches,follow} from './takebashi.js'
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
 import {tunnels} from './structures.js'
@@ -36,31 +36,36 @@ const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
-const take=takebashi(network)
-const approaching=()=>idx===6&&!auto&&!reverse&&network[rid].code==='C1'
-let joined=false
+const choices=approaches(network)
+let joined=false,choice,visibleFork
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
- let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,approaching()?{at:take.at,path:take.branch,side:1}:joined?{at:0,path:take.straight,side:-1}:null)
+ let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
 }
 function reset(start=0,link=false){
- joined=link
+ const shift=start-d
+ joined=!!link
+ choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
+ visibleFork=link?{at:link.start,path:link.alt,side:link.side}:choice?{
+  at:choice.at,path:(choice.right||choice.left).path.slice((choice.right||choice.left).start/25),side:choice.side
+ }:null
  if(!link)topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
- if(joined){
-  paths[6]=take.branch
+ if(link){
+  paths[6]=link.path
   ev=ev.filter(e=>e[1]!=='竹橋JCT')
  }
- if(approaching()){
+ if(choice){
+  if(choice.path)paths[6]=choice.path
   const fork=ev.find(e=>e[1]==='竹橋JCT')
-  fork[0]=take.at
-  fork[7]='左 C1 北の丸　／　右 5 池袋'
-  fork[8]='Left C1 Kitanomaru / Right 5 Ikebukuro'
+  fork[0]=choice.at
+  fork[7]=choice.ja
+  fork[8]=choice.en
   fork[9]='choice'
  }
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
@@ -77,13 +82,14 @@ function reset(start=0,link=false){
  markers=[...guidance.slice(0,-1),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
  section()
  guidance.at(-1)[0]=L
+ if(choice?.path)guidance.pop() // Both branches continue onto C1.
  if(looping())guidance.splice(-1,1,[L,'周回ライン','Lap line','lap'])
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
  if(link){
   for(const car of traffic){
-   car.d-=take.at
+   car.d+=shift
    car.trip=null
    car.reserved=false
   }
@@ -291,10 +297,12 @@ function loop(now){
  if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
  const before=d
  d+=v*dt
- if(approaching()&&chooseFive(before,d,x,take.at)){
-  rid=take.target
-  chapter=0
-  reset(d-take.at,true)
+ const link=follow(choice,before,d,x)
+ if(link){
+  rid=link.rid
+  reverse=link.rev
+  chapter=link.start
+  reset(link.start+d-choice.at,link)
  }
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
  dispatch(trips,traffic,d,v)

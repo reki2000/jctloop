@@ -74,6 +74,7 @@ export function quickRoutes(en,launch,demo=false){
   ['CA','海ほたる → 木更津','Umihotaru → Kisarazu','海ほたるPA'],
   ['B','湾岸線','Bayshore'],['E83','第三京浜','Daisan Keihin'],
   ['E16','横横・横浜横須賀道路','Yokohama–Yokosuka'],['E17','練馬 → 大泉','Nerima → Oizumi'],
+  ...demo?[]:[['5','竹橋JCT（上り）左 銀座 ／ 右 新宿','Takebashi · L Ginza / R Shinjuku','竹橋JCT',true]],
   ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
   ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],
   ['C1',demo?'竹橋JCT':'竹橋JCT　左 C1 ／ 右 5',demo?'Takebashi JCT':'Takebashi · L C1 / R 5','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],

@@ -14,6 +14,45 @@ export function takebashi(network){
  }
  return {target,branch,straight,at:index*25}
 }
-export function chooseFive(before,after,x,split){
- return before<split&&after>=split&&x>0
+// Direction pairs from the Shutoko Takebashi diagram. Coordinates are
+// game approximations. Each transition includes the shared entry tangent.
+export function approaches(network){
+ const ring=network.findIndex(r=>r.code==='C1')
+ const c=network[ring].path,outer=c.slice().reverse()
+ const {target,branch,at,straight}=takebashi(network)
+ const five=network[target].path,up=five.slice().reverse()
+ const outAt=outer.length-1-96
+ const outBranch=five.slice()
+ outBranch.splice(0,5,c[96],c[95],[566,-1273,10],[582,-1294,9],[589,-1319,8])
+ for(let i=5;i<13;i++){
+  const t=(13-i)/9
+  outBranch[i]=[five[i][0]+10*t,five[i][1]+28*t,five[i][2]]
+ }
+ const split=up.length-7
+ const left=[five[6],five[5],[604,-1351,7],[622,-1332,7],[641,-1314,7],[662,-1297,7],[683,-1279,7],[705,-1264,8],[724,-1254,8]]
+ const right=[five[6],five[5],[592,-1347,7],[588,-1323,7],[576,-1302,8],[556,-1284,9],[533,-1271,10],[512,-1260,10],[490,-1251,11]]
+ function join(rev,start,points,side){
+  const path=(rev?outer:c).slice()
+  // The last approach samples also determine the chase camera's heading.
+  path.splice(start-3,3+points.length,...up.slice(split-3,split),...points)
+  return {rid:ring,rev,path,start:start*25,side}
+ }
+ const west=join(false,89,right,-1)
+ const east=join(true,outer.length-1-96,left,1)
+ east.alt=west.path.slice(west.start/25,west.start/25+13)
+ west.alt=east.path.slice(east.start/25,east.start/25+13)
+ up.splice(split,7,...left.slice(0,7))
+ const down=(path,alt,side)=>({rid:target,rev:false,path,start:0,alt,side})
+ return [
+  {rid:ring,rev:false,at,side:1,right:down(branch,straight,-1),
+   ja:'左 C1 霞が関　／　右 5 池袋',en:'Left C1 Kasumigaseki / Right 5 Ikebukuro'},
+  {rid:ring,rev:true,at:outAt*25,side:-1,left:down(outBranch,outer.slice(outAt,outAt+13),1),
+   ja:'左 5 池袋　／　右 C1 神田橋',en:'Left 5 Ikebukuro / Right C1 Kandabashi'},
+  {rid:target,rev:true,at:split*25,side:1,path:up,left:east,right:west,
+   ja:'左 C1 神田橋・銀座　／　右 C1 霞が関・新宿',en:'Left C1 Ginza / Right C1 Shinjuku'}
+ ]
+}
+export function follow(fork,before,after,x){
+ if(!fork||before>=fork.at||after<fork.at)return
+ return x>0?fork.right:x<0?fork.left:fork.left&&fork.right?fork.left:undefined
 }
