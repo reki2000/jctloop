@@ -11,11 +11,11 @@ export function junctions(events,length,rural){
   if(pos<4||pos>length+32)return
   boards.push({pos,j,e,hint,arrow,badge,town})
  }
- for(const [d,j,e,code,,note,,branch,,kind] of events){
+ for(const [d,j,e,code,,note,,branch,,kind,site] of events){
   if(code==='town'){board(d,j,e,'','','',true);continue}
-  if(code==='toll'||code==='sight'){
+  if(code==='toll'||code==='sight'||code==='river'){
    const gate=code==='toll'
-   board(d-(gate?300:90),j,e,gate?'ETC専用　速度を落としてください':'','↑',gate?'300 m':'◆')
+   board(d-(gate?300:code==='river'?site.span/2+35:90),j,e,code==='river'?note:gate?'ETC専用　速度を落としてください':'','↑',gate?'300 m':'◆')
    continue
   }
   const rest=code==='rest'||/[SP]A/.test(j)

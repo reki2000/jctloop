@@ -103,7 +103,7 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   for(let m=9800;m<14100;m+=95)if(near(D(m)))box(m,0,-7,7,12,4,steel)
  }
  if(code==='B'){
-  for(const [mid,span,top] of [[15900,460,118],[20100,510,130]]){
+  for(const [mid,span,top] of [[15900,460,118],[19650,510,130]]){
    if(!near(D(mid),1000))continue
    for(const tower of [mid-span/2,mid+span/2]){
     for(const x of [X(-8),X(19)]){

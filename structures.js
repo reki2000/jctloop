@@ -94,6 +94,8 @@ export function interchange({track,at,offset,length,net,events,bar,localCourse})
  }
  for(const [x,z,X,Z,order,w,type] of segments){
   if(type===2704)continue
+  // The bespoke stacked Goshikizakura Bridge replaces both map traces.
+  if(net?.code==="C2"&&Math.min(x,X)<1080&&x>630&&Math.abs(z+9454+.56*(x-908))<44)continue
   const hub=nearest(x,z)
   if(!hub)continue
   const a=node(hub,x,z,order),b=node(hub,X,Z,order)

@@ -75,11 +75,15 @@ export function quickRoutes(en,launch){
   ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
   ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],
   ['C1','竹橋JCT','Takebashi JCT','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
+  ['C2','荒川・五色桜大橋','Arakawa · Goshikizakura',18200],
+  ['E83','多摩川・新多摩川橋','Tama · Shin-Tamagawa',0],
+  ['K1','鶴見川・鶴見大橋','Tsurumi · Tsurumi Ohashi',8300],
+  ['E14','江戸川・江戸川大橋','Edo · Edogawa Ohashi',0],
   ['C2','扇大橋 → 江北','Ogi-ohashi → Kohoku','扇大橋'],['E16B','金沢支線 → 並木','Kanazawa → Namiki']
  ]){
   const i=network.findIndex(r=>r.code===code),r=network[i]
-  const marker=place?r.ev.find(e=>e[1]===place)[0]:0
-  const start=rev?(r.path.length-1)*25-marker-2050:Math.max(0,marker-1300)
+  const marker=typeof place==='string'?r.ev.find(e=>e[1]===place)[0]:0
+  const start=typeof place==='number'?place:rev?(r.path.length-1)*25-marker-2050:Math.max(0,marker-1300)
   const button=document.createElement('button')
   button.style.cssText='font-size:14px;padding:10px 3px'
   button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)

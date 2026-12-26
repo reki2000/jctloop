@@ -1,0 +1,64 @@
+import * as T from 'three'
+const mat=color=>new T.MeshLambertMaterial({color,flatShading:true})
+const bark=mat(0x473d36),slope=mat(0x415438),stone=mat(0x707777),joint=mat(0x495557)
+const palette=[0x173d32,0x2d5835,0x426d3a,0x597b40,0x244c31,0x668743].map(mat)
+const crown=new T.IcosahedronGeometry(1,1)
+const pos=crown.attributes.position
+for(let i=0;i<pos.count;i++){
+ const u=new T.Vector3().fromBufferAttribute(pos,i)
+ u.multiplyScalar(.96+.12*Math.sin(u.x*16+u.y*23+u.z*11))
+ pos.setXYZ(i,u.x,u.y,u.z)
+}
+crown.computeVertexNormals()
+// Depth of the cut varies continuously between the moat and the portals.
+export function cutDepth(m){
+ const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))
+ return t*t*(3-2*t)
+}
+export function park({offset,length,total,reverse,model,bar,beam,at,random}){
+ const D=m=>reverse?total-m:m
+ const P=(d,x,h)=>at(d-offset,x,h)
+ function tree(d,x,base,height,seed){
+  const spread=height*(.29+random(seed)*.18)
+  const top=P(d,x,base+height*.68)
+  beam(P(d,x,base-.8),top,.28+height*.023,bark)
+  for(let i=0;i<5;i++){
+   const a=i*1.57+seed,r=i===4?0:spread*.66
+   const leaf=model(crown,palette[Math.floor(random(seed+i)*5.99)])
+   leaf.position.copy(top)
+   leaf.position.x+=Math.sin(a)*r
+   leaf.position.z+=Math.cos(a)*r
+   leaf.position.y+=i===4?spread*.67:spread*(random(seed-i)-.64)
+   leaf.rotation.y=a
+   const w=spread*(.7+random(i+seed*.31)*.34)
+   leaf.scale.set(w,w*.93,w*.92)
+  }
+ }
+ for(let m=2330;m<4480;m+=5){
+  const d=D(m)
+  if(d<offset-90||d>offset+length+90)continue
+  const k=cutDepth(m),roof=(m>2775&&m<2950)||(m>3400&&m<4125)
+  if(roof){
+   bar(d,5.6,11.6,55,1.8,6,slope)
+   for(let i=-1;i<3;i++)if(random(m+i)>.29)tree(d,5.6+i*8,12,7+random(m+i+1)*9,m+i)
+  }
+  for(const s of [-1,1]){
+   const seed=m+s*8
+   const h=2.4+6.3*k+random(seed)*.65
+   const edge=s<0?-8:19.25
+   const ramp=s<0&&((!reverse&&m>2550&&m<2760)||(reverse&&m>2880&&m<3200))
+   const x=edge+s*((1-k)*12+(ramp?7:0))
+   bar(d,x,h/2-2,1.2,h+4,5.72,stone)
+   for(let y=1;y<h;y+=1.6)bar(d,x-s*.62,y,.09,.068,5.58,joint)
+   bar(d,x,h,1.65,.32,5.82,joint)
+   bar(d,x+s*6,h+.28,13,4.6,6.6,slope).rotateZ(s*.28)
+   for(let i=0;i<2;i++){
+    const height=7+random(seed+i*3)*9
+    tree(d+i*2,x+s*(2+i*8+random(seed)*2),h+i*1.5,height,seed+i)
+   }
+   const bush=model(crown,palette[Math.floor(random(seed+.3)*5)])
+   bush.position.copy(P(d,x,h+.3))
+   bush.scale.set(2,1.2+random(seed),3.7)
+  }
+ }
+}

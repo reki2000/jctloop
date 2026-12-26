@@ -6,7 +6,7 @@ import * as T from 'three'
 // east-west scales. Interpolate between shared N06-23 interchange anchors.
 const anchors=[[0,0],[34050,33900],[40200,40050],[83850,83425],[88950,88500],[146625,145900],[162150,161350]]
 const crossings=[
-  [3880,515,'多摩川','Tama River'],[13100,160,'鶴見川','Tsurumi River'],
+  [3365,510,'多摩川','Tama River'],[13108,150,'鶴見川','Tsurumi River'],
   [34450,560,'相模川','Sagami River'],[60650,380,'酒匂川','Sakawa River'],
   [126550,870,'富士川','Fuji River'],[164200,775,'安倍川','Abe River'],
   [183700,1090,'大井川','Oi River'],[228800,1030,'天竜川','Tenryu River'],
@@ -84,7 +84,7 @@ export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel
     const d=station(ref)
     if(!near(d,width/2+150))continue
     spans.push([d,width])
-    sign(d-width/2-15,-7.7,3.4,ja,en)
+    if(ref>14000)sign(d-width/2-15,-7.7,3.4,ja,en)
     // Level water below the lowest point of both decks.
     const level=Math.min(...[-.5,-.25,0,.25,.5].map(k=>point(d+width*k).y))-11
     const water=bar(d,0,0,1250,.24,width,sea)

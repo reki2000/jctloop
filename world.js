@@ -1,3 +1,5 @@
+import {waterways} from './rivers.js'
+import {park,cutDepth} from './kitanomaru.js'
 import {interchange,underground,tunnels} from './structures.js'
 import {equipment} from './roadside.js'
 import {roadside} from './waterfront.js'
@@ -215,6 +217,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const t=Math.min(1,Math.max(0,Math.min(m-a+140,b-m+140)/260))
    elevation-=t*t*(3-2*t)*6
   }
+  if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)
   return new V(x,elevation,z)
  }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  let parts=[]
@@ -471,6 +474,8 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
      plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
    }
  }
+ const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
+ if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random})
  underground({ranges,offset,length:L,bar,panel,layout})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})
@@ -493,6 +498,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
     apartment(x,-14,z,w,h,l);count++
    }
    if(count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
+    if(overWater(offset+d))continue
     const p=at(d,side*(42+random(d)*39))
     if(grid.get(key(p.x,p.z))?.some(v=>v.distanceTo(p)<31))continue
     if(net.code==='CA'||net.code==='B')continue

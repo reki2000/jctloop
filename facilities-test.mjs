@@ -35,3 +35,22 @@ for(const {path,code} of roads){
 }
 assert(tunnels('C1',13925,true).some(([s,e])=>s<11040&&e>11040))
 console.log('Tunnel direction checks passed')
+const {riverEvents}=await import('./rivers.js')
+const {junctions}=await import('./junctions.js')
+const {decks}=await import('./carriageways.js')
+let sites=0
+for(const {path,code} of roads){
+ const total=(path.length-1)*25
+ const f=riverEvents(code,total,false),b=riverEvents(code,total,true)
+ for(const [i,row] of f.entries()){
+  assert.equal(total-row[0],b[i][0])
+  assert(row[10].polys.length&&row[0]>0&&row[0]<total)
+  assert.equal(junctions([row],total,true).ramps.length,0)
+  sites++
+ }
+ if(code==='C2')for(const rev of [true,false]){
+  const deck=decks(code,total,rev,[])(rev?total-19375:19375)
+  assert(deck.x<1&&Math.abs(deck.own-deck.other)>8)
+ }
+}
+console.log(sites,'river crossing checks passed')

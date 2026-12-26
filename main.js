@@ -1,3 +1,4 @@
+import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
 let gates=[]
 import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
@@ -39,6 +40,7 @@ function reset(start=0){
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
+ if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';keys={};lap=1;manualSong=null
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
@@ -276,7 +278,7 @@ function loop(now){
  if(text!==stamp){
  stamp=text;el('title').textContent=names[road][en]+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
  el('sign').innerHTML='<b>'+(/JCT/.test(next[1])?'<span class="routeBadge">'+next[3]+'</span>':'↑')+'</b><div>'+next[1+en]+'</div><small>'+(dist>=1000?km(dist):10*Math.ceil(dist/10)+' m')+'</small>'
- el('station').innerHTML=['toll','sight'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }

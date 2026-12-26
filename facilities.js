@@ -10,7 +10,7 @@ const plazas={
  E6:[[4100,'三郷','Misato']],
 }
 const sights={
- B:[[13400,'本牧ふ頭・コンテナ埠頭','Honmoku container terminal'],[15900,'横浜ベイブリッジ','Yokohama Bay Bridge'],[20100,'鶴見つばさ橋','Tsurumi Tsubasa Bridge']],
+ B:[[13400,'本牧ふ頭・コンテナ埠頭','Honmoku container terminal'],[15900,'横浜ベイブリッジ','Yokohama Bay Bridge']],
  CA:[[4600,'東京湾アクアトンネル','Tokyo Bay Aqua Tunnel'],[11300,'アクアブリッジ','Aqua Bridge']]
 }
 export function facilities(code,total,reverse){
