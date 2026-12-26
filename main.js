@@ -1,3 +1,7 @@
+import {dimensions} from './fleet.js'
+import {powertrain,populate,advance,recycle} from './driving.js'
+import {createEngine} from './engine.js'
+let transmission=powertrain(),motor,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
 import {network,towers,choose,prepare} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
@@ -6,13 +10,13 @@ let best=0,topSpeed=0,prev=-100,stamp="",fast=true,plan,braking=false
 import {city,route,draw,at,landscape} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
-let en=0,idx=0,mode='ready',auto=false,muted=false,hood=false,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx,osc,gain
+let en=0,idx=0,mode='ready',auto=false,muted=false,hood=false,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
- let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,ev.filter(e=>e[0]>offset&&e[0]<offset+4800||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing)
+ let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,ev.filter(e=>e[0]>offset&&e[0]<offset+4800||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1059500:idx===4?L-385:0,ev,idx===6?network[rid]:null,towers)
 }
@@ -20,18 +24,18 @@ function reset(start=0){
  braking=false;topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx);plan=profile(paths[idx],idx>=5,fast,ev,idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-100;stamp="";notice='';keys={};section()
- traffic=Array.from({length:9},(_,i)=>({d:d+48+i*92,x:i%2?2:-2,v:19+(i%4)*3}))
+ traffic=populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
 }
 reset()
 function music(){
  if(!ctx){
- ctx=new AudioContext();gain=ctx.createGain();gain.gain.value=0;gain.connect(ctx.destination)
- osc=ctx.createOscillator();osc.type='triangle';osc.connect(gain);osc.start()}
+ ctx=new AudioContext();motor=createEngine(ctx)}
  ctx.resume()
 }
 function soundtrack(id,dt){
  let on=mode==='run'&&!muted&&!modal.open
- if(ctx){gain.gain.setTargetAtTime(on?.048:0,ctx.currentTime,.1);osc.frequency.setTargetAtTime(42+v*1.24+v%13*4,ctx.currentTime,.06)}
+ if(mode==='run'&&!modal.open)drive=transmission(dt,v,gasOn,footBrake)
+ motor?.(on,v,drive.rpm,drive.load,footBrake,steer,wet)
  playMusic(id,dt,on,ctx)
 }
 function start(demo){
@@ -98,7 +102,7 @@ el('skip').onclick=()=>{
  if(pos<=d)return
  d=pos;v=Math.min(v,plan.speed[Math.floor(d/plan.step)]||30)
  if(idx>=5)section()
- traffic.forEach((a,i)=>a.d=d+48+i*92);prev=-100
+ traffic=populate(d,auto,dimensions);prev=-100
 }
 el('title').onclick=()=>options()
 el('go').onclick=()=>mode==='pause'?pauseGame():start(false);el('demo').onclick=()=>options(true);el('settings').onclick=()=>options();el('pause').onclick=pauseGame;el('close').onclick=()=>modal.close();el('map').onclick=showMap;el('lang').onclick=()=>{en=1-en;ui()};el('sound').onclick=()=>{muted=!muted;ui()}
@@ -136,17 +140,21 @@ function loop(now){
  const from=Math.floor(d/plan.step),to=Math.ceil((d+v*(dt+.18))/plan.step)
  for(let i=from;i<=to;i++)limit=Math.min(limit,plan.speed[Math.min(plan.speed.length-1,i)])
  limit*=1-wet*.18
- braking=v>limit+.5
+ gasOn=v<limit-.2;footBrake=braking=v>limit+.5
  v+=clamp(limit-v,-(plan.brake+3)*dt,(fast?16:9)*dt)
  turn=x<1.98?clamp((2-x)*1.4):0
  }
- else v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)
+ else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
  steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62,auto?2:3.62)
  if(!auto&&Math.abs(x)>3.6)v=Math.max(0,v-dt*34)
  d+=v*dt
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
- for(let a of traffic){a.d+=dt*a.v;if(auto)a.x=-2;if(a.d<d-30)a.d+=836
- if(!auto&&Math.abs(d-a.d)<4.3&&Math.abs(x-a.x)<1.79&&penalty<0){v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');a.d+=810}}
+ advance(traffic,d,dt)
+ for(const a of traffic){
+  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-a.x)<1+a.width/2&&penalty<0){
+   v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
+  }
+ }
  topSpeed=Math.max(topSpeed,v)
  if(d>=L){d=L;mode='end';v=0;stamp=''
  if(!auto&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
@@ -171,10 +179,11 @@ function loop(now){
  el('skip').hidden=!(auto&&mode==='run'&&next[0]<L);el('skip').textContent=t('次の地点へ  »','Next stop  »')
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:auto?(braking?t('減速中','BRAKING'):'AUTO DEMO')+'　/　'+km(L-d):''
  }
- el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?Math.min(7,Math.floor(v/13)+1):'N'
- el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(6+(v%13)*7)+'%';$('#progress div').style.width=100*d/L+'%'
+ el('rpm').textContent=Math.round((v?drive.rpm:880)/10)*10+' RPM'
+ el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
+ el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood)
+ draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood,footBrake,run)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

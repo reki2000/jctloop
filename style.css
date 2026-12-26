@@ -12,3 +12,4 @@ main{bottom:5%;width:max-content}#actions{display:flex;gap:10px;justify-content:
 @media(max-height:520px){#skip{padding:4px 7px}#status{font-size:11px}}
 #title{display:block;background:none;padding:0;border:0;text-shadow:inherit}#title:after{content:"  ⌄";color:var(--lime)}#title:hover{color:var(--lime)}
 #search,#roads,#launch,#openRoads{display:block;width:100%;max-width:none;padding:10px;border-radius:8px;font:inherit;margin:8px 0}#search{background:#243551;color:white;border:1px solid #657388}#launch,#openRoads{background:var(--lime);color:#0c1727}#roads option{padding:5px}#roads option:checked{background:#127067;color:white}#network canvas{background:#081422;border-radius:9px}#launch:disabled{opacity:.4}
+#rpm{float:left;font:italic bold 12px Arial;color:var(--lime);margin-top:2px}@media(max-width:900px){#rpm{float:none;font-size:10px}}

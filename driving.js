@@ -1,0 +1,50 @@
+const ratios=[4.2,2.93,2.14,1.64,1.32,1.08,.9]
+export function powertrain(){
+ let gear=0,shift=0,rpm=880,load=0
+ return (dt,v,gas,brake)=>{
+  const input=v*60*3.45/(2*Math.PI*.345)
+  shift=Math.max(0,shift-dt)
+  const prev=gear
+  if(!shift){
+   if(input*ratios[gear]>(gas?7350:5100)&&gear<6)gear++
+   else if(gear&&input*ratios[gear-1]<(gas?6100:3900))gear--
+  }
+  if(prev!==gear)shift=.24
+  const pull=brake?0:gas?1:.19
+  load+=(shift>.12?-load:pull-load)*(1-Math.exp(-dt*13))
+  const coupled=input*ratios[gear]
+  const target=Math.min(7950,Math.max(880+load*1500,coupled))
+  rpm+=(target-rpm)*(1-Math.exp(-dt*14))
+  return {gear:v>.05?gear+1:0,load,rpm}
+ }
+}
+export function populate(d,auto,sizes){
+ return Array.from({length:12},(_,i)=>{
+  const [width,length]=sizes[i%6]
+  const cruise=[25,21,23,27,20,31,29,22,24,26,21,32][i]
+  return {width,length,cruise,x:auto||i%2===0?-2:2,v:cruise,d:d+23+i*(auto?59:45),stop:false}
+ })
+}
+export function recycle(a,cars,d){
+ a.d=Math.max(d+480,...cars.filter(b=>b!==a&&a.x===b.x).map(b=>b.d+80+a.length))
+ a.v=a.cruise
+}
+// Process leaders before followers. A hard bound also protects against long frames.
+export function advance(cars,d,dt){
+ for(const a of cars)if(a.d<d-35||a.d>d+1150)recycle(a,cars,d)
+ const leaders=new Map()
+ for(const a of [...cars].sort((a,b)=>b.d-a.d)){
+  const front=leaders.get(a.x)
+  let accel=1.7*(1-(a.v/a.cruise)**4),limit=Infinity
+  if(front){
+   const gap=front.d-a.d-(front.length+a.length)*.5
+   const desired=5+Math.max(0,a.v*1.5+a.v*(a.v-front.v)/4.5)
+   accel-=1.7*(desired/Math.max(1,gap))**2
+   limit=front.d-(front.length+a.length)*.5-5
+  }
+  a.stop=accel<-.65
+  a.v=Math.max(0,Math.min(a.v+Math.max(-7,accel)*dt,(limit-a.d)/Math.max(dt,.001)))
+  a.d=Math.min(limit,a.d+a.v*dt)
+  leaders.set(a.x,a)
+ }
+}
