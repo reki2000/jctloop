@@ -76,6 +76,6 @@ JCTの走行や進路判断に必要な部分は上の各段階で先に対応�
 
 [Wikipedia「竹橋ジャンクション」](https://ja.wikipedia.org/wiki/竹橋ジャンクション)から次の3件を取得し、形状の比較に使用。画像はゲームに同梱しない。
 
-- [2010年5月の分岐写真](https://commons.wikimedia.org/wiki/File:Takebashi_Junction_in_May_2010.jpg)　標識からC1外回りの神田橋方面を望むと判断。左の池袋方面と右の神田橋方面が各1車線。右が上り勾配で、左側との間に斜線と分離壁の先端が見える。現行の試作ではこの勾配差と標識の配置が不十分。撮影地点の詳細は未確認。
+- [2010年5月の分岐写真](https://commons.wikimedia.org/wiki/File:Takebashi_Junction_in_May_2010.jpg)　標識からC1外回りの神田橋方面を望むと判断。左の池袋方面が1車線、右の神田橋方面が2車線。右が上り勾配で、左側との間に斜線と分離壁の先端が見える。外回りの付加車線・勾配差・方面別標識を試作済み。坂の長さ、高さ、現行標識と車線規制は未照合。撮影地点の詳細は未確認。
 - [高架の側面写真](https://commons.wikimedia.org/wiki/File:Takebashi_Junction.jpg)　一般道の交差点から上下に重なる桁と橋脚を確認。撮影時期と方位は未確認。
 - [1989年の航空写真](https://commons.wikimedia.org/wiki/File:竹橋JCT航空写真1989-001.jpg)　上空から堀沿いの曲線と交差位置を確認。現況の幅員・路面標示の根拠には使わない。

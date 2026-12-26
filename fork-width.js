@@ -2,7 +2,7 @@
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
  inner:{left:1,right:2,nose:48},
- outer:{left:1,right:1,nose:52},
+ outer:{left:1,right:2,nose:52},
  up:{left:2,right:1,nose:44}
 }
 export function forkView(choice,link){
@@ -10,17 +10,45 @@ export function forkView(choice,link){
  const spec=sections[choice?.section||link.section]
  const target=link||choice.right||choice.left
  const side=link?.side??choice.side
- return {at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
+ return {section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
   side,nose:spec.nose,own:side>0?spec.left:spec.right,other:side>0?spec.right:spec.left}
 }
 // Width available beyond the original centre line, toward the gore.
-export function extent(m,count){
+export function extent(m,count,fork){
+ if(fork?.section==="outer"&&count===2)return 4.5+.5*smooth((m-26)/42)
  const t=Math.max(0,Math.min(1,count===1?(m-152)/76:(m-26)/42))
  return 5*t*t*(3-2*t)
 }
 export function constrain(fork,d,x){
  if(!fork||d<fork.at||d>=fork.at+228)return x
  const m=d-fork.at
- const bound=extent(m,fork.own)-1.38*Math.min(1,m/18)
+ const bound=extent(m,fork.own,fork)-1.38*Math.min(1,m/18)
  return fork.side*Math.min(fork.side*x,bound)
+}
+
+// Outer C1 keeps its two lanes. A separate lane opens on the left.
+// Grade and lane taper lengths are visual estimates from the approach photo.
+function smooth(t){
+ t=Math.min(1,Math.max(0,t))
+ return t*t*(3-2*t)
+}
+export function approachWidth(fork,m){
+ return fork?.section==='outer'&&fork.side===-1&&m<0?4.5*smooth((m+230)/135):0
+}
+export function grade(fork,m,side){
+ if(fork?.section!=='outer'||m<=18||m>=364)return 0
+ const rise=smooth((m-18)/150)*(1-smooth((m-184)/180))
+ return rise*(side===1?5.7:-1.3)
+}
+
+export function onOtherLeg(fork,x,index=-1){
+ if(fork.section!=='outer')return x*fork.side>0
+ const toFive=x<0&&index%4===0
+ return fork.side<0?toFive:!toFive
+}
+
+export function approachCar(fork,m,x,index){
+ if(!fork||m>=0||index%4!==0||x>=0)return x
+ return x-approachWidth(fork,m)
+
 }

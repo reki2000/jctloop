@@ -13,7 +13,7 @@ export function junctions(events,length,rural){
  }
  for(const [d,j,e,code,,note,,branch,english,kind,site] of events){
   if(kind==='choice'){
-   for(const m of [500,150,40])board(d-m,j,english||e,branch,code==='5'?'↑':branch?.startsWith('左 5')?'↖':'↗',m+' m')
+   for(const m of [500,150,40])board(d-m,j,english||e,branch,code==='5'?'↑':branch?.startsWith('左端 5')?'↖':'↗',m+' m')
    continue
   }
   if(code==='town'){board(d,j,e,'','','',true);continue}

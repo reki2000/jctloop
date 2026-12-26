@@ -28,6 +28,14 @@ export function approaches(network){
   const t=(13-i)/9
   outBranch[i]=[five[i][0]+10*t,five[i][1]+28*t,five[i][2]]
  }
+ // Offset the ramp origin into the added lane, blending back to Route 5.
+ for(let i=0;i<5;i++){
+  const [x,z,h]=outBranch[i]
+  const [a,b]=outer[outAt+i+1]
+  const [u,v]=outer[outAt+i]
+  const scale=4.5*Math.min(1,(5-i)/4)/Math.hypot(a-u,b-v)
+  outBranch[i]=[x+(b-v)*scale,z-(a-u)*scale,h]
+ }
  const split=up.length-7
  const left=[five[6],five[5],[604,-1351,7],[622,-1332,7],[641,-1314,7],[662,-1297,7],[683,-1279,7],[705,-1264,8],[724,-1254,8]]
  const right=[five[6],five[5],[592,-1347,7],[588,-1323,7],[576,-1302,8],[556,-1284,9],[533,-1271,10],[512,-1260,10],[490,-1251,11]]
@@ -48,12 +56,13 @@ export function approaches(network){
   {section:"inner",rid:ring,rev:false,at,side:1,right:down(branch,straight,-1),
    ja:'左 C1 霞が関　／　右 5 池袋',en:'Left C1 Kasumigaseki / Right 5 Ikebukuro'},
   {section:"outer",rid:ring,rev:true,at:outAt*25,side:-1,left:down(outBranch,outer.slice(outAt,outAt+13),1),
-   ja:'左 5 池袋　／　右 C1 神田橋',en:'Left 5 Ikebukuro / Right C1 Kandabashi'},
+   ja:'左端 5 池袋　／　右2車線 C1 神田橋',en:'Far left 5 Ikebukuro / Two right C1 Kandabashi'},
   {section:"up",rid:target,rev:true,at:split*25,side:1,path:up,left:east,right:west,
    ja:'左 C1 神田橋・銀座　／　右 C1 霞が関・新宿',en:'Left C1 Ginza / Right C1 Shinjuku'}
  ]
 }
 export function follow(fork,before,after,x){
  if(!fork||before>=fork.at||after<fork.at)return
+ if(fork.section==='outer')return x< -4?fork.left:undefined
  return x>0?fork.right:x<0?fork.left:fork.left&&fork.right?fork.left:undefined
 }

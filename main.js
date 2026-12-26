@@ -1,4 +1,4 @@
-import {forkView,constrain} from './fork-width.js'
+import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
@@ -274,6 +274,11 @@ const westNotes={
  '太宰府IC':['福岡都市高速へ。半道橋方面へ進む','Take the Fukuoka Expressway to Hanmichibashi.'],
  '半道橋方面':['都市高速を降り、博多駅へ','Leave the expressway for Hakata Station.']
 }
+function trafficPose(a,i,m=a.d){
+ const p=pose(a,i,lanes.extra,m)
+ if(visibleFork)p.x=approachCar(visibleFork,m-visibleFork.at,p.x,i)
+ return p
+}
 function loop(now){
  let dt=clamp((now-last)/1000,0,.13);last=now
  if(mode==='title'){titleFrame(now,dt);requestAnimationFrame(loop);return}
@@ -291,13 +296,15 @@ function loop(now){
   x+=((x<0?-2:2)-x)*Math.min(1,dt*8)
   turn=0
  }
- steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62-lanes.extra(d),auto?2:3.62)
- if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)))v=Math.max(0,v-dt*34)
+ const added=visibleFork?approachWidth(visibleFork,d-visibleFork.at):0
+ steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62-lanes.extra(d)-added,auto?2:3.62)
+ if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=Math.max(0,v-dt*34)
  if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
  const before=d
  d+=v*dt
  const link=follow(choice,before,d,x)
  if(link){
+  if(choice.section==="outer")x+=4.5
   rid=link.rid
   reverse=link.rev
   chapter=link.start
@@ -307,14 +314,14 @@ function loop(now){
  if(visibleFork){
   x=constrain(visibleFork,d,x)
   // Retire traffic only at the far end of the other rendered leg.
-  for(const a of traffic)if(a.x*visibleFork.side>0&&a.d>=visibleFork.at+290&&
+  for(const [i,a] of traffic.entries())if(onOtherLeg(visibleFork,a.x,i)&&a.d>=visibleFork.at+290&&
     a.d<visibleFork.at+310&&d<visibleFork.at+280)recycle(a,traffic,d)
  }
  dispatch(trips,traffic,d,v)
  advance(traffic,d,dt,gates)
  for(const [i,a] of traffic.entries()){
-  if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&a.x*visibleFork.side>0)continue
-  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-pose(a,i,lanes.extra).x)<1+a.width/2&&penalty<0){
+  if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i))continue
+  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficPose(a,i).x)<1+a.width/2&&penalty<0){
    v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
   }
  }
@@ -351,7 +358,7 @@ function loop(now){
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...pose(a,i,lanes.extra),rear:pose(a,i,lanes.extra,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
+ draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

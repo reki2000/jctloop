@@ -1,4 +1,4 @@
-import {extent} from './fork-width.js'
+import {extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
@@ -222,6 +222,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  const split=(fork?.at??-10000)-origin
+ const outer=fork?.section==='outer'
+ const added=d=>approachWidth(fork,d-split)
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
  if(fork){
   const normal=layout
@@ -246,6 +248,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    elevation-=t*t*(3-2*t)*6
   }
   if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
+  if(fork)elevation+=grade(fork,m-fork.at,-fork.side)
   return new V(x,elevation,z)
  }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  let parts=[]
@@ -261,20 +264,26 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  rampList=ramps
  function edge(m,x,side,count){
   if(m<0||m>=228||side*x<3.3)return x
-  return x-side*(5-extent(m,count))
+  return x-side*(5-extent(m,count,fork))
  }
  function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
  if(!opp&&fork&&d>=split-4&&d<split+228){
-  if(dashed&&extent(d-split,fork.own)<4.5)continue
+  if(dashed&&extent(d-split,fork.own,fork)<4.5)continue
   if(x*X>0&&gap(d,Math.sign(x)))continue
  }
  if(!opp&&x<=-4&&X<0&&open(d+2)){
   if(x<-4.5||d%8)continue
  }
  if(dashed&&d%12)continue
- const pos=(m,u,h)=>at(m,!opp&&fork&&d>=split?edge(m-split,u,fork.side,fork.own):u,h,opp)
+ const pos=(m,u,h)=>{
+  if(!opp&&fork){
+   if(d>=split)u=edge(m-split,u,fork.side,fork.own)
+   else if(u<=-4)u-=added(Math.min(m,split-.01))
+  }
+  return at(m,u,h,opp)
+ }
  let a=pos(d,x,y),b=pos(d,X,Y),c=pos(d+4,X,Y),e=pos(d+4,x,y)
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  let k=d/period,l=(d+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
@@ -301,8 +310,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
   }
   for(let d=-48;d<L+64;d+=4){
-   const extra=widen(d)
-   for(let n=0;n<2;n++){
+   const extra=widen(d)+(opposite?0:added(d))
+   for(let n=0;n<(added(d)?1:2);n++){
     const extent=extra-n*laneWidth,x=4+n*laneWidth
     if(extent<.28)continue
     if((origin+d)%12===0)paint(d,x-.08,d+4,x-.08,.16)
@@ -351,6 +360,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  strip(-5,-.42,5,-.42,joist,1,false,true)
  strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
+ if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
  block(d,s*5,1.05,.11,.55,.14,0x48505d)
  if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
@@ -374,7 +384,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  // Draw the unselected leg from the same samples used for driving.
  if(fork&&split>=-300&&split<L+50){
   const samples=fork.path.slice(0,13)
-  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h])=>new V(x,h*.28,z)))
+  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,h*.28+grade(fork,i*25,fork.side),z)))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
    const t=d/300
@@ -382,11 +392,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    p.y+=y-.03
    return p
   }
-  alternatePoint=(d,x,h)=>d>=split&&d<=split+300&&x*fork.side>0?point(d-split,x,h):at(d,x,h,false,true)
+  alternatePoint=(d,x,h,i)=>d>=split&&d<=split+300&&onOtherLeg(fork,x,i)?point(d-split,x,h):at(d,x,h,false,true)
   function ribbon(x,y,X,Y,mat,start,dashed=false){
    const points=[],uv=[]
    for(let m=start;m<300;m+=4){
-    if(dashed&&(m%12||extent(m,fork.other)<4.5))continue
+    if(dashed&&(m%12||extent(m,fork.other,fork)<4.5))continue
     const a=point(m,x,y),b=point(m,X,Y),c=point(m+4,X,Y),e=point(m+4,x,y)
     for(const p of [a,b,c,a,c,e])points.push(p.x,p.y,p.z)
     const k=m/18,l=(m+4)/18
@@ -424,8 +434,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   wedge(white,true)
   // Close the end of the painted area between both parapets.
   const nose=fork.nose,dir=fork.side
-  const a=at(split+nose,dir*extent(nose,fork.own),.43)
-  const b=point(nose,-dir*extent(nose,fork.other),.46)
+  const a=at(split+nose,dir*extent(nose,fork.own,fork),.43)
+  const b=point(nose,-dir*5,.46)
   const count=Math.ceil(a.distanceTo(b)/.5)
   for(let i=0;i<count;i++){
    o.position.copy(a).lerp(b,(i+.5)/count)
@@ -487,9 +497,36 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
+  if(outer&&fork.side<0&&j==='竹橋JCT'&&split-pos<=160){
+   // Two direction panels and the central junction name on a common truss.
+   const width=10.6+added(pos)
+   for(const x of [-5.2-added(pos),5.2])block(pos,x,3.95,.18,7.9,.24,0xabb4bf)
+   for(const y of [5.8,7.95])block(pos,-added(pos)/2,y,width,.14,.28,0xc2cbd0)
+   for(const left of [true,false]){
+    const x=left?-3.25-added(pos):2
+    plate(pos,x,6.85,5.7,2.32,c=>{
+     c.fillStyle='#00613c';c.fillRect(0,0,512,192)
+     c.strokeStyle=c.fillStyle='white';c.lineWidth=4;c.strokeRect(5,5,502,182)
+     c.textAlign='center'
+     c.beginPath();c.arc(left?444:68,53,35,0,Math.PI*2);c.stroke()
+     c.font='bold 39px Arial';c.fillText(left?'5':'C1',left?444:68,67)
+     c.font='bold 52px sans-serif';c.fillText(left?'大宮　池袋':'神田橋　銀座',256,74,273)
+     c.font='bold 26px Arial';c.fillText(left?'Omiya   Ikebukuro':'Kandabashi   Ginza',256,113,274)
+     c.font='bold 33px sans-serif';c.fillText(left?'左端車線':'右 2 車線　箱崎',256,162)
+     c.font='bold 104px sans-serif';c.fillText(left?'↖':'↑',left?58:452,132,88)
+    })
+   }
+   plate(pos,-.63-added(pos)/2,6.85,2.55,1.74,c=>{
+    c.fillStyle='#e7ecea';c.fillRect(0,0,512,192)
+    c.textAlign='center';c.fillStyle='#154638';c.font='bold 81px sans-serif'
+    c.fillText('竹橋 JCT',256,91);c.font='bold 42px Arial';c.fillText('Takebashi',256,141)
+    c.fillText(badge,256,184)
+   })
+   continue
+  }
   const overhead=layout(base+pos)
   const side=town||open(pos)||(overhead.x<10.7&&overhead.other>overhead.own)
-  const inset=fork&&pos>=split?5-extent(pos-split,fork.own):0
+  const inset=fork&&pos>=split?5-extent(pos-split,fork.own,fork):0
   const center=inset?-fork.side*inset/2:-widen(pos)/2
   const x=side?(open(pos)?-11.8:-6.9):center,y=side?3.6:6.9
   if(side)block(pos,x,1.85,.16,3.7,.16,0x94a1b5)
@@ -589,8 +626,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
   if(!r.visible)return
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
-  r.position.copy(place(t.d,t.x,.035+(t.y||0)))
-  r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0)))
+  r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
+  r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
