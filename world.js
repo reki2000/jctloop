@@ -1,3 +1,4 @@
+import {pins} from './pins.js'
 import {decks} from './carriageways.js'
 import {vehicle,dimensions} from './fleet.js'
 import * as T from 'three'
@@ -26,7 +27,7 @@ vec3 col=mix(a,b,1.-exp(-h*5.));
 col=mix(col,mix(vec3(.36,.32,.51),vec3(1.,.87,.79),day),smoothstep(.46,.8,n)*(.45+day*.3)*smoothstep(0.,.06,h));
 col+=vec3(1.,.52,.21)*pow(max(dot(d,normalize(vec3(-.48,.13,.89))),0.),20.)*dusk;
 gl_FragColor=vec4(mix(col,vec3(.21,.27,.36)*(day+.47+n),wet*.84),1.);}`}))
-import {facadeMaterial,cityGeometry} from './facade.js'
+import {facadeMaterial,cityGeometry,setFacadeLight} from './facade.js'
 const buildings=facadeMaterial()
 let cityGroups=[]
 export function city(data){
@@ -257,7 +258,7 @@ const incoming=Array.from({length:10},(_,i)=>{
  for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
  return r
 })
-export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed){
+export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en){
  align(player,d,x,.04);player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.49
@@ -269,7 +270,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed){
  sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.wet.value=wet
  scene.fog.density=.00165+wet*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
- buildings.color.setScalar(.49+day*.56)
+ setFacadeLight(day,wet)
  roadMat.specular.setScalar(.08+wet*.75)
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=1-day*.88}
  lines.visible=wet>.01;lines.material.opacity=.39*wet;lines.position.copy(cam.position);lines.position.y-=7
@@ -286,7 +287,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed){
  rivals.forEach((r,i)=>{let t=traffic[i];r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45;if(r.visible){align(r,t.d,t.x,.035);for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28}})
  tower.visible=!long&&tower.position.distanceToSquared(cam.position)<1600000;
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
- renderer.render(scene,cam)
+ renderer.render(scene,cam);pins(cam,showPins,networkPins,en)
 }
 const ridge=new T.SphereGeometry(1,26,14)
 const pos=ridge.attributes.position

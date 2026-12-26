@@ -1,0 +1,43 @@
+import {Vector3} from 'three'
+import stations from './stations.json' with {type:'json'}
+const canvas=document.querySelector('#pins'),g=canvas.getContext('2d')
+const p=new Vector3()
+let oldW,oldH
+export function pins(camera,active,network,en){
+ const w=innerWidth,h=innerHeight,ratio=Math.min(2,devicePixelRatio)
+ if(oldW!==w||oldH!==h){
+  oldW=w;oldH=h;canvas.width=w*ratio;canvas.height=h*ratio
+  g.setTransform(ratio,0,0,ratio,0,0)
+ }
+ g.clearRect(0,0,w,h)
+ if(!active)return
+ const possible=[]
+ for(const s of stations){
+  p.set(s[network?0:2],-14,s[network?1:3])
+  const dist=p.distanceTo(camera.position)
+  if(dist>1380)continue
+  p.project(camera)
+  if(p.z>1||p.z<0||Math.abs(p.x)>1.05||Math.abs(p.y)>1)continue
+  possible.push({x:(p.x+1)*w/2,y:(1-p.y)*h/2,dist,name:s[4+en]+(en?' Sta.':'駅')})
+ }
+ const small=w<720||h<490,fh=small?10:13
+ g.font='bold '+fh+'px Arial, sans-serif';g.textBaseline='middle'
+ const used=[]
+ for(const {x,y,dist,name} of possible.sort((a,b)=>a.dist-b.dist)){
+  const width=Math.min(g.measureText(name).width+32,w*.32),height=fh+12
+  const left=Math.max(5,Math.min(w-width-5,x-width/2))
+  if(left<w*.25&&y<h*.56)continue
+  const top=Math.max(h*(small?.315:.23),y-Math.min(h*.245,75+44000/dist))
+  if(y<top+height+7||used.some(b=>b.left<left+width+9&&left<b.left+b.width+9))continue
+  g.globalAlpha=Math.min(1,(1380-dist)/230,(1.05-Math.abs(x/w*2-1))*8)
+  g.beginPath();g.moveTo(x,y);g.lineTo(left+width/2,top+height)
+  g.strokeStyle='#081628bb';g.lineWidth=4;g.stroke();g.strokeStyle='#ffd770';g.lineWidth=1.6;g.stroke()
+  g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fillStyle='#ffda76';g.fill()
+  g.beginPath();g.roundRect(left,top,width,height,6);g.fillStyle='#091726ed';g.fill();g.lineWidth=1;g.stroke()
+  g.fillStyle='#ffda76';g.fillText('▣',left+7,top+height/2)
+  g.fillStyle='white';g.fillText(name,left+23,top+height/2,width-29)
+  used.push({left,width})
+  if(used.length>=(small?1:3))break
+ }
+ g.globalAlpha=1
+}

@@ -1,3 +1,7 @@
+import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
+import {restStops} from './rest.js'
+let guidance=[]
+const showAhead=navigatorPanel(document.querySelector('#ahead'))
 import {dimensions} from './fleet.js'
 import {powertrain,populate,advance,recycle} from './driving.js'
 import {createEngine} from './engine.js'
@@ -6,7 +10,7 @@ import {network,towers,choose,prepare} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
-let best=0,topSpeed=0,prev=-100,stamp="",fast=true,plan,braking=false
+let best=0,topSpeed=0,prev=-100,stamp="",fast=true,plan
 import {city,route,draw,at,landscape} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
@@ -21,9 +25,10 @@ function section(){
  landscape(offset,west,idx===5?1059500:idx===4?L-385:0,ev,idx===6?network[rid]:null,towers)
 }
 function reset(start=0){
- braking=false;topSpeed=0;best=0
+ topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx);plan=profile(paths[idx],idx>=5,fast,ev,idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-100;stamp="";notice='';keys={};section()
+ guidance=itinerary(ev,restStops(idx,network[rid]?.code),L,idx===6&&reverse,idx===5)
  traffic=populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
 }
 reset()
@@ -96,7 +101,7 @@ function showMap(){
  map($('article canvas'),true);modal.showModal();modal.scrollTop=0
 }
 el('skip').onclick=()=>{
- let target=ev.find(e=>e[0]-d>(idx===5?1150:260))||ev.at(-1)
+ let target=guidance.find(e=>e[0]-d>(idx===5?1150:260))||guidance.at(-1)
  let pos=target[0]-(idx===5?1100:250)
  if(pos<=d)pos=Math.min(L-10,target[0]+1)
  if(pos<=d)return
@@ -136,12 +141,9 @@ function loop(now){
  run+=dt;penalty-=dt
  let gas=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
  if(auto){
- let limit=Infinity
- const from=Math.floor(d/plan.step),to=Math.ceil((d+v*(dt+.18))/plan.step)
- for(let i=from;i<=to;i++)limit=Math.min(limit,plan.speed[Math.min(plan.speed.length-1,i)])
- limit*=1-wet*.18
- gasOn=v<limit-.2;footBrake=braking=v>limit+.5
- v+=clamp(limit-v,-(plan.brake+3)*dt,(fast?16:9)*dt)
+ const limit=demoLimit(plan,d,v,dt,wet)
+ gasOn=v<limit-.2;footBrake=v>limit+.5
+ v=accelerate(plan,v,limit,fast,dt)
  turn=x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
@@ -162,28 +164,30 @@ function loop(now){
  }
  let shift=idx===3?1925:0
  road=idx===6?11:idx===5?5+cuts.filter(z=>z<=d).length-1:idx===3&&d<2500?3:idx===2&&d>1830?2:idx===4&&d>4620?4:(idx===1||idx===4)&&d>3970?1:0
- let target=[.49-.49*Math.sin(run*.047),1,.49,0][time],rain=[clamp(-Math.cos(run*.082)*1.45),0,1][weather]
+ let target=[.49-.49*Math.sin(run*.047),1,.49,0][time],rain=rainTarget(weather,run)
  day+=(target-day)*Math.min(1,dt*2);wet+=(rain-wet)*Math.min(1,dt*1.25)
  let id=(road+1)*2+(day>.54?1:0)
  if(road===0)id=(d>3350+shift?1:0)+(day>.54?2:0)
  if(idx===6)id=24+rid*2+(day>.54?1:0)
  soundtrack(id,dt)
- let next=ev.find(a=>a[0]>d)||[L,idx===5?'博多駅':'ゴール',idx===5?'Hakata':'Finish','⚑'],dist=next[0]-d
- let text=[en,mode,next[0],Math.ceil(dist/10),road,id,auto,braking,penalty>0,idx,muted].join()
+ let next=guidance.find(a=>a[0]>d)||guidance.at(-1),dist=next[0]-d
+ let text=[en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
  if(text!==stamp){
  stamp=text;el('title').textContent=names[road][en]+'　/　'+km(L)
  el('sign').innerHTML='<b>'+(/JCT/.test(next[1])?'<span class="routeBadge">'+next[3]+'</span>':'↑')+'</b><div>'+next[1+en]+'</div><small>'+(dist>=1000?km(dist):10*Math.ceil(dist/10)+' m')+'</small>'
- el('station').innerHTML=idx===5&&auto?(westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(auto?'<br>'+next[5+en]:''):lessons[idx][en]
+ el('station').innerHTML=next[3]==='rest'?t('休憩施設　／　通過案内','Rest area ahead'):idx===5&&auto?(westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(auto?'<br>'+next[5+en]:''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+['C1 / PHASE I','C1 / PHASE II','C1 / AURORA','C1 / SUNLINE','01 / NIGHT AIR','01 / COAST','02 / LIQUID','02 / GROOVE','03 / PULSE','03 / CITY','11 / NEON','11 / SKY'][id]?.toString()
  if(id>11)el('song').textContent='♫ '+names[road][1].toUpperCase()+(id%2?' / DAY':' / NIGHT')
  el('skip').hidden=!(auto&&mode==='run'&&next[0]<L);el('skip').textContent=t('次の地点へ  »','Next stop  »')
- el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:auto?(braking?t('減速中','BRAKING'):'AUTO DEMO')+'　/　'+km(L-d):''
+ el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
+ el('watermark').hidden=!(auto&&mode==='run')
+ showAhead(guidance,plan,d,v,run,wet,weather,fast,en,auto)
  el('rpm').textContent=Math.round((v?drive.rpm:880)/10)*10+' RPM'
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood,footBrake,run)
+ draw(d-offset,x,v,steer,day,wet,traffic.map(a=>({...a,d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

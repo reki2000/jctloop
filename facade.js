@@ -1,64 +1,98 @@
 import * as T from 'three'
 
-// One mipmapped sheet of offices. Each building gets a stable row and
-// column offset, bay size, tint and frame width from its position.
+// Shared by static PLATEAU meshes and instanced roadside buildings.
+// Varying this uniform never rebuilds geometry or recompiles a shader.
+const light={value:new T.Vector2(.49,0)}
+export function setFacadeLight(day,wet){light.value.set(day,wet)}
+
+// An atlas of four 16 x 16 suites of rooms. The three linear channels
+// hold wall reflectance, glass coverage and interior lighting separately.
+// This keeps the mullions dark when their windows light up at dusk.
 function officeSheet(){
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=1024
-  const ctx=canvas.getContext('2d')
+  canvas.width=canvas.height=2048
+  const c=canvas.getContext('2d',{alpha:false})
   let seed=1871
-  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
-  for(let floor=0;floor<16;floor++){
-    const y=64*floor, occupancy=.05+random()*.42
-    rect(0,y,1024,64,'#50607a')
-    rect(0,y,1024,3,'#111b2b')
-    rect(0,y+3,1024,2,'#8695a8')
-    rect(0,y+5,1024,49,'#243347')
-    rect(0,y+57,1024,2,'#26354a')
-    let lit=false
-    for(let i=0;i<16;i++){
-      const x=64*i
-      if(i===0||random()>.31)lit=random()<occupancy
-      const warm=random()<.68
-      const window=ctx.createLinearGradient(0,y+9,0,y+52)
-      window.addColorStop(0,lit?(warm?'#fff7d7':'#ecfaff'):'#526b8b')
-      window.addColorStop(1,lit?(warm?'#df9852':'#88b6cf'):'#243347')
-      rect(x+1,y+6,62,48,'#0e1828')
-      rect(x+4,y+9,56,42,window)
-      if(lit){
-        rect(x+7,y+11,19,2,'#fffef5')
-        rect(x+37,y+11,19,2,'#fffef5')
-        for(let j=0;j<4;j++){
-          const height=4+Math.floor(random()*12)
-          rect(x+5+j*13,y+51-height,10,height,'#2f30464a')
-        }
+  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+  function wall(x,y,w,h,value){rect(x,y,w,h,'rgb('+value+',0,0)')}
+  function rail(x,y,w){
+    wall(x,y,w,3,43);wall(x,y,w,1,195)
+    for(let j=3;j<w;j+=9)wall(x+j,y+2,1,12,67)
+  }
+  for(let type=0;type<4;type++)for(let j=0;j<16;j++)for(let i=0;i<16;i++){
+    const x=(type%2)*1024+64*i,y=Math.floor(type/2)*1024+j*64
+    const [left,top,width,height]=[[2,3,60,56],[7,9,50,46],[2,12,60,36],[12,9,40,42]][type]
+    const a=x+left,b=y+top
+    wall(x,y,64,64,[76,159,132,206][type])
+    wall(x,y,64,2,44);wall(x,y+2,64,1,215)
+    wall(a-2,b-2,width+4,height+4,24)
+    const glass=c.createLinearGradient(a,b,a,b+height)
+    glass.addColorStop(0,'#00f8e7');glass.addColorStop(.58,'#00c2a4');glass.addColorStop(1,'#008276')
+    rect(a,b,width,height,glass)
+    // Ceiling strips, partially drawn blinds, curtains and desk silhouettes.
+    rect(a+3,b+3,width*.35,2,'#0085ff')
+    rect(a+width*.56,b+3,width*.35,2,'#0085ff')
+    for(let k=0;k<3;k++){
+      const h=3+Math.floor(rand()*height*.27)
+      rect(a+2+Math.floor(rand()*(width-16)),b+height-h,6+Math.floor(rand()*8),h,'#002137a0')
+    }
+    if(type===1||type===3){
+      const curtain=Math.floor(rand()*width*.27)
+      for(let k=0;k<curtain;k+=3){
+        rect(a+k,b,2,height,'#382d98a0')
+        rect(a+width-k-2,b,2,height,'#382d98a0')
       }
-      const slats=Math.floor(random()**2*12)
-      for(let j=0;j<slats;j++)rect(x+4,y+9+j*3,56,2,lit?'#5d51486b':'#1a253965')
-      // Recessed side jamb, central mullion and pale projecting sill.
-      rect(x+3,y+9,2,42,'#9eadbb')
-      rect(x+30,y+8,4,43,'#182132')
-      rect(x+30,y+8,1,43,'#8494a7')
-      rect(x,y+52,64,2,'#b7c2cd')
-      rect(x,y+54,64,3,'#101c2c')
-      rect(x,y,1,64,'#182638')
+    }else{
+      const slats=Math.floor(rand()**2*height*.29)
+      for(let k=0;k<slats;k++)rect(a,b+k*3,width,2,'#25296585')
+    }
+    for(let k=1;k<(type===2?3:2);k++){
+      const post=a+Math.floor(k*width/(type===2?3:2))
+      wall(post-1,b,3,height,23);wall(post-1,b,1,height,129)
+    }
+    wall(a-1,b,1,height,145)
+    wall(a-2,b+height,width+4,2,171)
+    wall(a-2,b+height+2,width+4,2,25)
+    if(type===1){
+      rail(x,y+40,64);wall(x,y+52,64,7,116);wall(x,y+52,64,2,235);wall(x,y+59,64,5,38)
+      wall(x,y,4,64,139);wall(x,y,1,64,215)
+    }
+    if(type===2){wall(x,y+53,64,5,47);wall(x,y+52,64,2,214)}
+    if(type===3){wall(x,y,4,64,98);wall(x+4,y,2,64,253);wall(x+8,y+53,48,2,117)}
+  }
+  const sheet=new T.CanvasTexture(canvas)
+  sheet.anisotropy=4
+
+  // Adjacent rooms share tenants and floor schedules. The pattern is
+  // fixed in building space and the light threshold fades continuously.
+  const pixels=new Uint8Array(128*128*4)
+  for(let y=0;y<128;y++){
+    const floor=rand()
+    let threshold=0,warm=0
+    for(let x=0;x<128;x++){
+      if(!x||rand()<.51){threshold=rand()*.69+.31*floor;warm=rand()}
+      const k=4*(128*y+x)
+      pixels[k]=255*threshold
+      pixels[k+1]=255*warm
+      pixels[k+2]=255*(.36+.64*rand())
+      pixels[k+3]=255*rand()
     }
   }
-  const texture=new T.CanvasTexture(canvas)
-  texture.colorSpace=T.SRGBColorSpace
-  texture.wrapS=texture.wrapT=T.RepeatWrapping
-  texture.anisotropy=4
-  return texture
+  const occupants=new T.DataTexture(pixels,128,128)
+  occupants.wrapS=occupants.wrapT=T.RepeatWrapping
+  occupants.needsUpdate=true
+  return {sheet,occupants}
 }
 
 export function facadeMaterial(){
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
-  const sheet=officeSheet()
-  // Retain Three's built-in fog, output encoding and instancing transforms.
+  const {sheet,occupants}=officeSheet()
   material.onBeforeCompile=shader=>{
     shader.uniforms.offices={value:sheet}
-    const varying='varying vec4 vPanel; varying vec4 vStyle;'
+    shader.uniforms.occupants={value:occupants}
+    shader.uniforms.sunRain=light
+    const varying='varying vec4 vPanel; varying vec4 vStyle; varying vec3 vEye; varying vec3 vFacing;'
     shader.vertexShader=varying+`
       #ifndef USE_INSTANCING
         attribute vec3 panel;
@@ -69,41 +103,71 @@ export function facadeMaterial(){
         vec2 span=vec2(abs(normal.x)>.5?dims.z:dims.x,dims.y);
         float seed=fract(dot(instanceMatrix[3].xz,vec2(.0179,.0237)));
         vec3 n=normalize(mat3(instanceMatrix)*normal);
+        vEye=cameraPosition-(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       #else
         vec2 span=panel.xy;
         float seed=panel.z;
         vec3 n=normal;
+        vEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
       #endif
+      vFacing=n;
+      float kind=floor(fract(seed*13.17)*4.);
+      if(span.y>85.&&kind==3.)kind=0.;
+      float variant=fract(seed*19.31);
       vPanel=vec4(uv*span,span);
-      vStyle=vec4(seed,abs(n.y),.63+.32*dot(n,vec3(-.8,0.,.6)),fract(seed*19.31));
+      vStyle=vec4(seed,kind,.63+.32*dot(n,vec3(-.8,0.,.6)),variant);
     `)
-    shader.fragmentShader=varying+'uniform sampler2D offices;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader=varying+'uniform sampler2D offices,occupants;uniform vec2 sunRain;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=vPanel.xy, span=max(vPanel.zw,vec2(.1));
-      float day=clamp((diffuse.r-.49)/.56,0.,1.);
-      float seed=vStyle.x, variant=vStyle.w;
-      vec2 bays=max(vec2(1.),floor(span/vec2(2.55+seed*1.12,3.1+variant*.58)+.5));
+      float day=sunRain.x, rain=sunRain.y;
+      float night=1.-smoothstep(.03,.72,day);
+      float dusk=1.-abs(day*2.-1.);
+      float seed=vStyle.x,kind=floor(vStyle.y+.5),variant=vStyle.w;
+      // Curtain-wall tower, apartment balconies, ribbon-window office, hotel.
+      vec2 size=kind<.5?vec2(2.95,3.87):kind<1.5?vec2(4.4,3.12):kind<2.5?vec2(4.8,3.61):vec2(2.84,3.18);
+      vec2 bays=max(vec2(1.),floor(span/(size*(.93+.14*variant))+.5));
       vec2 coords=p/span*bays;
-      vec2 offset=floor(16.*vec2(seed,variant));
-      vec3 office=texture2D(offices,(coords+offset)/16.).rgb;
-      vec3 steel=mix(vec3(.105,.134,.19),vec3(.36,.39,.41),variant);
-      vec3 tint=mix(vec3(.68,.82,1.05),vec3(1.14,.99,.85),seed);
-      float up=.47+.53*p.y/span.y;
-      float exposure=(.22+1.26*day)*vStyle.z*up;
-      float lit=smoothstep(.27,.64,max(office.r,office.g));
-      vec3 glass=office*tint*exposure;
-      glass+=vec3(.034,.06,.105)*day*up;
-      vec3 surface=mix(glass,office*(1.46-.83*day),lit);
-      // Distances in metres, with antialiased corner columns, fascia
-      // and recessed courses. Fade subpixel strips at long range.
-      vec2 edge=min(p,span-p);
-      vec2 aa=max(fwidth(p),vec2(.008));
-      float column=1.-smoothstep(.0,.1+aa.x,edge.x-.10-.19*seed);
+      vec2 offset=floor(127.*vec2(seed,variant));
+      vec2 tile=(coords+offset)/16.;
+      vec2 dx=dFdx(tile),dy=dFdy(tile);
+      vec2 sheet=vec2(mod(kind,2.),floor(kind*.5));
+      vec3 masks=textureGrad(offices,(sheet+fract(tile))*.5,dx*.5,dy*.5).rgb;
+      vec4 room=texture2D(occupants,(floor(coords)+offset+.5)/128.);
+      vec3 steel=kind<.5?vec3(.17,.25,.33):kind<1.5?vec3(.53,.48,.42):kind<2.5?vec3(.43,.48,.54):vec3(.61,.55,.46);
+      vec3 tint=mix(vec3(.62,.83,1.05),vec3(1.12,.94,.77),variant);
+      float up=clamp(p.y/span.y,0.,1.);
+      float exposure=(.085+1.34*day)*vStyle.z*(.45+.55*up)*(1.-.31*rain);
+      vec3 view=normalize(vEye);
+      vec3 reflected=reflect(-view,vFacing);
+      float fresnel=1.-abs(dot(view,vFacing));
+      // Reflection runs from a dark street to the warm horizon and cool sky.
+      float sky=smoothstep(-.13,.37,reflected.y+.15*up);
+      vec3 horizon=mix(vec3(.035,.059,.135),vec3(.57,.79,1.),day);
+      horizon=mix(horizon,vec3(1.,.44,.21),dusk*(1.-rain)*.81);
+      vec3 high=mix(vec3(.005,.012,.037),vec3(.075,.32,.77),day);
+      vec3 reflection=mix(horizon,high,smoothstep(.025,.51,reflected.y));
+      reflection=mix(reflection,vec3(.18,.23,.29)*(.14+day),rain*.85);
+      float spec=max(0.,dot(reflected,normalize(vec3(-.48,.13,.89))));
+      reflection+=vec3(1.,.64,.32)*pow(spec,32.)*dusk*(1.-rain);
+      vec3 glass=reflection*tint*(.08+sky*.85)*(.49+.53*fresnel)*(.64+.36*room.a);
+      float density=(kind<.5?.41:kind<1.5?.52:kind<2.5?.34:.48)+.27*(variant-.5);
+      float threshold=mix(.04,density,night)+.08*dusk+.055*rain;
+      float lit=1.-smoothstep(threshold-.075,threshold+.075,room.r);
+      float warm=smoothstep(.15,.74,room.g+(kind==1.||kind==3.?.28:-.08));
+      vec3 color=mix(vec3(.59,.84,1.),vec3(1.,.58,.235),warm);
+      // At long range blend unresolved rooms to average light instead of scintillating.
+      float distant=smoothstep(.30,1.,max(length(dx),length(dy))*16.);
+      vec3 inside=mix(color*lit*room.b,vec3(.56,.48,.39)*threshold,distant);
+      vec3 surface=steel*exposure*masks.r+glass*masks.g;
+      surface+=inside*masks.b*(.13+1.74*night+.59*dusk);
+      vec2 edge=min(p,span-p),aa=max(fwidth(p),vec2(.008));
+      float column=1.-smoothstep(.0,.1+aa.x,edge.x-.09-.16*seed);
       float cap=1.-smoothstep(.21,.41+aa.y,edge.y);
       float rib=1.-smoothstep(.07,.14+aa.y,abs(edge.y-.46));
       float fade=1.-smoothstep(.25,1.6,max(aa.x,aa.y));
       surface=mix(surface,steel*exposure,max(column,cap)*fade);
       surface+=steel*exposure*1.2*rib*fade;
-      if(vStyle.y>.5||span.y<2.||span.x<.95)surface=steel*(.18+.7*day);
+      if(abs(vFacing.y)>.5||span.y<2.||span.x<.95)surface=steel*(.055+.55*day);
       diffuseColor.rgb=surface;
     `)
   }
