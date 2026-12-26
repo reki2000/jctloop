@@ -1,3 +1,4 @@
+import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
 let gates=[]
@@ -118,13 +119,19 @@ function options(demo=false){
  for(const i of [0,1])for(const r of [false,true]){
   const b=document.createElement('button');b.className='loopPick'
   b.innerHTML=network[i].code+'　'+t(network[i].ja,network[i].en)+'<small>'+t(r?'外回り':'内回り',r?'Outer':'Inner')+'</small>'
+  if(demo)preview(b,network[i].path,r,0,25,network.slice(0,24).map(q=>q.path))
   b.onclick=()=>launch(i,r,0);loops.lastChild.append(b)
  }
- article.querySelector('h3').before(loops,quickRoutes(en,launch),btn)
+ article.querySelector('h3').before(loops,quickRoutes(en,launch,demo),btn)
  if(demo)article.querySelector(':scope > h3').textContent=t('ゴールのあるコース','Point to point')
  btn.onclick=()=>{const box=document.createElement('div');box.id='network';btn.replaceWith(box);choose(box,en,(i,r,c)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo)});box.scrollIntoView()}
  if(demo)el('fast').onchange=e=>fast=!!e.target.selectedIndex
  if(!demo){el('s0').onchange=e=>time=e.target.selectedIndex;el('s1').onchange=e=>weather=e.target.selectedIndex;el('s2').onchange=e=>hood=!!e.target.selectedIndex}
+ if(demo)for(const b of article.querySelectorAll('.lesson')){
+  const i=+b.dataset.i
+  const drawRoute=preview(b,paths[i],false,0,75,i===5?[]:paths.slice(0,5))
+  if(i===5)el('chapter').onchange=()=>drawRoute(+el('chapter').value)
+ }
  article.querySelectorAll('.lesson').forEach(b=>b.onclick=()=>{idx=+b.dataset.i;chapter=idx===5?+el('chapter').value:0;start(demo)})
  modal.showModal();modal.scrollTop=0
 }
@@ -277,7 +284,6 @@ function loop(now){
  let text=[en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
  if(text!==stamp){
  stamp=text;el('title').textContent=names[road][en]+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
- el('sign').innerHTML='<b>'+(/JCT/.test(next[1])?'<span class="routeBadge">'+next[3]+'</span>':'↑')+'</b><div>'+next[1+en]+'</div><small>'+(dist>=1000?km(dist):10*Math.ceil(dist/10)+' m')+'</small>'
  el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''

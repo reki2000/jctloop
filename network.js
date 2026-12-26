@@ -1,3 +1,4 @@
+import {preview} from './previews.js'
 import {interchanges,junction,rampType} from './interchanges.js'
 export const [network,towers]=await Promise.all(['network','towers'].map(n=>fetch('./'+n+'.json').then(r=>r.json())))
 const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
@@ -64,7 +65,7 @@ export function prepare(i,rev,paths,names,lessons,stops){
 }
 
 // Launch just before the landmark rather than having the player hunt for it.
-export function quickRoutes(en,launch){
+export function quickRoutes(en,launch,demo=false){
  const box=document.createElement('section')
  box.innerHTML='<h3>'+(en?'Featured drives':'路線・エリアから走る')+'</h3><div class="loopGrid"></div>'
  for(const [code,ja,english,place,rev=false] of [
@@ -87,6 +88,7 @@ export function quickRoutes(en,launch){
   const button=document.createElement('button')
   button.style.cssText='font-size:14px;padding:10px 3px'
   button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)
+  if(demo)preview(button,r.path,rev,start,25,network.slice(0,24).map(q=>q.path))
   button.onclick=()=>launch(i,rev,start)
   box.lastChild.append(button)
  }
