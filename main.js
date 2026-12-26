@@ -1,3 +1,4 @@
+import {forkView,constrain} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
@@ -50,9 +51,7 @@ function reset(start=0,link=false){
  const shift=start-d
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
- visibleFork=link?{at:link.start,path:link.alt,side:link.side}:choice?{
-  at:choice.at,path:(choice.right||choice.left).path.slice((choice.right||choice.left).start/25),side:choice.side
- }:null
+ visibleFork=forkView(choice,link)
  if(!link)topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
@@ -305,9 +304,16 @@ function loop(now){
   reset(link.start+d-choice.at,link)
  }
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
+ if(visibleFork){
+  x=constrain(visibleFork,d,x)
+  // Retire traffic only at the far end of the other rendered leg.
+  for(const a of traffic)if(a.x*visibleFork.side>0&&a.d>=visibleFork.at+290&&
+    a.d<visibleFork.at+310&&d<visibleFork.at+280)recycle(a,traffic,d)
+ }
  dispatch(trips,traffic,d,v)
  advance(traffic,d,dt,gates)
  for(const [i,a] of traffic.entries()){
+  if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&a.x*visibleFork.side>0)continue
   if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-pose(a,i,lanes.extra).x)<1+a.width/2&&penalty<0){
    v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
   }

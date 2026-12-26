@@ -42,13 +42,14 @@ export function approaches(network){
  east.alt=west.path.slice(west.start/25,west.start/25+13)
  west.alt=east.path.slice(east.start/25,east.start/25+13)
  up.splice(split,7,...left.slice(0,7))
- const down=(path,alt,side)=>({rid:target,rev:false,path,start:0,alt,side})
+ east.section=west.section="up"
+ const down=(path,alt,side)=>({section:side<0?"inner":"outer",rid:target,rev:false,path,start:0,alt,side})
  return [
-  {rid:ring,rev:false,at,side:1,right:down(branch,straight,-1),
+  {section:"inner",rid:ring,rev:false,at,side:1,right:down(branch,straight,-1),
    ja:'左 C1 霞が関　／　右 5 池袋',en:'Left C1 Kasumigaseki / Right 5 Ikebukuro'},
-  {rid:ring,rev:true,at:outAt*25,side:-1,left:down(outBranch,outer.slice(outAt,outAt+13),1),
+  {section:"outer",rid:ring,rev:true,at:outAt*25,side:-1,left:down(outBranch,outer.slice(outAt,outAt+13),1),
    ja:'左 5 池袋　／　右 C1 神田橋',en:'Left 5 Ikebukuro / Right C1 Kandabashi'},
-  {rid:target,rev:true,at:split*25,side:1,path:up,left:east,right:west,
+  {section:"up",rid:target,rev:true,at:split*25,side:1,path:up,left:east,right:west,
    ja:'左 C1 神田橋・銀座　／　右 C1 霞が関・新宿',en:'Left C1 Ginza / Right C1 Shinjuku'}
  ]
 }

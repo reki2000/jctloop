@@ -1,3 +1,4 @@
+import {extent} from './fork-width.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
@@ -197,6 +198,7 @@ for(let h of [145,246]){let w=h===145?30:13;box(tower,0,h,0,w,9,w,ivory);box(tow
 for(const mat of [vermillion,ivory,black]){const bars=tower.children.filter(o=>o.material===mat),mesh=new T.InstancedMesh(cube,mat,bars.length);bars.forEach((b,i)=>{b.updateMatrix();mesh.setMatrixAt(i,b.matrix);tower.remove(b)});tower.add(mesh)}
 glow(tower,0,333,0,13,13,0xff4422)
 
+let alternatePoint
 let widen=()=>0,ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
 export function at(d,x=0,y=0,opposite=false,physical=false){
  let t=T.MathUtils.clamp(d/L,0,1),p=long?curve.getPoint(t):curve.getPointAt(t),dir=long?curve.getTangent(t):curve.getTangentAt(t)
@@ -216,10 +218,11 @@ function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
 export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null){
+ alternatePoint=null
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  const split=(fork?.at??-10000)-origin
- const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+60
+ const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
  if(fork){
   const normal=layout
   layout=m=>{
@@ -256,15 +259,23 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
  rampList=ramps
+ function edge(m,x,side,count){
+  if(m<0||m>=228||side*x<3.3)return x
+  return x-side*(5-extent(m,count))
+ }
  function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
- if(!opp&&x*X>0&&gap(d,Math.sign(x)))continue
+ if(!opp&&fork&&d>=split-4&&d<split+228){
+  if(dashed&&extent(d-split,fork.own)<4.5)continue
+  if(x*X>0&&gap(d,Math.sign(x)))continue
+ }
  if(!opp&&x<=-4&&X<0&&open(d+2)){
   if(x<-4.5||d%8)continue
  }
  if(dashed&&d%12)continue
- let a=at(d,x,y,opp),b=at(d,X,Y,opp),c=at(d+4,X,Y,opp),e=at(d+4,x,y,opp)
+ const pos=(m,u,h)=>at(m,!opp&&fork&&d>=split?edge(m-split,u,fork.side,fork.own):u,h,opp)
+ let a=pos(d,x,y),b=pos(d,X,Y),c=pos(d+4,X,Y),e=pos(d+4,x,y)
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  let k=d/period,l=(d+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
  let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat;ribbon.castShadow=mat===roadMat||mat===wall}
@@ -340,7 +351,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  strip(-5,-.42,5,-.42,joist,1,false,true)
  strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
- if(gap(d,s)||s<0&&open(d))continue
+ if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
  block(d,s*5,1.05,.11,.55,.14,0x48505d)
  if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
@@ -365,15 +376,17 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const samples=fork.path.slice(0,13)
   const alt=new T.CatmullRomCurve3(samples.map(([x,z,h])=>new V(x,h*.28,z)))
   function point(d,x,y){
+   x=edge(d,x,-fork.side,fork.other)
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
    return p
   }
+  alternatePoint=(d,x,h)=>d>=split&&d<=split+300&&x*fork.side>0?point(d-split,x,h):at(d,x,h,false,true)
   function ribbon(x,y,X,Y,mat,start,dashed=false){
    const points=[],uv=[]
    for(let m=start;m<300;m+=4){
-    if(dashed&&m%12)continue
+    if(dashed&&(m%12||extent(m,fork.other)<4.5))continue
     const a=point(m,x,y),b=point(m,X,Y),c=point(m+4,X,Y),e=point(m+4,x,y)
     for(const p of [a,b,c,a,c,e])points.push(p.x,p.y,p.z)
     const k=m/18,l=(m+4)/18
@@ -382,10 +395,62 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const g=geometry(points,uv);g.computeVertexNormals()
    add(g,mat,track).receiveShadow=true
   }
+  // Cross-sections interpolate between the two inner shoulders. Paint
+  // diagonal bars clipped to the wedge, including on banked approaches.
+  const border=(m,t,h)=>{
+   const reach=5-.7*Math.min(1,Math.max(0,(m-18)/12))
+   const x=fork.side*reach
+   const a=at(split+m,edge(m,x,fork.side,fork.own),h)
+   return a.lerp(point(m,-x,h+.03),t)
+  }
+  function wedge(mat,paint){
+   const points=[],uv=[]
+   function quad(a,b,c,d){
+    for(const p of [a,b,c,a,c,d])points.push(p.x,p.y,p.z)
+    uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
+   }
+   for(let m=20;m<fork.nose;m+=paint?3:1){
+    if(!paint){
+     quad(border(m,0,.006),border(m,1,.006),border(m+1,1,.006),border(m+1,0,.006))
+     continue
+    }
+    const end=Math.min(fork.nose-.5,m+2.4)
+    if(end<=m)break
+    quad(border(m,0,.064),border(end,1,.064),border(end+.4,1,.064),border(m+.4,0,.064))
+   }
+   const g=geometry(points,uv);g.computeVertexNormals();add(g,mat,track)
+  }
+  wedge(roadMat,false)
+  wedge(white,true)
+  // Close the end of the painted area between both parapets.
+  const nose=fork.nose,dir=fork.side
+  const a=at(split+nose,dir*extent(nose,fork.own),.43)
+  const b=point(nose,-dir*extent(nose,fork.other),.46)
+  const count=Math.ceil(a.distanceTo(b)/.5)
+  for(let i=0;i<count;i++){
+   o.position.copy(a).lerp(b,(i+.5)/count)
+   o.lookAt(b)
+   o.scale.set(.46,.84,a.distanceTo(b)/count+.02)
+   o.updateMatrix()
+   parts.push([o.matrix.clone(),i%2?0xf5f5ef:0xf18912])
+  }
+  for(const t of [0,1]){
+   const points=[],uv=[]
+   for(let m=20;m<fork.nose;m++){
+    const line=k=>{
+     const a=border(k,t,.067),b=border(k,1-t,.067)
+     return [a,a.clone().lerp(b,Math.min(.45,.16/Math.max(.01,a.distanceTo(b))))]
+    }
+    const [a,b]=line(m),[d,c]=line(m+1)
+    for(const p of [a,b,c,a,c,d])points.push(p.x,p.y,p.z)
+    uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
+   }
+   add(geometry(points,uv),white,track)
+  }
   ribbon(-5,0,5,0,roadMat,0)
   ribbon(-.08,.04,.08,.04,white,60,true)
   for(const s of [-1,1]){
-   const start=s===fork.side?0:60
+   const start=s===fork.side?0:fork.nose
    ribbon(s*4,.04,s*4.16,.04,white,start)
    ribbon(s*4.8,-.6,s*5,1,concrete,start)
    ribbon(s*4.8,1,s*5,1,rail,start)
@@ -424,11 +489,13 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
   const overhead=layout(base+pos)
   const side=town||open(pos)||(overhead.x<10.7&&overhead.other>overhead.own)
-  const x=side?(open(pos)?-11.8:-6.9):-widen(pos)/2,y=side?3.6:6.9
+  const inset=fork&&pos>=split?5-extent(pos-split,fork.own):0
+  const center=inset?-fork.side*inset/2:-widen(pos)/2
+  const x=side?(open(pos)?-11.8:-6.9):center,y=side?3.6:6.9
   if(side)block(pos,x,1.85,.16,3.7,.16,0x94a1b5)
   else{
-   for(const s of [-1,1])block(pos,s*5.2,4,.18,8,.24,0x94a1b5)
-   for(const h of [6.1,7.6])block(pos,-widen(pos)/2,h,10.7+widen(pos),.15,.32,0x8497ae)
+   for(const s of [-1,1])block(pos,s*(5.2-(s===fork?.side?inset:0)),4,.18,8,.24,0x94a1b5)
+   for(const h of [6.1,7.6])block(pos,center,h,10.7+widen(pos)-inset,.15,.32,0x8497ae)
   }
   const t=tex(1024,256,c=>{
    c.fillStyle=town?'#164a95':'#006846';c.fillRect(0,0,1024,256)
@@ -447,7 +514,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    c.fillStyle='#005c41';c.textAlign='center';c.font='bold 64px sans-serif';c.fillText(badge,891,107,183)
   })
   t.userData.sign=true
-  const sign=add(new T.PlaneGeometry(side?5.4:9.4,side?1.55:2.45),flat(0xffffff,t),track)
+  const sign=add(new T.PlaneGeometry(side?5.4:9.4-inset,side?1.55:2.45-inset*.18),flat(0xffffff,t),track)
   align(sign,pos-.3,x,y,!side)
  }
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
@@ -521,8 +588,9 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   const t=traffic[i]
   r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
   if(!r.visible)return
-  r.position.copy(at(t.d,t.x,.035+(t.y||0),false,true))
-  r.lookAt(at(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),false,true))
+  const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
+  r.position.copy(place(t.d,t.x,.035+(t.y||0)))
+  r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0)))
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
@@ -590,7 +658,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    }
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
- if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random})
+ if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  underground({ranges,offset,length:L,bar,panel,layout,extra:m=>widen(m-offset)})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})

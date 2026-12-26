@@ -15,7 +15,7 @@ export function cutDepth(m){
  const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))
  return t*t*(3-2*t)
 }
-export function park({offset,length,total,reverse,model,bar,beam,at,random}){
+export function park({offset,length,total,reverse,model,bar,beam,at,random,splitActive}){
  const D=m=>reverse?total-m:m
  const P=(d,x,h)=>at(d-offset,x,h)
  function tree(d,x,base,height,seed){
@@ -43,6 +43,7 @@ export function park({offset,length,total,reverse,model,bar,beam,at,random}){
    for(let i=-1;i<3;i++)if(random(m+i)>.29)tree(d,5.6+i*8,12,7+random(m+i+1)*9,m+i)
   }
   for(const s of [-1,1]){
+   if(splitActive&&reverse&&s<0&&m<2420)continue
    const seed=m+s*8
    const h=2.4+6.3*k+random(seed)*.65
    const edge=s<0?-8:19.25
