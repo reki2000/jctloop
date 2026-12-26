@@ -12,7 +12,7 @@ CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 国土交通省 国土数値情報 高速道路時系列データ N06-23、鉄道データ N02-23
 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2023.html
 https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2023.html
-2023年の単一時点の道路線形・接続点と駅代表点を加工。線形を再標本化し、距離や駅との位置関係を概算。network.json, west.json, routes.js
+2023年の単一時点の道路線形・接続点と駅代表点を加工。駅ピン表示用の stations.json を含む。線形を再標本化し、距離や駅との位置関係を概算。network.json, west.json, routes.js
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 高速道路の年代別変遷を収録していません。原資料の時系列利用は非商用に限定されています。
 
