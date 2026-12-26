@@ -44,3 +44,7 @@ https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html
 rivers.json の水面外形と横断地点は国土地理院ベクトルタイル（試験公開 experimental_bvmap、ズーム14、waterarea）と国土数値情報 N06-23 のゲーム内道路線形を照合・簡略化して作成しました。
 https://maps.gsi.go.jp/development/vt.html
 橋の長さ、橋脚、上下線の高さ、北の丸公園の植栽・掘割の深さはゲーム用の概略表現です。
+
+highways.json は国土交通省 国土数値情報 N06-23 の高速道路区間から、データ基準時点の路線形状を抽出し、地図背景向けに簡略化したものです。CC BY 4.0。時系列情報は収録していません。
+https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N06-2023.html
+第三京浜、横浜横須賀道路、東京湾アクアライン等の補完線は network.json と同じ国土地理院ベクトルタイル等の加工データです。
