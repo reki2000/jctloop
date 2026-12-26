@@ -76,7 +76,7 @@ export function quickRoutes(en,launch,demo=false){
   ['E16','横横・横浜横須賀道路','Yokohama–Yokosuka'],['E17','練馬 → 大泉','Nerima → Oizumi'],
   ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
   ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],
-  ['C1','竹橋JCT','Takebashi JCT','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
+  ['C1',demo?'竹橋JCT':'竹橋JCT　左 C1 ／ 右 5',demo?'Takebashi JCT':'Takebashi · L C1 / R 5','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
   ['C2','荒川・五色桜大橋','Arakawa · Goshikizakura',18200],
   ['E83','多摩川・新多摩川橋','Tama · Shin-Tamagawa',0],
   ['K1','鶴見川・鶴見大橋','Tsurumi · Tsurumi Ohashi',8300],

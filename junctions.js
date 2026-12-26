@@ -12,6 +12,10 @@ export function junctions(events,length,rural){
   boards.push({pos,j,e,hint,arrow,badge,town})
  }
  for(const [d,j,e,code,,note,,branch,,kind,site] of events){
+  if(kind==='choice'){
+   for(const m of [500,150,40])board(d-m,j,e,branch,'↗',m+' m')
+   continue
+  }
   if(code==='town'){board(d,j,e,'','','',true);continue}
   if(code==='toll'||code==='sight'||code==='river'){
    const gate=code==='toll'

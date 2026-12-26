@@ -1,3 +1,4 @@
+import {takebashi,chooseFive} from './takebashi.js'
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
 import {tunnels} from './structures.js'
@@ -35,22 +36,37 @@ const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
+const take=takebashi(network)
+const approaching=()=>idx===6&&!auto&&!reverse&&network[rid].code==='C1'
+let joined=false
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
- let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes)
+ let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,approaching()?{at:take.at,path:take.branch,side:1}:joined?{at:0,path:take.straight,side:-1}:null)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers,idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
+ landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
 }
-function reset(start=0){
- topSpeed=0;best=0
+function reset(start=0,link=false){
+ joined=link
+ if(!link)topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
+ if(joined){
+  paths[6]=take.branch
+  ev=ev.filter(e=>e[1]!=='竹橋JCT')
+ }
+ if(approaching()){
+  const fork=ev.find(e=>e[1]==='竹橋JCT')
+  fork[0]=take.at
+  fork[7]='左 C1 北の丸　／　右 5 池袋'
+  fork[8]='Left C1 Kitanomaru / Right 5 Ikebukuro'
+  fork[9]='choice'
+ }
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
- plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';keys={};lap=1;manualSong=null
+ plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){keys={};lap=1;manualSong=null}
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
  guidance=itinerary([...ev,...features],restStops(idx,network[rid]?.code),length,idx===6&&reverse,idx===5)
@@ -65,6 +81,14 @@ function reset(start=0){
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
+ if(link){
+  for(const car of traffic){
+   car.d-=take.at
+   car.trip=null
+   car.reserved=false
+  }
+  return
+ }
  traffic=populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
 }
 reset()
@@ -265,7 +289,13 @@ function loop(now){
  steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62-lanes.extra(d),auto?2:3.62)
  if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)))v=Math.max(0,v-dt*34)
  if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
+ const before=d
  d+=v*dt
+ if(approaching()&&chooseFive(before,d,x,take.at)){
+  rid=take.target
+  chapter=0
+  reset(d-take.at,true)
+ }
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
  dispatch(trips,traffic,d,v)
  advance(traffic,d,dt,gates)
@@ -281,7 +311,7 @@ function loop(now){
   for(const t of trips)t.used=false
   section()
  }else if(d>=L){d=L;mode='end';v=0;stamp=''
- if(!auto&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
+ if(!auto&&!joined&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
  ui()}
  }
  let shift=idx===3?1925:0
@@ -299,7 +329,7 @@ function loop(now){
  stamp=text;el('title').textContent=names[road][en]+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
  el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
- el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
+ el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
  el('watermark').hidden=!(auto&&mode==='run')
  showAhead(guidance,plan,d,v,run,wet,weather,fast,en,auto)

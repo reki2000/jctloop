@@ -215,9 +215,20 @@ export function at(d,x=0,y=0,opposite=false,physical=false){
 function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
-export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes){
+export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null){
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
+ const split=(fork?.at??-10000)-origin
+ const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+60
+ if(fork?.side===1){
+  const normal=layout
+  layout=m=>{
+   const deck=normal(m)
+   // Leave clearance above the outbound connector.
+   deck.other=Math.max(deck.other,7.2*Math.max(0,1-((m-fork.at-60)/290)**2)**2)
+   return deck
+  }
+ }
  long=west
  if(track){scene.remove(track);track.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose();if(o.geometry&&o.geometry!==cube&&!o.isSprite)o.geometry.dispose();if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}})}
  track=new T.Group();scene.add(track);lamps=[]
@@ -246,6 +257,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
+ if(!opp&&x*X>0&&gap(d,Math.sign(x)))continue
  if(!opp&&x<=-4&&X<0&&open(d+2)){
   if(x<-4.5||d%8)continue
  }
@@ -326,7 +338,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  strip(-5,-.42,5,-.42,joist,1,false,true)
  strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
- if(s<0&&open(d))continue
+ if(gap(d,s)||s<0&&open(d))continue
  block(d,s*5,1.05,.11,.55,.14,0x48505d)
  if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
@@ -344,6 +356,37 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    else if(y>6)for(let s of [-1,1])block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
    if(x>10.8||y>0){block(d,x+4.95,y+4,.13,8,.13,0x637287)
    block(d,x+4,y+8,2,.1,.22,0xffe8bc)}
+  }
+ }
+ // Draw the unselected leg from the same samples used for driving.
+ if(fork&&split>=-300&&split<L+50){
+  const samples=fork.path.slice(0,13)
+  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h])=>new V(x,h*.28,z)))
+  function point(d,x,y){
+   const t=d/300
+   const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
+   p.y+=y-.03
+   return p
+  }
+  function ribbon(x,y,X,Y,mat,start,dashed=false){
+   const points=[],uv=[]
+   for(let m=start;m<300;m+=4){
+    if(dashed&&m%12)continue
+    const a=point(m,x,y),b=point(m,X,Y),c=point(m+4,X,Y),e=point(m+4,x,y)
+    for(const p of [a,b,c,a,c,e])points.push(p.x,p.y,p.z)
+    const k=m/18,l=(m+4)/18
+    uv.push(0,k,1,k,1,l,0,k,1,l,0,l)
+   }
+   const g=geometry(points,uv);g.computeVertexNormals()
+   add(g,mat,track).receiveShadow=true
+  }
+  ribbon(-5,0,5,0,roadMat,0)
+  ribbon(-.08,.04,.08,.04,white,60,true)
+  for(const s of [-1,1]){
+   const start=s===fork.side?0:60
+   ribbon(s*4,.04,s*4.16,.04,white,start)
+   ribbon(s*4.8,-.6,s*5,1,concrete,start)
+   ribbon(s*4.8,1,s*5,1,rail,start)
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
