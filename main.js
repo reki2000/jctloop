@@ -1,3 +1,4 @@
+import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
@@ -119,7 +120,7 @@ function options(demo=false){
  for(const i of [0,1])for(const r of [false,true]){
   const b=document.createElement('button');b.className='loopPick'
   b.innerHTML=network[i].code+'　'+t(network[i].ja,network[i].en)+'<small>'+t(r?'外回り':'内回り',r?'Outer':'Inner')+'</small>'
-  if(demo)preview(b,network[i].path,r,0,25,network.slice(0,24).map(q=>q.path))
+  if(demo)preview(b,network[i].path,r,0,25)
   b.onclick=()=>launch(i,r,0);loops.lastChild.append(b)
  }
  article.querySelector('h3').before(loops,quickRoutes(en,launch,demo),btn)
@@ -129,7 +130,7 @@ function options(demo=false){
  if(!demo){el('s0').onchange=e=>time=e.target.selectedIndex;el('s1').onchange=e=>weather=e.target.selectedIndex;el('s2').onchange=e=>hood=!!e.target.selectedIndex}
  if(demo)for(const b of article.querySelectorAll('.lesson')){
   const i=+b.dataset.i
-  const drawRoute=preview(b,paths[i],false,0,75,i===5?[]:paths.slice(0,5))
+  const drawRoute=preview(b,paths[i],false,0,75,i===5?'west':'local')
   if(i===5)el('chapter').onchange=()=>drawRoute(+el('chapter').value)
  }
  article.querySelectorAll('.lesson').forEach(b=>b.onclick=()=>{idx=+b.dataset.i;chapter=idx===5?+el('chapter').value:0;start(demo)})
@@ -143,8 +144,7 @@ function map(c,big=false){
  g.clearRect(0,0,w,h);g.strokeStyle='#b0d3ff14';g.lineWidth=1
  for(let i=0;i<w;i+=38){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i);g.stroke()}
  function line(points,color,r){g.beginPath();for(let [x,y] of points)g.lineTo(X(x),Y(y));g.strokeStyle=color;g.lineWidth=r;g.lineJoin=g.lineCap='round';g.stroke()}
- if(mapRange&&idx===6)for(const r of network)line(r.path,'#435575',2)
- if(idx<5)paths.slice(0,5).forEach(q=>line(q,'#64718a',5))
+ drawHighways(g,X,Y,scale,idx<5?'local':idx===5?'west':'network')
  line(p,'#071728',16);line(p,'#55e8f5',8)
  function dot(a,b,r,col){g.beginPath();g.arc(a,b,r,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#0b1c2b';g.lineWidth=4;g.stroke()}
  function label(a,b,s,color){g.fillStyle=color;g.font='bold '+(big?23:24)+'px sans-serif';g.textAlign=a>w*.64?'right':'left';a+=a>w*.64?-14:14;g.strokeStyle='#091727';g.lineWidth=6;g.strokeText(s,a,b+7);g.fillText(s,a,b+7)}
@@ -158,7 +158,7 @@ function map(c,big=false){
  g.textAlign='left';g.fillStyle='white';g.font='bold 21px Arial';g.fillText('↑ N',18,32)
 }
 function showMap(){
- article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('水色は走行ルート、黄色は鉄道駅、黄緑は現在地と案内地点。','Cyan route, yellow stations, lime position and waypoints.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('水色は走行ルート、薄い青灰色は周辺の高速道路、黄色は鉄道駅、黄緑は現在地と案内地点。','Cyan route, muted blue-gray expressways, yellow stations, lime position and waypoints.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
  const bar=document.createElement('div');bar.id='scales'
  $('article canvas').before(bar)
  for(const range of [10,50,0]){

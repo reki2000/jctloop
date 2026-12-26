@@ -1,3 +1,4 @@
+import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {interchanges,junction,rampType} from './interchanges.js'
 export const [network,towers]=await Promise.all(['network','towers'].map(n=>fetch('./'+n+'.json').then(r=>r.json())))
@@ -28,7 +29,7 @@ export function choose(host,en,launch){
   const xs=r.path.map(p=>p[0]),ys=r.path.map(p=>p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y,k=Math.min(820/w,240/h)
   const X=a=>450+(a-x-w/2)*k,Y=a=>155+(a-y-h/2)*k
   function line(p,c,b){g.beginPath();for(const [i,j] of p)g.lineTo(X(i),Y(j));g.strokeStyle=c;g.lineWidth=b;g.stroke()}
-  for(const q of network)line(q.path,'#304259',2)
+  drawHighways(g,X,Y,k)
   line(r.path,'#55e8f5',6)
   const [a,b]=r.path.at(flip.checked?-1:0);g.fillStyle='#d4ff36';g.beginPath();g.arc(X(a),Y(b),11,0,7);g.fill()
   g.fillStyle='white';g.font='bold 23px Arial';g.fillText('↑ N',10,27)
@@ -88,7 +89,7 @@ export function quickRoutes(en,launch,demo=false){
   const button=document.createElement('button')
   button.style.cssText='font-size:14px;padding:10px 3px'
   button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)
-  if(demo)preview(button,r.path,rev,start,25,network.slice(0,24).map(q=>q.path))
+  if(demo)preview(button,r.path,rev,start,25)
   button.onclick=()=>launch(i,rev,start)
   box.lastChild.append(button)
  }

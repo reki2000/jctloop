@@ -1,5 +1,6 @@
+import {drawHighways} from './map-roads.js'
 // North-up thumbnails use the same sampled centreline as the simulation.
-export function preview(button,path,reverse=false,start=0,spacing=25,context=[]){
+export function preview(button,path,reverse=false,start=0,spacing=25,grid='network'){
  const canvas=document.createElement('canvas')
  canvas.width=300;canvas.height=168
  canvas.setAttribute('aria-hidden','true')
@@ -24,7 +25,7 @@ export function preview(button,path,reverse=false,start=0,spacing=25,context=[])
    for(const q of p)g.lineTo(...project(q))
    g.strokeStyle=color;g.lineWidth=width;g.stroke()
   }
-  for(const q of context)line(q,'#263c52',2.4)
+  drawHighways(g,a=>150+(a-x-w/2)*scale,b=>84+(b-y-h/2)*scale,scale,grid)
   if(m>0)line(route,'#506783',4)
   line(points,'#051421',11);line(points,'#51dcf4',6)
   const dot=(p,color)=>{
