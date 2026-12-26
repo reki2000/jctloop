@@ -1,3 +1,4 @@
+import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
 const paint=c=>new T.MeshLambertMaterial({color:c}),lit=c=>new T.MeshBasicMaterial({color:c})
 const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074),water=paint(0x14526a)
@@ -48,9 +49,9 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   }
  }
  for(const [d,j,,kind] of events)if(kind==='toll')gate(d,0,0,true,j)
- for(const {from,dir,toll} of ramps)if(toll){
-  const u=110
-  gate(offset+from+dir*u,-4.66-(u-34)**2*.00136-2.3,-.00038*(u-62)**2,false)
+ for(const {from,dir,toll,linked} of ramps)if(toll){
+  const {edge,width,height}=crossSection(boothAt,linked)
+  gate(offset+from+dir*boothAt,edge-width/2,height,false)
  }
  const code=net?.code
  if(!['CA','B','K5','K3'].includes(code))return

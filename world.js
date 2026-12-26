@@ -1,3 +1,4 @@
+import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
@@ -346,16 +347,16 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
- for(const {from,dir} of ramps){
+ for(const {from,dir,linked,length} of ramps){
   const point=(u,lift,outer)=>{
-   const spread=Math.max(0,u-34)
-   const edge=-4.66-spread*spread*.00136
-   return at(from+dir*u,edge-outer*Math.min(4.6,u*.096),lift-.00038*Math.max(0,u-62)**2)
+   const {edge,width,height}=crossSection(u,linked)
+   return at(from+dir*u,edge-outer*width,lift+height)
   }
   function band(a,b,y,h,mat,start=0){
    const points=[],uv=[]
-   for(let u=start;u<188;u+=4){
-    const A=point(u,y,a),B=point(u,h,b),C=point(u+4,h,b),D=point(u+4,y,a)
+   for(let u=start;u<length;u+=4){
+    const next=Math.min(u+4,length)
+    const A=point(u,y,a),B=point(u,h,b),C=point(next,h,b),D=point(next,y,a)
     for(const v of [A,B,C,A,C,D])points.push(v.x,v.y,v.z)
     const k=u/18,l=(u+4)/18
     uv.push(0,k,1,k,1,l,0,k,1,l,0,l)
@@ -369,7 +370,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   band(1,1,-.48,.88,concrete)
   band(0,0,-.42,.88,concrete,68)
   band(.96,1,.88,.88,rail)
-  for(let u=12;u<180;u+=12){
+  for(let u=12;u<length;u+=12){
    const p=point(u,.78,1)
    o.position.copy(p);o.scale.set(.18,.16,.21);o.updateMatrix()
    parts.push([o.matrix.clone(),0xffbc36])
@@ -415,6 +416,7 @@ const rivals=Array.from({length:12},(_,i)=>{
  const group=vehicle(i),[w,l]=dimensions[i%6];scene.add(group)
  const shadow=add(new T.PlaneGeometry(w*1.74,l*1.42),new T.MeshBasicMaterial({color:0x010208,map:glowTex,transparent:true,depthWrite:false}),group)
  shadow.rotation.x=-PI/2;shadow.position.y=.044
+ group.userData.indicators=[-1,1].map(side=>glow(group,side*w*.42,l>6?.78:.7,l/2+.09,.65,.48,0xff9d07))
  group.userData.lights=[-1,1].map(side=>glow(group,side*w*.36,l>6?.78:.7,l/2+.06,.82,.45,0xff2211))
  return group})
 const incoming=Array.from({length:10},(_,i)=>{
@@ -470,7 +472,15 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
    r.lookAt(at(z+2,side,.045,true,true))
   }
  })
- rivals.forEach((r,i)=>{let t=traffic[i];r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45;if(r.visible){align(r,t.d,t.x,.035,true);for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28}})
+ rivals.forEach((r,i)=>{
+  const t=traffic[i]
+  r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
+  if(!r.visible)return
+  r.position.copy(at(t.d,t.x,.035+(t.y||0),false,true))
+  r.lookAt(at(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),false,true))
+  for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28
+  r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
+ })
  tower.visible=!long&&tower.position.distanceToSquared(cam.position)<1600000;
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.

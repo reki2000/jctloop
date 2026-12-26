@@ -2,10 +2,10 @@
 // across window boundaries, including the advance signs for the next window.
 export function junctions(events,length,rural){
  const ramps=[],boards=[]
- function ramp(pos,merge,toll=false){
+ function ramp(pos,merge,toll=false,linked=0,blocked=false){
   const dir=merge?-1:1
   const from=pos-48*dir
-  ramps.push({from,dir,toll})
+  ramps.push({from,dir,toll,blocked,linked:linked>0,length:linked?linked/2+48:188,returnToll:linked===210})
  }
  function board(pos,j,e,hint,arrow,badge,town=false){
   if(pos<4||pos>length+32)return
@@ -26,7 +26,8 @@ export function junctions(events,length,rural){
   const badge=rest?'P':code
   const hint=fork&&branch?'分岐　'+branch:branch||(fork?(note||'本線を直進'):rest?'休憩施設 ／ 本線は直進':enter?'左から合流':exit?'出口 ／ 本線は直進':'')
   const arrow=enter?'↗':exit?'↖':'↑'
-  if(exit)ramp(d,false,!rest&&!fork&&rural)
+  const link=pair&&!fork?(rest?290:210):0
+  if(exit)ramp(d,false,!rest&&!fork&&rural,link,fork)
   if(enter)ramp(d,true,true)
   const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
   if(exit||enter){
@@ -36,7 +37,7 @@ export function junctions(events,length,rural){
   board(d-72,name,e,hint,arrow,badge)
   if(pair){
    const merge=d+(rest?290:210)
-   ramp(merge,true,!rest)
+   ramp(merge,true,!rest,link,fork)
    board(merge-58,rest?j+' 出口合流':j.replace('出入口','').trim()+' 入口',e+' · Merge','左から本線に合流','↗',badge)
   }
  }

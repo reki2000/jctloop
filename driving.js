@@ -1,3 +1,4 @@
+import {speedCap,stream} from './ramp-traffic.js'
 const ratios=[4.2,2.93,2.14,1.64,1.32,1.08,.9]
 export function powertrain(){
  let gear=0,shift=0,rpm=880,load=0
@@ -26,15 +27,17 @@ export function populate(d,auto,sizes){
  })
 }
 export function recycle(a,cars,d){
+ a.trip=null;a.reserved=false
  a.d=Math.max(d+480,...cars.filter(b=>b!==a&&a.x===b.x).map(b=>b.d+80+a.length))
  a.v=a.cruise
 }
 // Process leaders before followers. A hard bound also protects against long frames.
 export function advance(cars,d,dt,gates=[]){
- for(const a of cars)if(a.d<d-35||a.d>d+1150)recycle(a,cars,d)
+ for(const a of cars)if(a.d<d-35||a.d>d+1150||(a.trip?.b===null&&a.d>=a.trip.end-8))recycle(a,cars,d)
  const leaders=new Map()
  for(const a of [...cars].sort((a,b)=>b.d-a.d)){
-  const front=leaders.get(a.x)
+  const key=stream(a,cars)
+  const front=leaders.get(key)
   let accel=1.7*(1-(a.v/a.cruise)**4),limit=Infinity
   if(front){
    const gap=front.d-a.d-(front.length+a.length)*.5
@@ -42,6 +45,12 @@ export function advance(cars,d,dt,gates=[]){
    accel-=1.7*(desired/Math.max(1,gap))**2
    limit=front.d-(front.length+a.length)*.5-5
   }
+  if(a.trip&&a.trip.b!==null&&a.d>a.trip.end+120){a.trip=null;a.reserved=false}
+  if(a.trip&&key===a.trip&&a.trip.b!==null){
+   const stop=a.trip.b-56
+   limit=Math.min(limit,stop,a.d+dt*Math.sqrt(Math.max(0,10*(stop-a.d))))
+  }
+  if(a.trip)limit=Math.min(limit,a.d+speedCap(a.trip,a.d)*dt)
   for(const gate of gates){
    const gap=gate-a.d
    if(gap>=-12&&gap<200)limit=Math.min(limit,a.d+dt*Math.sqrt(28+7*Math.max(0,gap-16)))
@@ -49,6 +58,6 @@ export function advance(cars,d,dt,gates=[]){
   a.stop=limit<a.d+a.v*dt||accel<-.65
   a.v=Math.max(0,Math.min(a.v+Math.max(-7,accel)*dt,(limit-a.d)/Math.max(dt,.001)))
   a.d=Math.min(limit,a.d+a.v*dt)
-  leaders.set(a.x,a)
+  leaders.set(key,a)
  }
 }

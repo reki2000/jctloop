@@ -1,4 +1,8 @@
-import {laneProfile,trafficX,mergeAssist} from './lanes.js'
+import {itineraries,dispatch,pose} from './ramp-traffic.js'
+import {junctions} from './junctions.js'
+import {tunnels} from './structures.js'
+let trips=[]
+import {laneProfile,mergeAssist} from './lanes.js'
 let lanes
 import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
@@ -58,6 +62,9 @@ function reset(start=0){
  section()
  guidance.at(-1)[0]=L
  if(looping())guidance.splice(-1,1,[L,'周回ライン','Lap line','lap'])
+ const code=idx===6?network[rid].code:idx===5?'E1':''
+ const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
+ trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
  traffic=populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
 }
 reset()
@@ -260,16 +267,18 @@ function loop(now){
  if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
  d+=v*dt
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
+ dispatch(trips,traffic,d,v)
  advance(traffic,d,dt,gates)
  for(const [i,a] of traffic.entries()){
-  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficX(a,lanes.extra(a.d),i))<1+a.width/2&&penalty<0){
+  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-pose(a,i,lanes.extra).x)<1+a.width/2&&penalty<0){
    v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
   }
  }
  topSpeed=Math.max(topSpeed,v)
  if(d>=L&&looping()){
   d-=L;lap++;prev=-Infinity;stamp=''
-  for(const a of traffic)a.d-=L
+  for(const a of traffic){a.d-=L;a.trip=null;a.reserved=false}
+  for(const t of trips)t.used=false
   section()
  }else if(d>=L){d=L;mode='end';v=0;stamp=''
  if(!auto&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
@@ -298,7 +307,7 @@ function loop(now){
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,x:trafficX(a,lanes.extra(a.d),i),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
+ draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...pose(a,i,lanes.extra),rear:pose(a,i,lanes.extra,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
