@@ -1,3 +1,4 @@
+import {kandabashi} from './kandabashi.js'
 import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
@@ -38,7 +39,7 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network)
-let joined=false,choice,visibleFork
+let joined=false,choice,visibleFork,pendingFork,historic=false
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
@@ -51,21 +52,27 @@ function reset(start=0,link=false){
  const shift=start-d
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
+ pendingFork=idx===6&&!auto&&reverse&&network[rid].code==='C1'?kandabashi(network,historic):null
+ if(pendingFork&&start>=pendingFork.at-800){
+  choice=pendingFork
+  pendingFork=null
+ }
  visibleFork=forkView(choice,link)
  if(!link)topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
   paths[6]=link.path
-  ev=ev.filter(e=>e[1]!=='竹橋JCT')
+  ev=ev.filter(e=>e[1]!==(link.name||'竹橋JCT'))
  }
- if(choice){
-  if(choice.path)paths[6]=choice.path
-  const fork=ev.find(e=>e[1]==='竹橋JCT')
-  fork[0]=choice.at
-  fork[7]=choice.ja
-  fork[8]=choice.en
+ if(choice?.path)paths[6]=choice.path
+ for(const item of [choice,pendingFork].filter(Boolean)){
+  const fork=ev.find(e=>e[1]===(item.name||'竹橋JCT'))
+  fork[0]=item.at
+  fork[7]=item.ja
+  fork[8]=item.en
   fork[9]='choice'
+  fork[10]={closed:!!item.closed}
  }
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
@@ -108,7 +115,8 @@ function soundtrack(id,dt){
  motor?.(on,v,drive.rpm,drive.load,footBrake,steer,wet,evCar)
  playMusic(id,dt,on,ctx)
 }
-function start(demo){
+function start(demo,archive=false){
+ historic=archive||idx===6&&network[rid].code==="Y"
  listenMode=false;musicPaused=false;auto=demo;reset(chapter);mode='run';music();modal.close();ui()
 }
 function pauseGame(){
@@ -153,7 +161,7 @@ function options(demo=false){
  carSelect.onchange=()=>{evCar=!!carSelect.selectedIndex;ui()}
  article.querySelector('h3').before(carPicker)
  const btn=document.createElement('button');btn.id='openRoads';btn.textContent=t('首都高・首都圏 '+network.length+' 路線から選ぶ　›','Explore '+network.length+' routes　›')
- const launch=(i,r,c)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo)}
+ const launch=(i,r,c,archive=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive)}
  const loops=document.createElement('section')
  loops.innerHTML='<h3>'+t(demo?'連続周回　／　オートデモ':'環状線','C1 · C2 '+(demo?' / Continuous laps':''))+'</h3><div class="loopGrid"></div>'
  for(const i of [0,1])for(const r of [false,true]){
@@ -310,6 +318,12 @@ function loop(now){
   chapter=link.start
   reset(link.start+d-choice.at,link)
  }
+ if(pendingFork&&d>=pendingFork.at-800){
+  choice=pendingFork
+  pendingFork=null
+  visibleFork=forkView(choice)
+  section()
+ }
  if(idx>=5&&d-offset>=3600&&d<L-600)section()
  if(visibleFork){
   x=constrain(visibleFork,d,x)
@@ -347,7 +361,7 @@ function loop(now){
  let next=guidance.find(a=>a[0]>d)||guidance.at(-1),dist=next[0]-d
  let text=[en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
  if(text!==stamp){
- stamp=text;el('title').textContent=names[road][en]+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
+ stamp=text;el('title').textContent=names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
  el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''

@@ -36,7 +36,7 @@ export function choose(host,en,launch){
  }
  function filter(){
   const q=$('search').value.trim().toLowerCase();list.innerHTML=''
-  network.forEach((r,i)=>{if([r.code,r.ja,r.en,r.code.startsWith('E16')?'横横 よこよこ Yokoyoko':'',r.code==='B'?'Wangan 湾岸 首都高湾岸線':'',...r.ev.flat()].join(' ').toLowerCase().includes(q))list.add(new Option((r.group?'':'首都高 ')+(label(r))+'　'+(en?r.en:r.ja)+'　'+((r.path.length-1)/40).toFixed(1)+' km',i))})
+  network.forEach((r,i)=>{if([r.code,r.ja,r.en,r.code.startsWith('E16')?'横横 よこよこ Yokoyoko':'',r.code==='B'?'Wangan 湾岸 首都高湾岸線':'',...r.ev.flat()].join(' ').toLowerCase().includes(q))list.add(new Option((r.group?'':'首都高 ')+(label(r))+'　'+(en?r.en:r.ja)+(r.code==='Y'?(en?' (historic)':'（通行止め前）'):'')+'　'+((r.path.length-1)/40).toFixed(1)+' km',i))})
   list.selectedIndex=0;update()
  }
  $('search').oninput=filter;flip.onchange=list.onchange=update
@@ -69,12 +69,13 @@ export function prepare(i,rev,paths,names,lessons,stops){
 export function quickRoutes(en,launch,demo=false){
  const box=document.createElement('section')
  box.innerHTML='<h3>'+(en?'Featured drives':'路線・エリアから走る')+'</h3><div class="loopGrid"></div>'
- for(const [code,ja,english,place,rev=false] of [
+ for(const [code,ja,english,place,rev=false,archive=false] of [
   ['B','本牧ふ頭 → 大黒','Honmoku → Daikoku','本牧ふ頭'],
   ['CA','海ほたる → 木更津','Umihotaru → Kisarazu','海ほたるPA'],
   ['B','湾岸線','Bayshore'],['E83','第三京浜','Daisan Keihin'],
   ['E16','横横・横浜横須賀道路','Yokohama–Yokosuka'],['E17','練馬 → 大泉','Nerima → Oizumi'],
   ...demo?[]:[['5','竹橋JCT（上り）左 銀座 ／ 右 新宿','Takebashi · L Ginza / R Shinjuku','竹橋JCT',true]],
+  ...demo?[]:[['C1','竹橋 → 神田橋 → 八重洲線（通行止め前）','Takebashi → Kandabashi → Yaesu (historic)','神田橋JCT',true,true]],
   ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
   ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],
   ['C1',demo?'竹橋JCT':'竹橋JCT　左 C1 ／ 右 5',demo?'Takebashi JCT':'Takebashi · L C1 / R 5','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
@@ -91,7 +92,7 @@ export function quickRoutes(en,launch,demo=false){
   button.style.cssText='font-size:14px;padding:10px 3px'
   button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)
   if(demo)preview(button,r.path,rev,start,25)
-  button.onclick=()=>launch(i,rev,start)
+  button.onclick=()=>launch(i,rev,start,archive)
   box.lastChild.append(button)
  }
  return box

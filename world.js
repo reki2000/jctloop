@@ -393,6 +393,23 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    return p
   }
   alternatePoint=(d,x,h,i)=>d>=split&&d<=split+300&&onOtherLeg(fork,x,i)?point(d-split,x,h):at(d,x,h,false,true)
+  if(fork.closed){
+   const barrier=(m,x,y,w,h,z,color)=>{
+    o.position.copy(point(m,x,y));o.lookAt(point(m-1,x,y))
+    o.scale.set(w,h,z);o.updateMatrix();parts.push([o.matrix.clone(),color])
+   }
+   for(let i=0;i<10;i++)barrier(27,.25+i*.5,.55,.51,1.1,.62,i%2?0xf7eee2:0xdc351c)
+   for(const x of [1,4])barrier(27,x,1.65,.12,1.4,.12,0x8b9296)
+   const t=tex(512,192,c=>{
+    c.fillStyle='#a62522';c.fillRect(0,0,512,192)
+    c.strokeStyle=c.fillStyle='#fff';c.lineWidth=6;c.strokeRect(5,5,502,182)
+    c.textAlign='center';c.font='bold 66px sans-serif';c.fillText('八重洲線 通行止',256,90,480)
+    c.font='bold 40px Arial';c.fillText('YAESU CLOSED',256,151)
+   })
+   t.userData.sign=true
+   const sign=add(new T.PlaneGeometry(4.5,1.65),flat(0xffffff,t),track)
+   sign.position.copy(point(27,2.5,2.65));sign.lookAt(point(25,2.5,2.65))
+  }
   function ribbon(x,y,X,Y,mat,start,dashed=false){
    const points=[],uv=[]
    for(let m=start;m<300;m+=4){
