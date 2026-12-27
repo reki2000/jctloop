@@ -1,3 +1,4 @@
+import {roadOrigin,roundSeam,renderRoad} from './road-window.js'
 import {complete} from './ring-planner.js'
 import {paintRings,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
@@ -62,19 +63,22 @@ function advanceTour(){
  if(ringRecord===complete){tour.finished=true;ringRecord=0}
  try{localStorage.setItem('ring-sectors-v1',String(ringRecord))}catch{}
 }
+let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
- offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
- // Continue the visible approach past the C1 seam to show both exits.
- const leg=choice?.shared?choice.right:choice?.seam?choice.left:null
- const renderPath=leg?p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+16)):p
- let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope)
+ offset=west?roadOrigin(d,entryRoad):0
+ const wrap=tour?tour.current.wrap:looping()?p:null
+ const renderPath=renderRoad(p,choice,wrap)
+ let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
 }
 function reset(start=0,link=false,continuing=false){
+ // Sample the outgoing surface before replacing the scene.
+ joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
+ entryRoad=link||tour?.current.entry||null
  const shift=start-d
  joined=!!link
  spiral=link?.spiral||null
@@ -100,6 +104,10 @@ function reset(start=0,link=false,continuing=false){
  best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
+ if(!tour&&looping()){
+  paths[6]=paths[6].slice()
+  roundSeam(paths[6],paths[6])
+ }
  if(link){
   paths[6]=link.path
   const connector=spiral||slope
@@ -345,7 +353,10 @@ function map(c,big=false,view=nav){
   const ahead=tour.path.slice(i,i+201)
   if(ahead.length<201)ahead.push(...tour.path.slice(1,202-ahead.length))
   line(ahead,'#d4ff36',4)
- }else{line(p,'#071728',16);line(p,'#55e8f5',8)}
+ }else{
+  const shown=entryRoad?p.slice(entryRoad.start/25):p
+  line(shown,'#071728',16);line(shown,'#55e8f5',8)
+ }
  if(idx===6&&!auto&&view.span<18000){
   for(const branch of exits(nextJunction(choice,pending,d))){
    line(branch,'#081626',14);line(branch,'#80f5ba',7)
@@ -578,7 +589,9 @@ function loop(now){
  const limit=demoLimit(plan,tour?tour.distance(d):d,v,dt,wet)
  gasOn=v<limit-.2;footBrake=v>limit+.5
  v=accelerate(plan,v,limit,fast,dt)
- const target=tour&&choice&&d<=choice.at+120?tourLane(choice):2
+ const leaving=tour&&visibleFork&&d>=visibleFork.at&&d<visibleFork.at+165
+ const target=leaving&&visibleFork.own===1?-2*visibleFork.side:
+  tour&&choice&&d<=choice.at+120?tourLane(choice):2
  turn=tour?clamp((target-x)*1.4,-1,1):x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}

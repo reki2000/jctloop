@@ -1,6 +1,6 @@
 import {rampHeight} from './nishi-shinjuku.js'
 import {spiralHeight} from './ohashi.js'
-import {forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
+import {noseClearance,forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
@@ -248,7 +248,7 @@ export function at(d,x=0,y=0,opposite=false,physical=false){
 function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
-export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null){
+export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null,joinHeight=null){
  signFaces.length=0
  alternatePoint=null
  widen=d=>lanes.extra(origin+d)
@@ -302,7 +302,20 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    z+=(b[0]-a[0])*delta
   }
   return new V(x,elevation,z)
- }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
+ }))
+ // Reconcile the two roads' independently estimated elevations. Apply
+ // the correction to both sides of the entry tangent and fade it out.
+ let correction=()=>0
+ if(joinHeight&&origin<=joinHeight.start){
+  const k=(joinHeight.start-origin)/spacing
+  const dy=joinHeight.y-curve.points[k].y-layout(joinHeight.start).own
+  correction=m=>{
+   const t=Math.max(0,Math.min(1,(m-joinHeight.start)/450))
+   return dy*(1-t*t*(3-2*t))
+  }
+  curve.points.forEach((p,i)=>p.y+=correction(origin+i*spacing))
+ }
+ curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  cutGround(fork)
  let parts=[]
  const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
@@ -508,7 +521,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  // Draw the unselected leg from the same samples used for driving.
  if(fork&&split>=-300&&split<L+50){
   const samples=fork.path.slice(0,13)
-  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,level(fork.at+i*25,h*.28)+grade(fork,i*25,fork.side),z)))
+  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,level(fork.at+i*25,h*.28)+correction(fork.at+i*25)+grade(fork,i*25,fork.side),z)))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
    if(bayExit)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
@@ -578,9 +591,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const nose=fork.nose,dir=fork.side
   const a=at(split+nose,dir*extent(nose,fork.own,fork),.43)
   const b=point(nose,-dir*5,.46)
+  const clear=noseClearance(fork,(m,x)=>at(split+m,x,.43,false,true),(m,x)=>point(m,x,.46))
   const count=Math.ceil(a.distanceTo(b)/.5)
   for(let i=0;i<count;i++){
    o.position.copy(a).lerp(b,(i+.5)/count)
+   if(!clear(o.position))continue
    o.lookAt(b)
    o.scale.set(.46,.84,a.distanceTo(b)/count+.02)
    o.updateMatrix()

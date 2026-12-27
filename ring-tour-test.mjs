@@ -1,3 +1,5 @@
+import {noseClearance} from './fork-width.js'
+import {roadOrigin,renderRoad,roundSeam} from './road-window.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {smoothRoad} from './centerline.js'
@@ -26,6 +28,7 @@ for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==65535))]){
  for(let i=1;i<tour.ahead.length;i++)assert(tour.ahead[i][0]>=tour.ahead[i-1][0])
  let total=0
  for(const leg of legs){
+  checkWindow(leg)
   assert.equal(tour.current,leg)
   assert.equal(tour.distance(leg.start),total)
   assert(tour.ahead.filter(e=>e[0]>leg.base+leg.end-leg.start).length>=4)
@@ -84,6 +87,7 @@ for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==65535))]){
 const states=new Set([0])
 for(const done of states){
  const tour=ringTour(roads,east,take,true,done)
+ tour.legs.forEach(checkWindow)
  assert.equal(tour.paint.percent(tour.length),100)
  let m=done
  for(const v of tour.visits){
@@ -93,3 +97,43 @@ for(const done of states){
  assert.equal(m,65535)
 }
 console.log('Verified reachable ring records',states.size)
+
+// Check the rendered approach as well as the samples occupied by the car.
+// Joined paths may contain unrelated survey points before the ramp.
+function continuous(points){
+ for(let i=1;i<points.length;i++){
+  const [x,z]=points[i],p=points[i-1]
+  const length=Math.hypot(x-p[0],z-p[1])
+  assert(length>5&&length<40,'Broken rendered span '+length+' at '+i)
+ }
+}
+for(const r of roads.filter(r=>['C1','C2'].includes(r.code))){
+ for(const rev of [false,true]){
+  const p=r.path.slice()
+  if(rev)p.reverse()
+  roundSeam(p,p)
+  const view=renderRoad(p,null,p),i=p.length-1
+  assert.equal(view.length,p.length+24)
+  assert.deepEqual(p[0],p[i])
+  continuous(view)
+  const heading=k=>Math.atan2(view[k+1][1]-view[k][1],view[k+1][0]-view[k][0])
+  assert(Math.cos(heading(i)-heading(i-1))>.96)
+ }
+}
+
+function checkWindow(leg){
+ const origin=roadOrigin(leg.start,leg.entry)
+ const view=renderRoad(leg.points,leg.turns.at(-1),leg.wrap)
+ continuous(view.slice(origin/25,leg.end/25+25))
+ if(leg.wrap)assert.equal(view.length,leg.points.length+24)
+}
+
+// The nose must stay clear of both turning lanes, even between samples.
+for(const side of [1,-1]){
+ const clear=noseClearance({side,own:1,other:1},
+  (m,x)=>({x,y:0,z:m}),(m,x)=>({x:x+side*m*.1,y:0,z:m}))
+ assert(!clear({x:-side*1.38,y:.4,z:59}))
+ assert(!clear({x:side*8,y:.4,z:60}))
+ assert(clear({x:side*3,y:.4,z:60}))
+ assert(clear({x:side*8,y:6,z:60}))
+}

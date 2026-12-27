@@ -131,3 +131,16 @@ export function forkDeck(deck,fork,m){
  if(fork.side===1)deck.other=Math.max(deck.other,7.2*Math.max(0,1-((distance-60)/290)**2)**2)
  return deck
 }
+
+// A chord between the two parapets may cut across the inside of a bend.
+// Reserve the traffic envelope on each branch before placing crash blocks.
+export function noseClearance(fork,main,other){
+ const lanes=[]
+ for(let m=0;m<=180;m+=2){
+  for(const [sample,side,count] of [[main,fork.side,fork.own],[other,-fork.side,fork.other]]){
+   lanes.push(sample(m,-side*2))
+   if(count>1&&extent(m,count,fork)>=3.5)lanes.push(sample(m,side*2))
+  }
+ }
+ return p=>lanes.every(q=>Math.abs(p.y-q.y)>2.6||(p.x-q.x)**2+(p.z-q.z)**2>1.8**2)
+}
