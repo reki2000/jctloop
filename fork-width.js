@@ -1,6 +1,7 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ nishiIn:{left:2,right:1,nose:68},nishiOut:{left:2,right:1,nose:70},nishiUp:{left:1,right:2,nose:72},nishiFork:{left:1,right:1,nose:66},
  ohashiLeft:{left:1,right:2,nose:70},ohashiRight:{left:2,right:1,nose:70},ohashiExit:{left:1,right:1,nose:65},
  oiIn:{left:1,right:1,nose:70},oiLink:{left:1,right:1,nose:58},oiEast:{left:1,right:2,nose:75},oiWest:{left:1,right:2,nose:70},
  ...Object.fromEntries(['ariakeEast','ariakeWest','shinonomeEast','shinonomeWest'].map(key=>[key,{left:1,right:2,nose:68}])),

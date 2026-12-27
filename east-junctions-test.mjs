@@ -105,7 +105,7 @@ for(const f of [east.bayEast,east.bayWest]){
 }
 assert.equal(east.miyakeUp.left.rev,true)
 assert.equal(east.miyakeUp.right.rev,false)
-assert.deepEqual(upcoming(n,east,k,east.miyakeUp.rid,true,0),[east.miyakeUp])
+assert.deepEqual(upcoming(n,east,k,east.miyakeUp.rid,true,0),[east.nishiUp,east.miyakeUp])
 for(const f of [east.miyakeIn,east.miyakeOut]){
  const c=n[f.rid],deckAt=decks(c.code,(c.path.length-1)*25,f.rev,c.ev)
  for(let m=f.at-500;m<f.at+500;m+=5){
@@ -225,3 +225,30 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
  assert.equal(spiralSpeed(spiral,end-500,12,.1),40/3.6)
  assert.equal(spiralSpeed(spiral,end+100,26,.1),26)
 }
+
+import {rampHeight} from './nishi-shinjuku.js'
+const {nishiIn,nishiOut,nishiUp}=east
+assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[nishiIn,east.ohashiIn,oiIn])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut])
+for(const f of [nishiIn,nishiOut,nishiUp]){
+ const x=f===nishiUp?-2:2
+ assert.equal(follow(f,f.at-3,f.at,-x),undefined)
+ const leg=follow(f,f.at-3,f.at,x)
+ assert.equal(n[leg.rid].code,f===nishiUp?'C2':'4')
+ assert.equal(leg.rev,false)
+ const {slope,path}=leg,{up,start,end,high}=slope
+ const normal=up?high:-28
+ assert(Math.abs(rampHeight(slope,start,normal)-(up?-28:high))<.001)
+ assert(Math.abs(rampHeight(slope,end,normal)-normal)<.001)
+ for(let m=start/25+1;m<=end/25;m++){
+  assert(Math.abs(rampHeight(slope,m*25,normal)-rampHeight(slope,m*25-25,normal))<1.4)
+  const ds=Math.hypot(path[m][0]-path[m-1][0],path[m][1]-path[m-1][1])
+  assert(ds>21&&ds<29)
+ }
+}
+const nishiFork=nishiUp.left.next
+assert(activate(nishiFork)>nishiUp.left.start+300)
+assert.equal(follow(nishiFork,nishiFork.at-4,nishiFork.at,-2).rev,true)
+assert.equal(follow(nishiFork,nishiFork.at-4,nishiFork.at,2),undefined)
+assert.equal(upcoming(n,east,k,nishiFork.left.rid,true,nishiFork.left.start).length,0)

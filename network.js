@@ -83,6 +83,9 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['C2','西新宿 内回り → 大橋・高井戸','Nishi-shinjuku inner → Ohashi / Takaido','西新宿JCT'],
+   ['C2','西新宿 外回り → 池袋・高井戸','Nishi-shinjuku outer → Ikebukuro / Takaido','西新宿JCT',true],
+   ['4','西新宿 上り → 池袋・東名・都心','Nishi-shinjuku inbound → Ikebukuro / Tomei / C1','西新宿JCT',true],
    ['C2','大橋 内回り → 用賀・渋谷','Ohashi inner → Yoga / Shibuya','大橋JCT'],
    ['C2','大橋 外回り → 用賀・渋谷','Ohashi outer → Yoga / Shibuya','大橋JCT',true],
    ['3','大橋 上り → 大井・新宿','Ohashi inbound → Oi / Shinjuku','大橋JCT',true],

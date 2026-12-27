@@ -48,7 +48,7 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
-let spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
+let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
@@ -56,7 +56,7 @@ function section(){
  // Continue the visible approach past the C1 seam to show both exits.
  const leg=choice?.seam?choice.left:null
  const renderPath=leg?p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+16)):p
- let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral)
+ let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
 }
@@ -64,6 +64,7 @@ function reset(start=0,link=false){
  const shift=start-d
  joined=!!link
  spiral=link?.spiral||null
+ slope=link?.slope||null
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
  if(link?.coastal||link?.section==='miyakeUp'||link?.section==='taniUp'||link?.section==='ichiUp'){
@@ -85,7 +86,8 @@ function reset(start=0,link=false){
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
   paths[6]=link.path
-  if(spiral)ev=ev.filter(e=>e[1]===link.name||e[0]>spiral.end)
+  const connector=spiral||slope
+  if(connector)ev=ev.filter(e=>e[1]===link.name||e[0]>connector.end)
   const name=link.name||'竹橋JCT'
   if(!pending.some(f=>f.name===name))ev=ev.filter(e=>e[1]!==name)
   if(link===east.ginza.left){
@@ -102,7 +104,8 @@ function reset(start=0,link=false){
   fork[7]=item.ja
   fork[8]=item.en
   fork[9]='choice'
-  fork[10]={signs:item.signs,closed:!!item.closed,only:!!item.only}
+  const split=item.left&&item.right||['nishiFork','ohashiExit','oiLink'].includes(item.section)
+  fork[10]={signs:item.signs,turn:split?0:item.side,closed:!!item.closed,only:!!item.only}
  }
  ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)

@@ -1,3 +1,4 @@
+import {rampHeight} from './nishi-shinjuku.js'
 import {spiralHeight} from './ohashi.js'
 import {forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
 import {crossSection} from './ramp-traffic.js'
@@ -247,7 +248,7 @@ export function at(d,x=0,y=0,opposite=false,physical=false){
 function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
-export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null){
+export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null){
  signFaces.length=0
  alternatePoint=null
  widen=d=>lanes.extra(origin+d)
@@ -281,7 +282,13 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   if(up)ranges.push([start-50,end-35])
   else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+70,b]:[a,b])
  }
- const level=(m,h)=>spiralHeight(spiral,m,depth(reverse?total-m:m,h))
+ if(slope){
+  const {start,end,up}=slope
+  if(up)ranges.push([start-50,end-165])
+  else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+165,b]:[a,b])
+ }
+ if(spiral||slope)ranges.sort((a,b)=>a[0]-b[0])
+ const level=(m,h)=>rampHeight(slope,m,spiralHeight(spiral,m,depth(reverse?total-m:m,h)))
  curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
   const m=i*spacing+origin
   let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
@@ -669,7 +676,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
   }
  }
- for(const {pos,j,e,hint,arrow,badge,town,signs} of boards){
+ for(const {pos,j,e,hint,arrow,badge,town,signs,turn} of boards){
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const fromBay=(!!signs||j==='辰巳JCT')&&roadCode==='B'
@@ -720,12 +727,13 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     const splitArrows=!!signs&&!fromBay||j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
+     const splitArrows=j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
       j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
      const leftExit=fromBay||inbound||roadCode==='9'||
       (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
      // Draw arrowheads directly, including on devices without diagonal glyphs.
-     const angle=splitArrows||left===leftExit?side*PI/4:0
+     const diagonal=signs?(!turn||turn===side):splitArrows||left===leftExit
+     const angle=diagonal?side*PI/4:0
      c.save();c.translate(66,142);c.rotate(angle)
      c.beginPath();c.moveTo(0,-31);c.lineTo(23,-4);c.lineTo(7,-4)
      c.lineTo(7,30);c.lineTo(-7,30);c.lineTo(-7,-4);c.lineTo(-23,-4)
