@@ -7,13 +7,13 @@ export function junctions(events,length,rural){
   const from=pos-48*dir
   ramps.push({from,dir,toll,blocked,linked:linked>0,length:linked?linked/2+48:188,returnToll:linked===210})
  }
- function board(pos,j,e,hint,arrow,badge,town=false){
+ function board(pos,j,e,hint,arrow,badge,town=false,direction=false){
   if(pos<4||pos>length+32)return
-  boards.push({pos,j,e,hint,arrow,badge,town})
+  boards.push({pos,j,e,hint,arrow,badge,town,direction})
  }
  for(const [d,j,e,code,,note,,branch,english,kind,site] of events){
   if(kind==='choice'){
-   for(const m of [500,150,40])board(d-m,j,english||e,branch,site?.closed?'↑':code==='5'?'↑':branch?.startsWith('左端 5')?'↖':'↗',m+' m')
+   for(const m of [500,150,40])board(d-m,j,english||e,branch,site?.closed?'↑':code==='5'?'↑':branch?.startsWith('左端 5')?'↖':'↗',m+' m',false,true)
    continue
   }
   if(code==='town'){board(d,j,e,'','','',true);continue}
@@ -50,7 +50,7 @@ export function junctions(events,length,rural){
  boards.sort((a,b)=>a.pos-b.pos)
  for(let i=boards.length-1;i>0;i--){
   const a=boards[i-1],b=boards[i]
-  if(!a.town&&!b.town&&b.pos-a.pos<36){
+  if(!a.direction&&!b.direction&&!a.town&&!b.town&&b.pos-a.pos<36){
    a.j+='・'+b.j
    a.e+=' / '+b.e
    boards.splice(i,1)

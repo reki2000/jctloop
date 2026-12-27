@@ -34,15 +34,43 @@ export function eastJunctions(network){
  const hako={section:'hako',rid:six,rev:false,name:'箱崎JCT',at:i*25,side:1,
   ja:'左 6 両国・向島　／　右 9 深川・湾岸線',en:'Left 6 Ryogoku / Right 9 Fukagawa',
   right:{section:'hako',rid:nine,rev:false,name:'箱崎JCT',side:-1,path:f,alt:through,start:0}}
- return {edo,hako}
+ // Inbound Mukojima. Share the first two samples on each leg so
+ // the car and camera preserve their heading across a route change.
+ const inbound=network[six].path.slice().reverse()
+ const split=inbound.length-1-41
+ const straight=inbound.slice(split,split+13)
+ const south=network[nine].path.slice()
+ south.splice(0,5,straight[0],straight[1],[3295,-154,2],[3299,-130,2],[3313,-108,2])
+ for(let j=5;j<19;j++){
+  const [x,z,h]=south[j],q=(19-j)/14
+  south[j]=[x-32*q,z-20*q,h]
+ }
+ const hakoUp={section:'hakoUp',rid:six,rev:true,name:'箱崎JCT',at:split*25,side:-1,
+  ja:'左 9 深川・湾岸線　／　右 6 江戸橋',en:'Left 9 Fukagawa / Right 6 Edobashi',
+  left:{section:'hakoUp',rid:nine,rev:false,name:'箱崎JCT',side:1,path:south,alt:straight,start:0}}
+ const start=inbound.slice(-3,-1)
+ const toGinza=outer.slice(),toKanda=network[c].path.slice()
+ toGinza.splice(0,5,...start,[2599,-439,3],[2579,-424,3],[2563,-403,3])
+ toKanda.splice(0,5,...start,[2602,-456,4],[2579,-467,4],[2555,-475,4])
+ for(let j=5;j<20;j++){
+  const q=(20-j)/15
+  const [x,z,h]=outer[j], [u,v,w]=toKanda[j]
+  toGinza[j]=[x+10*q,z-36*q,h]
+  toKanda[j]=[u+48*q,v+6*q,w]
+ }
+ const edoUp={section:'edoUp',rid:six,rev:true,name:'江戸橋JCT',at:(inbound.length-3)*25,side:1,
+  ja:'左 C1 銀座・横浜　／　右 C1 神田橋・北池袋',en:'Left C1 Ginza / Right C1 Kandabashi',
+  left:{section:'edoUp',rid:c,rev:true,name:'江戸橋JCT',side:1,path:toGinza,alt:toKanda.slice(0,13),start:0},
+  right:{section:'edoUp',rid:c,rev:false,name:'江戸橋JCT',side:-1,path:toKanda,alt:toGinza.slice(0,13),start:0}}
+ return {edo,hako,hakoUp,edoUp}
 }
 
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
  const list=rev&&network[rid].code==='C1'?[kanda,east.edo]:
-  !rev&&rid===east.hako.rid?[east.hako]:[]
+  rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako]):[]
  return list.filter(f=>f.at>=start)
 }
 export function activate(fork){
- return fork.at-(fork.section==='hako'?540:740)
+ return fork.at-(fork.section==='hako'||fork.section==='edoUp'?540:740)
 }

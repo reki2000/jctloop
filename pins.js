@@ -3,7 +3,7 @@ import stations from './stations.json' with {type:'json'}
 const canvas=document.querySelector('#pins'),g=canvas.getContext('2d')
 const p=new Vector3()
 let oldW,oldH
-export function pins(camera,active,network,en){
+export function pins(camera,active,network,en,signs=[]){
  const w=innerWidth,h=innerHeight,ratio=Math.min(2,devicePixelRatio)
  if(oldW!==w||oldH!==h){
   oldW=w;oldH=h;canvas.width=w*ratio;canvas.height=h*ratio
@@ -11,6 +11,18 @@ export function pins(camera,active,network,en){
  }
  g.clearRect(0,0,w,h)
  if(!active)return
+ const blocked=[]
+ for(const {center,corners} of signs){
+  if(center.distanceToSquared(camera.position)>180**2)continue
+  let l=w,r=0,t=h,b=0
+  for(const corner of corners){
+   p.copy(corner).project(camera)
+   if(p.z<0||p.z>1)continue
+   const x=(p.x+1)*w/2,y=(1-p.y)*h/2
+   l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)
+  }
+  if(l<r&&t<b)blocked.push({l:l-5,r:r+5,t:t-5,b:b+5})
+ }
  const possible=[]
  for(const s of stations){
   p.set(s[network?0:2],-14,s[network?1:3])
@@ -27,7 +39,13 @@ export function pins(camera,active,network,en){
   const width=Math.min(g.measureText(name).width+32,w*.32),height=fh+12
   const left=Math.max(5,Math.min(w-width-5,x-width/2))
   if(left<w*.25&&y<h*.56)continue
-  const top=Math.max(h*(small?.315:.23),y-Math.min(h*.245,75+44000/dist))
+  let top=Math.max(h*(small?.315:.23),y-Math.min(h*.245,75+44000/dist))
+  // Keep the station anchor fixed while clearing overhead directions.
+  for(const box of blocked){
+   if(box.l>=left+width||box.r<=left)continue
+   if(top<box.b&&top+height>box.t)top=box.t-height
+  }
+  if(top<68||blocked.some(b=>b.l<left+width&&b.r>left&&b.t<top+height&&b.b>top))continue
   if(y<top+height+7||used.some(b=>b.left<left+width+9&&left<b.left+b.width+9))continue
   g.globalAlpha=Math.min(1,(1380-dist)/230,(1.05-Math.abs(x/w*2-1))*8)
   g.beginPath();g.moveTo(x,y);g.lineTo(left+width/2,top+height)

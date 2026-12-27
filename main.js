@@ -46,7 +46,7 @@ function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
  // Continue the visible approach past the C1 seam to show both exits.
- const renderPath=choice?.section==='edo'?p.slice(0,-3).concat(choice.left.path.slice(0,16)):p
+ const renderPath=(choice===east.edo||choice===east.edoUp)?p.slice(0,-3).concat(choice.left.path.slice(0,16)):p
  let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
@@ -56,7 +56,7 @@ function reset(start=0,link=false){
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
- if(link===east.edo.right)pending.unshift(choices.find(f=>f.section==="outer"))
+ if(link===east.edo.right||link?.section==='edoUp')pending.unshift(choices.find(f=>f.rid===rid&&f.rev===reverse))
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,link)
  if(!link)topSpeed=0;best=0
@@ -64,7 +64,7 @@ function reset(start=0,link=false){
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
   paths[6]=link.path
-  if(link.rid!==east.edo.rid||link.section!=="edo")ev=ev.filter(e=>e[1]!==(link.name||'竹橋JCT'))
+  if(link.name!=='江戸橋JCT'||!pending.includes(east.edo))ev=ev.filter(e=>e[1]!==(link.name||'竹橋JCT'))
  }
  if(choice?.path)paths[6]=choice.path
  for(const item of [choice,...pending].filter(Boolean)){
@@ -86,10 +86,12 @@ function reset(start=0,link=false){
  const seam=ev.find(e=>e[9]==='junction'&&e[0]===0&&looping())
  const terminal=ev.find(e=>e[0]>=length-20)||seam
  if(terminal&&idx===6)guidance.splice(-1,0,[length-21,...terminal.slice(1)])
- markers=[...guidance.slice(0,-1),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
+ // The PA is accessed through the Hakozaki interchange. A separate
+ // generated PA ramp here would cross the Route 9 connector.
+ markers=[...guidance.slice(0,-1).filter(e=>!(idx===6&&rid===east.hako.rid&&e[1]==='箱崎PA')),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
  section()
  guidance.at(-1)[0]=L
- if(choice?.path||[choice,...pending].includes(east.edo))guidance.pop() // Both directions continue beyond this course boundary.
+ if(choice?.path||[choice,...pending].some(f=>f===east.edo||f===east.edoUp))guidance.pop() // Both directions continue beyond this course boundary.
  if(looping())guidance.splice(-1,1,[L,'周回ライン','Lap line','lap'])
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
@@ -362,7 +364,7 @@ function loop(now){
  let text=[en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
  if(text!==stamp){
  stamp=text;el('title').textContent=names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
- el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }

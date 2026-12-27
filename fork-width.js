@@ -1,6 +1,8 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ edoUp:{left:1,right:1,nose:48},
+ hakoUp:{left:1,right:2,nose:48},
  edo:{left:2,right:1,nose:48},
  hako:{left:2,right:1,nose:48},
  kanda:{left:2,right:1,nose:56},
@@ -41,7 +43,7 @@ export function approachWidth(fork,m){
 }
 export function grade(fork,m,side){
  if(m<=18||m>=364)return 0
- if(fork?.section==='edo'||fork?.section==='hako'){
+ if(['edo','hako','edoUp','hakoUp'].includes(fork?.section)){
   const rise=smooth((m-18)/145)*(1-smooth((m-178)/186))
   return rise*(side===1?4.6:-.8)
  }
@@ -62,4 +64,19 @@ export function approachCar(fork,m,x,index){
  if(!fork||m>=0||index%4!==0||x>=0)return x
  return x-approachWidth(fork,m)
 
+}
+// Keep the stacked carriageways separated when flattening a connector.
+// Allow room for the sign gantry and the slab beneath the upper deck.
+export function forkDeck(deck,fork,m){
+ const distance=m-fork.at
+ const blend=smooth(Math.abs(distance)/180)
+ const old=deck.own
+ deck.own*=blend
+ if(fork.section==='hakoUp'){
+  deck.other+=deck.own-old
+  const cover=smooth((distance+335)/150)*(1-smooth((distance-85)/195))
+  deck.other=Math.max(deck.other,deck.own+10.5*cover)
+ }
+ if(fork.side===1)deck.other=Math.max(deck.other,7.2*Math.max(0,1-((distance-60)/290)**2)**2)
+ return deck
 }

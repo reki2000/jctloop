@@ -78,6 +78,7 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['C1','竹橋 → 神田橋 → 八重洲線（通行止め前）','Takebashi → Kandabashi → Yaesu (historic)','神田橋JCT',true,true]],
   ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
   ...demo?[]:[['C1','神田橋 → 江戸橋 → 箱崎','Kandabashi → Edobashi → Hakozaki','江戸橋JCT',true]],
+  ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],
   ['C1',demo?'竹橋JCT':'竹橋JCT　左 C1 ／ 右 5',demo?'Takebashi JCT':'Takebashi · L C1 / R 5','竹橋JCT'],['B','葛西JCT','Kasai JCT','葛西JCT'],
   ['C2','荒川・五色桜大橋','Arakawa · Goshikizakura',18200],

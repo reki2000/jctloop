@@ -1,4 +1,4 @@
-import {extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
+import {forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
@@ -198,6 +198,7 @@ for(let h of [145,246]){let w=h===145?30:13;box(tower,0,h,0,w,9,w,ivory);box(tow
 for(const mat of [vermillion,ivory,black]){const bars=tower.children.filter(o=>o.material===mat),mesh=new T.InstancedMesh(cube,mat,bars.length);bars.forEach((b,i)=>{b.updateMatrix();mesh.setMatrixAt(i,b.matrix);tower.remove(b)});tower.add(mesh)}
 glow(tower,0,333,0,13,13,0xff4422)
 
+const signFaces=[]
 let alternatePoint
 let widen=()=>0,ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
 export function at(d,x=0,y=0,opposite=false,physical=false){
@@ -218,6 +219,7 @@ function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
 export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null){
+ signFaces.length=0
  alternatePoint=null
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
@@ -227,14 +229,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
  if(fork){
   const normal=layout
-  layout=m=>{
-   const deck=normal(m)
-   // Leave clearance above the outbound connector.
-   const blend=Math.min(1,Math.abs(m-fork.at)/180)
-   deck.own*=blend*blend*(3-2*blend)
-   if(fork.side===1)deck.other=Math.max(deck.other,7.2*Math.max(0,1-((m-fork.at-60)/290)**2)**2)
-   return deck
-  }
+  layout=m=>forkDeck(normal(m),fork,m)
  }
  long=west
  if(track){scene.remove(track);track.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose();if(o.geometry&&o.geometry!==cube&&!o.isSprite)o.geometry.dispose();if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}})}
@@ -255,9 +250,19 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
  const o=new T.Object3D()
  function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y,Math.abs(x)<4&&w>9);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
+ function rememberSign(mesh){
+  const {width,height}=mesh.geometry.parameters
+  mesh.updateMatrix()
+  const corners=[]
+  for(const x of [-width/2,width/2])for(const y of [-height/2,height/2])
+   corners.push(new V(x,y,0).applyMatrix4(mesh.matrix))
+  signFaces.push({center:mesh.position,corners})
+ }
  function plate(d,x,y,w,h,draw){
   const t=tex(512,192,draw);t.userData.sign=true
-  align(add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track),d-.08,x,y)
+  const mesh=add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track)
+  align(mesh,d-.08,x,y)
+  rememberSign(mesh)
  }
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
@@ -376,7 +381,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)
   if((d+base)%40===0){
    if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x596579)
-   else if(y>6)for(let s of [-1,1])block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
+   else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(fork?.section==="hakoUp"&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
    if(x>10.8||y>0){block(d,x+4.95,y+4,.22,8,.22,0x495365)
    block(d,x+4,y+8,2.15,.19,.3,0x495365)
    block(d,x+3.68,y+7.87,1.4,.1,.24,0xffe8bc)}
@@ -528,13 +533,17 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j==='江戸橋JCT'||j==='箱崎JCT')&&hint.startsWith('左 6')){
+  if((j==='江戸橋JCT'||j==='箱崎JCT')&&hint.startsWith('左 ')){
+   const inbound=roadCode==='6M'&&reverse
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,0,h,10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
-    const [code,jp,en]=left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
+    const [code,jp,en]=inbound?
+     (hako?(left?['9','深川　湾岸線','Fukagawa   Bayshore']:['6','江戸橋','Edobashi']):
+      (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
+     left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
     plate(pos,side*2.48,6.63,4.87,2.23,c=>{
      c.fillStyle='#005f39';c.fillRect(0,0,512,192)
@@ -545,8 +554,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 53px sans-serif';c.fillText(jp,296,72,340)
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
-     c.fillStyle=hako?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText(left?'↑':'↗',66,168)
+     c.fillStyle=hako&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
+     c.font='bold 78px sans-serif';c.fillText(inbound?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
     })
    }
    continue
@@ -607,6 +616,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   t.userData.sign=true
   const sign=add(new T.PlaneGeometry(side?5.4:9.4-inset,side?1.55:2.45-inset*.18),flat(0xffffff,t),track)
   align(sign,pos-.3,x,y,!side)
+  rememberSign(sign)
  }
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
@@ -703,7 +713,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
    }
   })
  }
- renderer.render(scene,cam);pins(cam,showPins,networkPins,en)
+ renderer.render(scene,cam);pins(cam,showPins,networkPins,en,signFaces)
 }
 const ridge=new T.SphereGeometry(1,26,14)
 const pos=ridge.attributes.position
