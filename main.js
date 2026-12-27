@@ -1,3 +1,4 @@
+import {paintRings,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
 import {spiralSpeed} from './ohashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
@@ -49,6 +50,7 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
+let tour=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 function section(){
@@ -61,7 +63,7 @@ function section(){
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
 }
-function reset(start=0,link=false){
+function reset(start=0,link=false,continuing=false){
  const shift=start-d
  joined=!!link
  spiral=link?.spiral||null
@@ -77,12 +79,14 @@ function reset(start=0,link=false){
   if(take&&take.at>=start)pending.push(take)
   pending.sort((a,b)=>a.at-b.at)
  }
- if(link?.next)pending.unshift(link.next)
+ if(tour)pending=tour.current.turns.slice()
+ else if(link?.next)pending.unshift(link.next)
  if(link===east.oiEast.left)pending.unshift(east.oiLink)
  if(link===east.ginza.left)pending.unshift(east.ueno)
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
- visibleFork=forkView(choice,link)
- if(!link)topSpeed=0;best=0
+ visibleFork=forkView(choice,tour&&choice?null:link)
+ if(!link&&!continuing)topSpeed=0
+ best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
@@ -90,7 +94,7 @@ function reset(start=0,link=false){
   const connector=spiral||slope
   if(connector)ev=ev.filter(e=>e[1]===link.name||e[0]>connector.end)
   const name=link.name||'竹橋JCT'
-  if(!pending.some(f=>f.name===name))ev=ev.filter(e=>e[1]!==name)
+  if(![choice,...pending].some(f=>f?.name===name))ev=ev.filter(e=>e[1]!==name)
   if(link===east.ginza.left){
    const branch=ev.find(e=>e[1]===name).slice()
    branch[1]=east.ueno.name
@@ -98,9 +102,14 @@ function reset(start=0,link=false){
    ev.push(branch)
   }
  }
- if(choice?.path)paths[6]=choice.path
+ if(tour){
+  paths[6]=tour.current.points
+  const entry=tour.current.entry
+  if(entry&&!link)ev=ev.filter(e=>e[1]!==entry.name)
+ }
+ else if(choice?.path)paths[6]=choice.path
  const up=pending.find(f=>f.section==='up')
- if(up){
+ if(up&&!tour){
   paths[6]=paths[6].slice()
   const i=up.at/25
   paths[6].splice(i,paths[6].length-i,...up.path.slice(i))
@@ -118,12 +127,16 @@ function reset(start=0,link=false){
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
- plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
- if(spiral){
+ plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
+ if(spiral&&!tour){
   const from=Math.floor((spiral.end-1125)/plan.step),to=Math.ceil((spiral.end+80)/plan.step)
   for(let i=from;i<=to;i++)plan.speed[i]=Math.min(plan.speed[i],40/3.6)
  }
- d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){drag.cancel();keys={};lap=1;manualSong=null}
+ d=start;prev=-Infinity;stamp="";notice=''
+ if(!link&&!continuing){
+  run=v=x=steer=penalty=0
+  drag.cancel();keys={};lap=1;manualSong=null
+ }
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
  if(idx===6&&!auto&&rid===east.bayEast.rid){
@@ -163,7 +176,13 @@ function reset(start=0,link=false){
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
  parking=parkingAccess(link?.stop,trips)
- if(link){
+ if(tour){
+  const {start,end,base}=tour.current
+  guidance=guidance.filter(e=>e[0]<=end&&e[3]!=='goal'&&e[3]!=='lap')
+  const after=tour.ahead.find(e=>e[0]>base+end-start)
+  guidance.push([after[0]-base+start,...after.slice(1)])
+ }
+ if(link||continuing){
   for(const car of traffic){
    car.d+=shift
    car.trip=null
@@ -185,7 +204,26 @@ function soundtrack(id,dt){
  motor?.(on,v,drive.rpm,drive.load,footBrake,steer,wet,evCar)
  playMusic(id,dt,on,ctx)
 }
-function start(demo,archive=false){
+function start(demo,archive=false,course=null){
+ tour=course
+ if(tour){
+  tour.index=0
+  idx=6;rid=tour.current.rid;reverse=tour.current.rev;chapter=tour.current.start
+  tour.ahead=tourStops(tour,leg=>{
+   const local=prepare(leg.rid,leg.rev,[],[],[],[])
+   const length=(leg.points.length-1)*25
+   const rivers=riverEvents(leg.code,length,leg.rev,false)
+   const rows=itinerary([...local,...rivers],restStops(6,leg.code),length,leg.rev,false)
+   // A ring's sampling seam can also be a junction. Keep it in the tour.
+   for(const event of local){
+    if(rows.includes(event))continue
+    if(leg.turns.some(f=>f.name===event[1]))rows.push(event)
+    else if(event[1]==='葛西JCT'&&leg.code==='C2'&&leg.end===length)rows.push([length,...event.slice(1)])
+   }
+   return rows
+  })
+  tour.plan=tourProfile(tour,profile,fast)
+ }
  historic=archive||idx===6&&network[rid].code==="Y"
  listenMode=false;musicPaused=false;auto=demo;reset(chapter);mode='run';music();modal.close();ui()
 }
@@ -217,7 +255,7 @@ function ui(){
  el('go').textContent=mode==='pause'?t('▶　再開','▶ Resume'):mode==='end'?t('もう一度','Retry'):t('▶　走行開始','▶  Drive')
  el('demo').textContent=t('オートデモ  ›','Auto demo  ›')
  el('hint').textContent=touchDevice?dragHint():t('↑ 加速　 ↓ ブレーキ　 ← → 操舵　 C 視点　 M 地図','↑ Gas　 ↓ Brake　 ← → Steer　 C View　 M Map')
- $('#map span').innerHTML=t('コースマップ','Course map')+' <b>'+km(L)+'　⛶</b>'
+ $('#map span').innerHTML=t('コースマップ','Course map')+' <b>'+km(tour?.length||L)+'　⛶</b>'
  for(let [id,a,b] of [['settings','時間・天候・コース','Time, weather & course'],['sound','音声','Audio'],['pause','メニュー / 一時停止','Menu / pause']])el(id).title=t(a,b)
 }
 function options(demo=false){
@@ -234,6 +272,15 @@ function options(demo=false){
  const launch=(i,r,c,archive=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive)}
  const loops=document.createElement('section')
  loops.innerHTML='<h3>'+t(demo?'連続周回　／　オートデモ':'環状線','C1 · C2 '+(demo?' / Continuous laps':''))+'</h3><div class="loopGrid"></div>'
+ if(demo)for(const full of [true,false]){
+  const course=ringTour(network,east,choices,full)
+  const b=document.createElement('button');b.className='loopPick';b.id=full?'ringFull':'ringTransfer'
+  b.innerHTML='C1 ⇄ C2　'+t(full?'全区間制覇':'湾岸ショート',full?'Ring explorer':'Bay sprint')+
+   '<small>'+t(full?'14回乗り換え・内外を走破':'台場・辰巳・箱崎',full?'14 transfers · both directions':'Daiba · Tatsumi · Hakozaki')+' · '+km(course.length)+'</small>'
+  preview(b,course.path)
+  b.onclick=()=>start(true,false,course)
+  loops.lastChild.append(b)
+ }
  for(const i of [0,1])for(const r of [false,true]){
   const b=document.createElement('button');b.className='loopPick'
   b.innerHTML=network[i].code+'　'+t(network[i].ja,network[i].en)+'<small>'+t(r?'外回り':'内回り',r?'Outer':'Inner')+'</small>'
@@ -268,7 +315,15 @@ function map(c,big=false,view=nav){
  function line(points,color,r){g.beginPath();for(let [x,y] of points)g.lineTo(X(x),Y(y));g.strokeStyle=color;g.lineWidth=r;g.lineJoin=g.lineCap='round';g.stroke()}
  g.save();g.translate(ox,oy);g.rotate(angle)
  drawHighways(g,X,Y,scale,idx<5?'local':idx===5?'west':'network',{ox,oy,cos,sin})
- line(p,'#071728',16);line(p,'#55e8f5',8)
+ if(tour){
+  line(tour.path,'#071728',13);line(tour.path,'#52667a',6)
+  const covered=lap>1?tour.length:tour.distance(d)
+  paintRings(g,X,Y,tour.paint,covered)
+  const i=Math.floor(tour.distance(d)/25)
+  const ahead=tour.path.slice(i,i+201)
+  if(ahead.length<201)ahead.push(...tour.path.slice(1,202-ahead.length))
+  line(ahead,'#d4ff36',4)
+ }else{line(p,'#071728',16);line(p,'#55e8f5',8)}
  if(idx===6&&!auto&&view.span<18000){
   for(const branch of exits(nextJunction(choice,pending,d))){
    line(branch,'#081626',14);line(branch,'#80f5ba',7)
@@ -318,6 +373,31 @@ function toggleHeading(){
 }
 function showMap(){
  article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅です。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways and yellow stations.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ if(tour){
+  article.querySelector('h2').textContent=t('C1 ⇄ C2　走行記録','C1 ⇄ C2 · Coverage')
+  const m=lap>1?tour.length:tour.distance(d)
+  const legend=article.querySelector('p')
+  legend.innerHTML=t('水色は内回り、オレンジは外回り、黄緑はこの先5 km。区間の重複は数えません。','Cyan marks inner, orange outer, lime the next 5 km. Each direction counts once.')
+  for(const track of tour.paint.tracks){
+   const percent=Math.floor(100*track.when.filter(x=>x<=m).length/track.when.length)
+   const row=document.createElement('div')
+   const color=track.rev?'#ff9961':'#42e5ff'
+   row.className='coverageRow'
+   row.innerHTML='<b style="color:'+color+'">'+track.code+' '+t(track.rev?'外回り':'内回り',track.rev?'outer':'inner')+'</b><progress style="accent-color:'+color+'" max="100" value="'+percent+'"></progress>'+percent+'%'
+   legend.append(row)
+  }
+  const list=document.createElement('section')
+  list.innerHTML='<h3>'+t('乗り換え順','Transfer sequence')+'</h3>'
+  for(const [i,v] of tour.visits.entries()){
+   const row=document.createElement('div')
+   row.className='tourVisit'
+   if(i===tour.current.visit)row.classList.add('current')
+   const dir=t(v.rev?'外回り':'内回り',v.rev?'outer':'inner')
+   row.textContent=(i<tour.current.visit?'✓ ':i===tour.current.visit?'▶ ':'')+(i+1)+'　'+v.ring+' '+dir+'　'+v.turns.map(a=>a[en].replace(/ *JCT$/,'')).join(' → ')
+   list.append(row)
+  }
+  legend.after(list)
+ }
  const canvas=$('article canvas'),view={...nav,x:0,y:0}
  const frame=document.createElement('div');frame.id='mapView'
  canvas.before(frame);frame.append(canvas)
@@ -339,7 +419,7 @@ function showMap(){
   center()
   const car=at(d-offset,x,0,false,true)
   let radius=0
-  for(const [a,b] of paths[idx])radius=Math.max(radius,Math.hypot(a-car.x,b-car.z))
+  for(const [a,b] of tour?.path||paths[idx])radius=Math.max(radius,Math.hypot(a-car.x,b-car.z))
   view.span=radius*2.18
  })
  for(const [label,factor] of [['＋',1.6],['−',1/1.6]]){
@@ -387,7 +467,7 @@ el('race').onclick=()=>options()
 el('tour').onclick=()=>options(true)
 el('garage').onclick=()=>{evCar=!evCar;ui()}
 el('home').onclick=()=>{
- idx=0;chapter=0;auto=false;reset();mode='title';showStarted=performance.now()
+ tour=null;idx=0;chapter=0;auto=false;reset();mode='title';showStarted=performance.now()
  listenMode=false;titleSong=-1;musicPaused=false;ui()
 }
 const tracks=el('tracks')
@@ -426,7 +506,7 @@ window.onkeydown=e=>{if(modal.open||e.repeat||mode==='title')return;keys[e.code]
  if(e.code==='KeyN'&&mode==='run')nextTrack()
  if(e.code==='KeyC')hood=!hood
  if(e.code==='KeyM')showMap()
- if(e.code==='KeyR')start(auto)
+ if(e.code==='KeyR')start(auto,false,tour)
  if(['Space','Escape','KeyP'].includes(e.code)){e.preventDefault();pauseGame()}
  if((e.code==='ArrowUp'||e.code==='KeyW')&&mode==='ready'){start(false);keys[e.code]=true}}
 window.onkeyup=e=>keys[e.code]=false
@@ -473,10 +553,11 @@ function loop(now){
  run+=dt;penalty-=dt
  let gas=keys.ArrowUp||keys.KeyW||drag.pedal===1,brake=keys.ArrowDown||keys.KeyS||drag.pedal===-1,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
  if(auto){
- const limit=demoLimit(plan,d,v,dt,wet)
+ const limit=demoLimit(plan,tour?tour.distance(d):d,v,dt,wet)
  gasOn=v<limit-.2;footBrake=v>limit+.5
  v=accelerate(plan,v,limit,fast,dt)
- turn=x<1.98?clamp((2-x)*1.4):0
+ const target=tour&&choice&&d<=choice.at+120?tourLane(choice):2
+ turn=tour?clamp((target-x)*1.4,-1,1):x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
  if(spiral){
@@ -500,7 +581,7 @@ function loop(now){
  if(!auto&&turn)drag.cancel()
  const input=auto||atGate||inside?null:drag.steer(x,dt,left+.48,3.14)
  steer=input??(steer+(turn-steer)*Math.min(1,dt*7))
- if(!inside)x=clamp(x+steer*dt*5.4,auto?-2:left,auto?2:3.62)
+ if(!inside)x=clamp(x+steer*dt*5.4,auto&&!tour?-2:left,auto?2:3.62)
  if(!inside&&!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
  const before=d
  d+=v*dt
@@ -509,12 +590,13 @@ function loop(now){
   steer=0
   if(!inside||!parking.active(d))drag.cancel()
  }
- const link=follow(choice,before,d,x)
+ const link=follow(choice,before,d,tour&&choice?tourLane(choice):x)
  if(!auto&&!link&&!inside)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
   const dx=choice.shared?(link===choice.left?7:0):choice.shift||(choice.section==="bayNine"?7.5:0)
   if(dx){x+=dx;drag.shift(dx)}
   if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
+  if(tour){tour.advance();if(!tour.index)lap++}
   rid=link.rid
   reverse=link.rev
   chapter=link.start
@@ -541,7 +623,12 @@ function loop(now){
   }
  }
  topSpeed=Math.max(topSpeed,v)
- if(d>=L&&looping()){
+ if(d>=L&&tour){
+  const overshoot=d-L
+  tour.advance()
+  if(!tour.index)lap++
+  reset(overshoot,false,true)
+ }else if(d>=L&&looping()){
   d-=L;lap++;prev=-Infinity;stamp=''
   for(const a of traffic){a.d-=L;a.trip=null;a.reserved=false}
   for(const t of trips)t.used=false
@@ -565,14 +652,31 @@ function loop(now){
  if(text!==stamp){
  stamp=text;el('title').textContent=spiral&&d<spiral.end?t('大橋JCT　ループ','Ohashi JCT · Loop'):names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
  el('station').innerHTML=inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ if(tour){
+  const pct=tour.paint.percent(lap>1?tour.length:tour.distance(d))
+  $('#map span').innerHTML='<i style="color:#42e5ff">'+t('内','IN')+'</i> / <i style="color:#ff9961">'+t('外','OUT')+'</i>　<b>'+pct+'%　⛶</b>'
+  const ring=['C1','C2'].includes(tour.current.code)
+  const dir=ring?t(reverse?'外回り':'内回り',reverse?'outer':'inner'):t(reverse?'上り':'下り',reverse?'inbound':'outbound')
+  const bayshore=tour.current.code==='C2'&&(reverse?L-d:d)>46125
+  const here=spiral&&d<spiral.end?t('大橋ループ','Ohashi loop'):bayshore?t('湾岸線','B')+' · C2 '+dir:tour.current.code+' '+dir
+  el('title').textContent='C1 ⇄ C2　'+here+'　'+(tour.current.visit+1)+'/'+tour.visits.length
+  const turn=tour.current.turns.find(f=>f.at>=d)
+  if(turn&&turn.at-d<1800){
+   const name=network[rid].ev.find(e=>e[1]===turn.name)
+   const metres=turn.at-d
+   const remaining=metres<1000?Math.ceil(metres/10)*10+' m':km(metres)
+   el('station').replaceChildren(name[1+en]+'　'+remaining,document.createElement('br'),t(turn.guideJa,turn.guideEn))
+  }
+ }
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
  el('watermark').hidden=!(auto&&mode==='run')
- showAhead(guidance,plan,d,v,run,wet,weather,fast,en,auto)
+ if(tour)showAhead(tour.ahead,plan,tour.distance(d),v,run,wet,weather,fast,en,true)
+ else showAhead(guidance,plan,d,v,run,wet,weather,fast,en,auto)
  el('rpm').textContent=Math.round((v?drive.rpm:880)/10)*10+' RPM'
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
- el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
+ el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*(tour?tour.distance(d)/tour.length:d/L)+'%'
  if(Math.abs(prev-d)>Math.min(nav.span/600,40)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
  if(!modal.open)draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar,-1,0,inPA?parking:null)
  requestAnimationFrame(loop)

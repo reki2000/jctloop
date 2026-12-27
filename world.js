@@ -679,7 +679,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared} of boards){
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
-   const fromBay=shared||(!!signs||j==='辰巳JCT')&&roadCode==='B'
+   const fromBay=shared||(!!signs||j==='辰巳JCT')&&(roadCode==='B'||roadCode==='C2'&&['有明JCT','辰巳JCT'].includes(j))
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,fromBay?-3.5:0,h,fromBay?17.7:10.7,.14,.35,0x95a7b2)
