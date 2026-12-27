@@ -37,3 +37,31 @@ for(const dt of [.016,.13]){
  }
  assert.equal(v,8.33)
 }
+
+import {rotaryEvents,rotaryParking} from './hakozaki.js'
+import {arrivals} from './navigation.js'
+const rotaryStop=rotaryEvents().find(e=>e[1]==='箱崎PA')
+assert(!rotaryParking(rotaryStop,false).enter(402,403,-2))
+for(const dt of [.016,.05,.13])for(const auto of [true,false]){
+ const pa=rotaryParking(rotaryStop,auto),entry=auto?-2:-3.14
+ assert(pa.enter(402.9,403,entry))
+ assert.equal(pa.point(403).x,entry)
+ const plan={speed:Array(33).fill(30/3.6),step:25,brake:8,parking:pa}
+ const [eta]=arrivals([[475]],plan,403,8,0,0,1,false)
+ let d=403,v=8,held=0,t=0
+ while(pa.active(d)&&t<40){
+  v=pa.speed(d,Math.min(30/3.6,v+9*dt),dt)
+  d+=v*dt;t+=dt
+  if(!v){
+   held+=dt
+   assert.equal(d,rotaryStop[0])
+   assert.equal(pa.point(d).x,-13)
+   if(held===dt)arrivals([[475]],plan,d,v,t,0,1,false)
+  }
+ }
+ assert(Math.abs(held-3)<dt+.001)
+ assert(Math.abs(t-eta)<.5)
+ assert.equal(pa.point(d).x,-2)
+ assert(!pa.active(d))
+}
+console.log('Hakozaki parking, stop, ETA and re-entry passed')

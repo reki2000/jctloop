@@ -11,10 +11,11 @@ export const rainTarget=(weather,run)=>weather===0?Math.min(1,Math.max(0,-Math.c
 // transitions as the actual demo. Pausing the simulation also freezes the ETA.
 export function arrivals(events,plan,d,v,run,wet,weather,fast){
  let t=0
- const dt=.05
+ const dt=.05,parkingSpeed=plan.parking?.predict(d)
  return events.map(([goal])=>{
   while(d<goal&&t<86400){
    v=accelerate(plan,v,demoLimit(plan,d,v,dt,wet),fast,dt)
+   if(parkingSpeed)v=parkingSpeed(d,v,dt)
    d+=v*dt;t+=dt
    wet+=(rainTarget(weather,run+t)-wet)*dt*1.25
   }

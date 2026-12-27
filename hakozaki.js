@@ -20,7 +20,7 @@ const stops=[
  [270,'6 向島・7 小松川','6 Mukojima / 7 Komatsugawa'],
  [300,'603 清洲橋出口','603 Kiyosubashi exit'],
  [385,'6 向島方面から合流','6 From Mukojima'],
- [430,'箱崎PA','Hakozaki PA'],
+ [440,'箱崎PA','Hakozaki PA'],
  [505,'604 浜町入口','604 Hamacho entry'],
  [540,'6 都心環状線方面','6 To C1'],
  [575,'9 深川・湾岸線','9 Fukagawa / Bayshore'],
@@ -54,11 +54,15 @@ export function lowerDeck({model,cube,paint,practice,plate}){
  // Shared parking apron on the southeast side. Keep the westbound
  // carriageway free; the training lap remains on the rotary.
  block(94,-.41,R+11,74,.8,14,pavement)
- for(let i=0;i<15;i++)block(72+i*2.8,.03,R+14,.11,.03,5.4,white)
- for(const x of [76,87,93,104]){
+ for(let i=0;i<20;i++)if(i<4||i>15)block(72+i*2.8,.03,R+14,.11,.03,5.4,white)
+ for(const x of [73.4,76.2,118.2,121]){
   block(x,.72,R+14,1.85,1.42,4.4,grey)
   block(x,1.51,R+14,1.7,.47,2.55,dark)
  }
+ // Parallel stopping space, open to the circulation aisle.
+ for(const s of [-1,1])block(97.5+s*5,.035,R+13,.16,.04,3.5,white)
+ block(97.5,.035,R+14.75,10,.04,.16,white)
+ block(97.5,.035,R+11.25,10,.04,.16,white)
  block(58,2,R+12,22,4,10,grey)
  block(58,4.1,R+12,23,.4,11,blue)
  for(let i=0;i<7;i++)block(49+3*i,2,R+6.95,2.6,2,.15,dark)
@@ -71,11 +75,11 @@ export function lowerDeck({model,cube,paint,practice,plate}){
    block(x,5.67,s*13,1,.18,1,amber)
   }
  }
- // Only the rotary is playable here. Number boards identify the
+ // Only the rotary and PA are playable here. Number boards identify the
  // adjoining roads without suggesting that every stub can be entered.
  for(const [m,j,e] of stops){
-  const pa=m===430
-  plate(m-10,pa?-4:0,pa?2.7:5.6,pa?2.8:6.9,1.6,c=>{
+  const pa=m===440
+  plate(pa?395:m-10,pa?-4:0,pa?2.7:5.6,pa?2.8:6.9,1.6,c=>{
    c.fillStyle=pa?'#174cb1':'#00613d';c.fillRect(0,0,512,192)
    c.strokeStyle=c.fillStyle='white';c.lineWidth=5;c.strokeRect(5,5,502,182)
    c.textAlign='center';c.font='bold 48px sans-serif';c.fillText(pa?'P 箱崎':j,256,83,480)
@@ -85,6 +89,53 @@ export function lowerDeck({model,cube,paint,practice,plate}){
    const [x,z]=local(m-10),[u,v]=local(m-9),a=Math.atan2(v-z,u-x)
    block(x,6.55,z,.32,.32,10.6,grey,a)
    for(const s of [-1,1])block(x-5*s*Math.sin(a),3.25,z+5*s*Math.cos(a),.23,6.5,.23,grey,a)
+  }
+ }
+}
+
+// The short lower-deck apron has no separate deceleration ramp.
+// Distances are measured along the same clockwise axis as the gantries.
+export function rotaryParking(stop,auto){
+ const start=403,end=475,bay=440
+ let entry=null,wait=3
+ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+ return {
+  stop,
+  approach:d=>d>=310&&d<start,
+  enter(before,d,x){
+   if(entry!==null||before>=start||d<start||!auto&&x> -2.7)return false
+   entry=x
+   return true
+  },
+  active:d=>entry!==null&&d>=start&&d<end,
+  point(d){
+   const x=entry+(-13-entry)*smooth((d-407)/29)+11*smooth((d-444)/27)
+   return {x,y:0}
+  },
+  get parked(){return wait>0&&wait<3},
+  // ETA simulation gets an independent countdown, including any remaining dwell.
+  predict(d){
+   if(d>=end||entry===null&&(!auto||d>=start))return
+   return rotarySpeed(wait)
+  },
+  speed(d,v,dt){
+   const state=advance(d,v,dt,wait)
+   wait=state.wait
+   return state.v
+  }
+ }
+ function advance(d,v,dt,left){
+  if(d<start||d>=end)return {v,wait:left}
+  if(d>=bay-1e-6&&left>0)return {v:0,wait:Math.max(0,left-dt)}
+  const remaining=bay-d
+  const limit=left>0?Math.min(remaining/dt,Math.sqrt(4*remaining),4+Math.max(0,416-d)*.34):4
+  return {v:Math.min(v,limit),wait:left}
+ }
+ function rotarySpeed(left){
+  return (d,v,dt)=>{
+   const state=advance(d,v,dt,left)
+   left=state.wait
+   return state.v
   }
  }
 }

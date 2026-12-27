@@ -85,7 +85,7 @@ export function quickRoutes(en,launch,demo=false){
  const box=document.createElement('section')
  box.innerHTML='<h3>'+(en?'Featured drives':'路線・エリアから走る')+'</h3><div class="loopGrid"></div>'
  for(const [code,ja,english,place,rev=false,archive=false] of [
-  ['HR','箱崎ロータリー・PA前を一周','Hakozaki rotary · one lap past PA',0],
+  ['HR','箱崎ロータリー・PAに停車して一周','Hakozaki rotary · one lap with PA stop',0],
   ['2','東京タワーを右手に一ノ橋へ','Tokyo Tower on the right · Ichinohashi',4900,true],
   ['6M','スカイツリーと向島','Skytree · Mukojima',2625,true],
   ['11','芝浦 → レインボーブリッジ','Shibaura → Rainbow Bridge',875],

@@ -22,4 +22,4 @@
 
 ## 箱崎
 
-[首都高のJCT案内](https://www.shutoko.jp/use/network/jct/)、[箱崎ロータリー](https://ja.wikipedia.org/wiki/箱崎ロータリー)、[箱崎PAの現地案内図・写真](https://ja.wikipedia.org/wiki/箱崎パーキングエリア)を照合。HRは案内順を覚えるための右回り一周練習。800 mの周長、曲線半径、橋脚間隔、階高はゲーム用。6号・9号からの乗り入れと駐車操作は未接続。
+[首都高のJCT案内](https://www.shutoko.jp/use/network/jct/)、[箱崎ロータリー](https://ja.wikipedia.org/wiki/箱崎ロータリー)、[箱崎PAの現地案内図・写真](https://ja.wikipedia.org/wiki/箱崎パーキングエリア)を照合。HRは案内順を覚えるための右回り一周練習。800 mの周長、曲線半径、橋脚間隔、階高はゲーム用。6号・9号からの乗り入れは未接続。HRでは403 m地点の左端で入庫を選択し、440 m地点で3秒停車して475 m地点までに左車線へ自動復帰する。駐車枠・経路は練習用の近似。
