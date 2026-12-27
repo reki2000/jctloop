@@ -64,7 +64,7 @@ function reset(start=0,link=false){
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
- if(link===east.miyakeUp.left||link===east.miyakeUp.right){
+ if(link?.section==='miyakeUp'||link?.section==='taniUp'){
   pending=pending.filter(f=>f.name!==link.name)
  }
  if(idx===6&&!auto&&rid===east.edo.rid){

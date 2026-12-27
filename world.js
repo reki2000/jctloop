@@ -567,7 +567,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const fromBay=j==='辰巳JCT'&&roadCode==='B'
    const hako=j==='箱崎JCT'
@@ -578,7 +578,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     const kasumi=['C1','霞が関　羽田','Kasumigaseki   Haneda']
     const take=['C1','竹橋　池袋','Takebashi   Ikebukuro']
     const west=['4','新宿　中央道','Shinjuku   Chuo']
-    const [code,jp,en]=j==='三宅坂JCT'?
+    const northC1=['C1','霞が関　北池袋','Kasumigaseki   Kita-ikebukuro']
+    const southC1=['C1','芝公園　湾岸線','Shibakoen   Bayshore']
+    const tomei=['3','渋谷　東名','Shibuya   Tomei']
+    const [code,jp,en]=j==='谷町JCT'?
+     (roadCode==='3'?(left?northC1:southC1):reverse?(left?tomei:northC1):(left?southC1:tomei)):
+     j==='三宅坂JCT'?
      (roadCode==='4'?(left?take:kasumi):reverse?(left?west:take):(left?kasumi:west)):
      fromBay?
      (left?['9',reverse?'箱崎　辰巳第二PA':'箱崎　辰巳第一PA',reverse?'Hakozaki   P2':'Hakozaki   P1']:
@@ -608,7 +613,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText(j==='三宅坂JCT'&&roadCode==='C1'&&reverse?(left?'↖':'↑'):fromBay?(left?'↖':'↑'):j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
+     c.font='bold 78px sans-serif';c.fillText(j==='谷町JCT'&&roadCode==='3'?(left?'↖':'↗'):(j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse?(left?'↖':'↑'):fromBay?(left?'↖':'↑'):j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
     })
    }
    continue

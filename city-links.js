@@ -1,11 +1,11 @@
 // Hand-fitted 25 m connector samples. Preserve the approach tangent and
 // blend the lateral adjustment out before the next interchange.
-function connect(destination,index,entry,turn,offset){
+function connect(destination,index,entry,turn,offset,blend=14){
  const path=destination.slice()
  const prefix=[...entry,...turn]
  path.splice(index,prefix.length,...prefix)
- for(let k=0;k<14;k++){
-  const i=index+prefix.length+k,[x,z,h]=path[i],t=1-k/14
+ for(let k=0;k<blend;k++){
+  const i=index+prefix.length+k,[x,z,h]=path[i],t=1-k/blend
   path[i]=[x+t*offset[0],z+t*offset[1],h]
  }
  return path
@@ -137,6 +137,32 @@ export function cityLinks(network){
  const miyakeUp=pair('miyakeUp',name,four,true,(shinjuku.length-8)*25,
   '左 C1 竹橋・池袋 ／ 右 C1 霞が関・羽田','Left C1 Takebashi / Right C1 Kasumigaseki',
   {rid:c,rev:true,path:toNorth,start:northIndex*25},{rid:c,rev:false,path:toSouth,start:southIndex*25})
- return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true),
+ // Tanimachi. The two Route 3 ramps share the Shibuya alignment
+ // only after the tighter turn from Ichinohashi has straightened.
+ const three=id('3'),shibuya=network[three].path
+ const taniName='谷町JCT',southEntry=ring.length-1-265
+ const viaKasumi=connect(shibuya,0,ring.slice(256,258),
+  [[-1028,1460,18],[-1047,1476,19],[-1067,1492,19]],[54,-54],24)
+ const viaIchino=connect(shibuya,0,clockwise.slice(southEntry,southEntry+2),
+  [[-1014,1586,21],[-1024,1563,20],[-1042,1546,20],[-1065,1537,20],
+   [-1090,1537,19],[-1113,1546,19],[-1135,1559,20]],[68,-44],24)
+ const taniIn={section:'taniIn',name:taniName,rid:c,rev:false,at:256*25,side:1,
+  ja:'左 C1 芝公園・湾岸線 ／ 右 3 渋谷・東名',en:'Left C1 Shibakoen / Right 3 Shibuya',
+  right:{rid:three,rev:false,section:'taniIn',name:taniName,side:-1,path:viaKasumi,alt:ring.slice(256,269),start:0}}
+ const taniOut={section:'taniOut',name:taniName,rid:c,rev:true,at:southEntry*25,side:-1,
+  ja:'左 3 渋谷・東名 ／ 右 C1 霞が関・北池袋',en:'Left 3 Shibuya / Right C1 Kasumigaseki',
+  left:{rid:three,rev:false,section:'taniOut',name:taniName,side:1,path:viaIchino,alt:clockwise.slice(southEntry,southEntry+13),start:0}}
+ const approach3=shibuya.slice(6,8).reverse(),north3=ring.length-1-265,south3=256
+ const toKasumi=connect(clockwise,north3,approach3,
+  [[-1141,1561,20],[-1121,1546,19],[-1101,1531,19],[-1082,1515,19],
+   [-1063,1499,19],[-1045,1482,19],[-1027,1464,19]],[-16,22])
+ const toIchino=connect(ring,south3,approach3,
+  [[-1141,1561,20],[-1118,1551,20],[-1094,1548,20],[-1070,1553,20],
+   [-1050,1568,21],[-1035,1588,21],[-1025,1611,21],[-1021,1636,22]],[-4,0])
+ for(const [path,i] of [[toKasumi,north3],[toIchino,south3]])path.splice(i-3,3,...shibuya.slice(8,11).reverse())
+ const taniUp=pair('taniUp',taniName,three,true,(shibuya.length-8)*25,
+  '左 C1 霞が関・北池袋 ／ 右 C1 芝公園・湾岸線','Left C1 Kasumigaseki / Right C1 Shibakoen',
+  {rid:c,rev:true,path:toKasumi,start:north3*25},{rid:c,rev:false,path:toIchino,start:south3*25})
+ return {taniIn,taniOut,taniUp,ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true),
   miyakeIn,miyakeOut,miyakeUp}
 }
