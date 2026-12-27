@@ -27,3 +27,19 @@ for(const r of roads)check(r.path,'network')
 check(local,'local')
 check(west,'west')
 console.log('Background projection and 10 km / 50 km / full extent checks passed')
+import {changeView,exits,nextJunction} from './map-view.js'
+import {approaches} from './takebashi.js'
+import {eastJunctions} from './east-junctions.js'
+import {kandabashi} from './kandabashi.js'
+const view={x:0,y:0,span:4200}
+changeView(view,2,{x:.2,y:.1},{x:.2,y:.1})
+assert.deepEqual(view,{span:2100,x:-420,y:-210})
+changeView(view,1,{x:0,y:0},{x:.2,y:.1})
+assert.deepEqual(view,{span:2100,x:0,y:0})
+const east=eastJunctions(roads)
+assert.equal(nextJunction(east.hako,[east.ryo],east.hako.at+1),east.ryo)
+assert.deepEqual(exits(kandabashi(roads)),[])
+for(const f of [...approaches(roads),...Object.values(east),kandabashi(roads,true)]){
+ const legs=exits(f)
+ assert(legs.length>0&&legs.every(leg=>leg.length===25))
+}

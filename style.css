@@ -142,3 +142,14 @@ button.withRoute small{display:block;float:none;font-size:.86em;margin-top:4px}
 @media(min-width:691px) and (max-width:740px) and (min-height:551px){#guide{width:36vw}}
 
 body.playing{min-height:100dvh;overscroll-behavior:none}
+body:has(dialog[open]),dialog :is(button,select,input,.lesson,canvas){touch-action:pan-y}
+dialog{overflow-y:auto;overscroll-behavior:contain}
+#mapView{position:relative;clear:both;background:#081626;border-radius:14px;overflow:hidden}
+#mapView canvas{display:block;width:100%;height:clamp(210px,57dvh,590px);max-height:none;touch-action:none;cursor:grab}
+#mapView canvas:active{cursor:grabbing}
+#scales{padding:8px 4px;flex-wrap:wrap;background:#132438}
+#scales button{font-size:13px;padding:10px 9px;min-height:40px;touch-action:manipulation}
+#scales .mapZoom{position:absolute;right:10px;top:10px;font-size:23px;width:44px;height:44px;padding:0}
+#scales .mapZoom:last-child{top:60px}
+@media(max-height:500px){dialog:has(#mapView){padding:8px 14px}article:has(#mapView) h2{margin:4px 0;font-size:16px}#mapView canvas{height:52dvh}}
+#focusJct{width:100%;font-size:13px;line-height:1.6;color:var(--lime);background:#132438;border-radius:0}

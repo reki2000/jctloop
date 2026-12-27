@@ -14,6 +14,7 @@ import {tunnels} from './structures.js'
 let trips=[]
 import {laneProfile,mergeAssist} from './lanes.js'
 let lanes
+import {nav,gestures,nextJunction,exits} from './map-view.js'
 import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
@@ -21,7 +22,7 @@ import {facilities} from './facilities.js'
 let gates=[]
 import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
 import {restStops} from './rest.js'
-let guidance=[],evCar=false,mapRange=0,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
+let guidance=[],evCar=false,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 import {municipalities} from './municipalities.js'
 let manualSong=null,currentSong=0,lap=1,markers=[]
 const looping=()=>auto&&idx===6&&['C1','C2'].includes(network[rid].code)
@@ -166,7 +167,7 @@ function ui(){
  el('playerPanel').hidden=!listenMode
  el('musicToggle').textContent=musicPaused?'▶':'Ⅱ'
  for(const id of ['gear','rev','rpm'])el(id).hidden=evCar
- el('range').textContent='⊕　'+(mapRange?mapRange+' km':t('全体','All'))
+ el('range').textContent=orientation()
  if(mode!=='run'||auto)drag.cancel()
  el('lang').textContent=t('EN','日本語')
  el('sound').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'
@@ -212,41 +213,135 @@ function options(demo=false){
  article.querySelectorAll('.lesson').forEach(b=>b.onclick=()=>{idx=+b.dataset.i;chapter=idx===5?+el('chapter').value:0;start(demo)})
  drag.cancel();modal.showModal();modal.scrollTop=0
 }
-function map(c,big=false){
- let g=c.getContext('2d'),w=c.width,h=c.height,p=paths[idx],xx=p.map(a=>a[0]),yy=p.map(a=>a[1]),min=Math.min(...xx),top=Math.min(...yy),rx=Math.max(...xx)-min,ry=Math.max(...yy)-top,scale=Math.min((w-120)/rx,(h-88)/ry)
- const center=at(d-offset)
- if(mapRange){scale=h/(mapRange*1000);min=center.x-rx/2;top=center.z-ry/2}
- let X=x=>(x-min-rx/2)*scale+w/2,Y=y=>(y-top-ry/2)*scale+h/2
+const orientation=()=>nav.heading?t('▲ 進行方向','▲ Heading up'):t('↑ 北固定','↑ North up')
+function map(c,big=false,view=nav){
+ const g=c.getContext('2d'),w=c.width,h=c.height,p=paths[idx]
+ const center=at(d-offset,x,0,false,true),ahead=at(d-offset+8,x,0,false,true)
+ const bearing=Math.atan2(ahead.x-center.x,center.z-ahead.z)
+ const angle=nav.heading?-bearing:0,cos=Math.cos(angle),sin=Math.sin(angle)
+ const scale=Math.min(w,h)/view.span
+ const ox=w/2+(view.x||0)*scale,oy=h/2+(view.y||0)*scale
+ const X=x=>(x-center.x)*scale,Y=y=>(y-center.z)*scale
+ const project=(x,y)=>[ox+cos*X(x)-sin*Y(y),oy+sin*X(x)+cos*Y(y)]
  g.clearRect(0,0,w,h);g.strokeStyle='#b0d3ff14';g.lineWidth=1
  for(let i=0;i<w;i+=38){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.moveTo(0,i);g.lineTo(w,i);g.stroke()}
  function line(points,color,r){g.beginPath();for(let [x,y] of points)g.lineTo(X(x),Y(y));g.strokeStyle=color;g.lineWidth=r;g.lineJoin=g.lineCap='round';g.stroke()}
- drawHighways(g,X,Y,scale,idx<5?'local':idx===5?'west':'network')
+ g.save();g.translate(ox,oy);g.rotate(angle)
+ drawHighways(g,X,Y,scale,idx<5?'local':idx===5?'west':'network',{ox,oy,cos,sin})
  line(p,'#071728',16);line(p,'#55e8f5',8)
+ if(idx===6&&!auto&&view.span<18000){
+  for(const branch of exits(nextJunction(choice,pending,d))){
+   line(branch,'#081626',14);line(branch,'#80f5ba',7)
+  }
+ }
+ g.restore()
  function dot(a,b,r,col){g.beginPath();g.arc(a,b,r,0,7);g.fillStyle=col;g.fill();g.strokeStyle='#0b1c2b';g.lineWidth=4;g.stroke()}
- function label(a,b,s,color){g.fillStyle=color;g.font='bold '+(big?23:24)+'px sans-serif';g.textAlign=a>w*.64?'right':'left';a+=a>w*.64?-14:14;g.strokeStyle='#091727';g.lineWidth=6;g.strokeText(s,a,b+7);g.fillText(s,a,b+7)}
+ const occupied=[[ox-28,oy-28,ox+28,oy+28],[0,0,77,77],[0,h-62,150,h]]
+ if(big)occupied.push([w-115,0,w,216])
+ function available(l,t,r,b){
+  if(l<0||r>w||t<0||b>h||occupied.some(([x,y,X,Y])=>x<r&&X>l&&y<b&&Y>t))return false
+  occupied.push([l,t,r,b])
+  return true
+ }
+ function label(a,b,s,color){
+  g.fillStyle=color;g.font='bold '+(big?23:24)+'px sans-serif'
+  const width=g.measureText(s).width
+  for(const [u,v] of [[a+15,b],[a-15-width,b],[a-width/2,b+29],[a-width/2,b-29]]){
+   if(!available(u-3,v-16,u+width+3,v+16))continue
+   g.textAlign='left';g.strokeStyle='#091727';g.lineWidth=6
+   g.strokeText(s,u,v+7);g.fillText(s,u,v+7)
+   break
+  }
+ }
  if(idx!==5){
  let ids=idx===6?ev.filter((e,i)=>i%Math.ceil(ev.length/4)===0).map(e=>e[4]):[[0,2,3,5],[0,2,3,6],[0,2,7,8],[9,2,3,5],[0,2,3,6]][idx]
  if(big)ids=[...new Set(ev.map(e=>e[4]).filter(i=>i!=null))]
- for(let i of ids){let [x,y,j,e]=stops[i],a=X(3*x),b=Y(3*y);if(b<8||b>h-10||a<0||a>w)continue;dot(a,b,8,'#ffd670');label(a,b,t(j+'駅',e),'#ffe0a1')}
- if(big)for(let [i,e] of ev.entries()){let v=idx===6?{x:p[Math.round(e[0]/25)][0],z:p[Math.round(e[0]/25)][1]}:at(e[0]);dot(X(v.x),Y(v.z),14,'#d4ff36');g.textAlign='center';g.font='bold 18px Arial';g.fillStyle='#071728';g.fillText(i+1,X(v.x),Y(v.z)+6)}
- }else for(let [z,j,e] of [[0,'東京','Tokyo'],[346000,'小牧','Komaki'],[514725,'吹田','Suita'],[westDistance(1059000),'関門','Kanmon'],[L,'博多','Hakata']]){let [x,y]=p[Math.min(p.length-1,Math.floor(z/75))];dot(X(x),Y(y),7,'white');label(X(x),Y(y),t(j,e),'white')}
- let v=at(d-offset);dot(X(v.x),Y(v.z),17,'white');dot(X(v.x),Y(v.z),12,'#d4ff36')
- g.textAlign='left';g.fillStyle='white';g.font='bold 21px Arial';g.fillText('↑ N',18,32)
+ if(big)for(let [i,e] of ev.entries()){let v=idx===6?{x:p[Math.round(e[0]/25)][0],z:p[Math.round(e[0]/25)][1]}:at(e[0]);const [a,b]=project(v.x,v.z);if(!available(a-15,b-15,a+15,b+15))continue;dot(a,b,14,'#d4ff36');g.textAlign='center';g.font='bold 18px Arial';g.fillStyle='#071728';g.fillText(i+1,a,b+6)}
+ for(let i of ids){let [x,y,j,e]=stops[i],[a,b]=project(3*x,3*y);if(b<8||b>h-10||a<0||a>w)continue;dot(a,b,8,'#ffd670');label(a,b,t(j+'駅',e),'#ffe0a1')}
+
+ }else for(let [z,j,e] of [[0,'東京','Tokyo'],[346000,'小牧','Komaki'],[514725,'吹田','Suita'],[westDistance(1059000),'関門','Kanmon'],[L,'博多','Hakata']]){let [x,y]=p[Math.min(p.length-1,Math.floor(z/75))];dot(...project(x,y),7,'white');label(...project(x,y),t(j,e),'white')}
+ g.save();g.translate(ox,oy);g.rotate(bearing+angle)
+ g.beginPath();g.moveTo(0,-27);g.lineTo(19,19);g.lineTo(0,12);g.lineTo(-19,19);g.closePath()
+ g.fillStyle='#d4ff36';g.strokeStyle='#081426';g.lineWidth=7;g.stroke();g.fill()
+ g.restore()
+ g.save();g.translate(42,42);g.rotate(angle)
+ dot(0,0,30,'#122439');g.fillStyle='#ff8877';g.textAlign='center';g.font='bold 24px Arial';g.fillText('▲',0,-5)
+ g.fillStyle='white';g.fillText('N',0,20);g.restore()
+ const unit=10**Math.floor(Math.log10(120/scale)),length=[5,2,1].find(n=>n*unit*scale<=120)*unit
+ g.fillStyle='white';g.fillRect(20,h-15,length*scale,4)
+ g.font='bold 23px Arial';g.textAlign='left';g.fillText(length>=1000?length/1000+' km':length+' m',20,h-24)
+}
+function toggleHeading(){
+ nav.heading=!nav.heading
+ el('range').textContent=orientation()
+ prev=-Infinity
 }
 function showMap(){
- article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('水色は走行ルート、薄い青灰色は周辺の高速道路、黄色は鉄道駅、黄緑は現在地と案内地点。','Cyan route, muted blue-gray expressways, yellow stations, lime position and waypoints.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
- const bar=document.createElement('div');bar.id='scales'
- $('article canvas').before(bar)
- for(const range of [10,50,0]){
- const button=document.createElement('button')
- button.textContent=range?range+' km':t('全体','All')
- button.classList.toggle('active',range===mapRange)
- button.onclick=()=>{mapRange=range;prev=-Infinity;ui();map($('article canvas'),true);for(const b of bar.children)b.classList.toggle('active',b===button)}
- bar.append(button)}
- map($('article canvas'),true);drag.cancel();modal.showModal();modal.scrollTop=0
+ article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅です。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways and yellow stations.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ const canvas=$('article canvas'),view={...nav,x:0,y:0}
+ const frame=document.createElement('div');frame.id='mapView'
+ canvas.before(frame);frame.append(canvas)
+ const bar=document.createElement('div');bar.id='scales';frame.append(bar)
+ function render(){
+  nav.span=view.span
+  prev=-Infinity
+  map(canvas,true,view)
+ }
+ const button=(label,fn)=>{
+  const b=document.createElement('button');b.textContent=label
+  b.onclick=()=>{fn();render()}
+  bar.append(b);return b
+ }
+ const center=()=>{view.x=view.y=0}
+ const compass=button(orientation(),()=>{toggleHeading();compass.textContent=orientation();center()})
+ button(t('◎ 現在地','◎ Locate'),center)
+ button(t('全体','All'),()=>{
+  center()
+  const car=at(d-offset,x,0,false,true)
+  let radius=0
+  for(const [a,b] of paths[idx])radius=Math.max(radius,Math.hypot(a-car.x,b-car.z))
+  view.span=radius*2.18
+ })
+ for(const [label,factor] of [['＋',1.6],['−',1/1.6]]){
+  const zoom=button(label,()=>{view.span=Math.max(180,Math.min(3500000,view.span/factor))})
+  zoom.className='mapZoom'
+ }
+ gestures(canvas,view,render)
+ drag.cancel();modal.showModal();modal.scrollTop=0
+ if(idx===6&&!auto){
+  const fork=nextJunction(choice,pending,d)
+  if(fork){
+   const focus=document.createElement('button');focus.id='focusJct'
+   focus.textContent=t('次の分岐を表示　','View ahead · ')+t(fork.name||'竹橋JCT','JCT')+'　'+t(fork.ja,fork.en)
+   focus.onclick=()=>{
+    const car=at(d-offset,x,0,false,true),ahead=at(d-offset+8,x,0,false,true)
+    const angle=nav.heading?-Math.atan2(ahead.x-car.x,car.z-ahead.z):0
+    const [a,b]=paths[idx][Math.round(fork.at/25)]
+    view.x=(car.x-a)*Math.cos(angle)-(car.z-b)*Math.sin(angle)
+    view.y=(car.x-a)*Math.sin(angle)+(car.z-b)*Math.cos(angle)
+    view.span=1400
+    render()
+   }
+   frame.append(focus)
+  }
+ }
+ function fit(){
+  if(!canvas.clientWidth||!canvas.clientHeight)return
+  canvas.width=Math.round(canvas.clientWidth*2);canvas.height=Math.round(canvas.clientHeight*2)
+  render()
+ }
+ fit()
+ const resize=new ResizeObserver(fit)
+ resize.observe(canvas)
+ function cleanup(){
+  if(modal.open&&canvas.isConnected)return
+  resize.disconnect()
+  modal.removeEventListener('close',cleanup)
+ }
+ modal.addEventListener('close',cleanup)
 }
 el('returnTitle').onclick=()=>el('home').click()
-el('range').onclick=()=>{mapRange=mapRange===0?10:mapRange===10?50:0;prev=-Infinity;ui()}
+el('range').onclick=toggleHeading
 el('title').onclick=()=>options()
 el('race').onclick=()=>options()
 el('tour').onclick=()=>options(true)
@@ -433,8 +528,8 @@ function loop(now){
  el('rpm').textContent=Math.round((v?drive.rpm:880)/10)*10+' RPM'
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
- if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar,-1,0,inPA?parking:null)
+ if(Math.abs(prev-d)>Math.min(nav.span/600,40)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
+ if(!modal.open)draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar,-1,0,inPA?parking:null)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)

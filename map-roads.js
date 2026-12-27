@@ -27,7 +27,7 @@ function chunks(grid){
  return result
 }
 
-export function drawHighways(g,X,Y,scale,grid='network'){
+export function drawHighways(g,X,Y,scale,grid='network',view){
  const {width,height}=g.canvas
  const thumbnail=width<=300
  const pen=thumbnail?1.9:width<700?4:3.2
@@ -35,7 +35,12 @@ export function drawHighways(g,X,Y,scale,grid='network'){
  g.save()
  g.beginPath()
  for(const {points,left,right,top,bottom} of chunks(grid)){
-  if(X(left)>width||X(right)<0||Y(top)>height||Y(bottom)<0)continue
+  if(view){
+   const {ox,oy,cos,sin}=view
+   const x=X((left+right)/2),y=Y((top+bottom)/2),r=Math.hypot(right-left,bottom-top)*scale/2
+   const a=ox+x*cos-y*sin,b=oy+x*sin+y*cos
+   if(a< -r||a>width+r||b< -r||b>height+r)continue
+  }else if(X(left)>width||X(right)<0||Y(top)>height||Y(bottom)<0)continue
   g.moveTo(X(points[0][0]),Y(points[0][1]))
   for(let i=1;i<points.length;i++)g.lineTo(X(points[i][0]),Y(points[i][1]))
  }
