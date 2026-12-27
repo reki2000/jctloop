@@ -1,4 +1,4 @@
-import {smoothRoad} from "./centerline.js"
+import {buildRoadMap,bayExits} from './road-map.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {eastJunctions,upcoming,activate} from './east-junctions.js'
@@ -6,7 +6,7 @@ import {kandabashi} from './kandabashi.js'
 import {follow} from './takebashi.js'
 import {decks} from './carriageways.js'
 import {forkDeck,forkView} from './fork-width.js'
-const n=JSON.parse(readFileSync('public/network.json')).map(r=>({...r,path:smoothRoad(r.path)})),original=JSON.stringify(n)
+const n=buildRoadMap(JSON.parse(readFileSync('public/network.json'))),original=JSON.stringify(n)
 const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
 assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,ginza])
@@ -229,8 +229,8 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
 import {rampHeight} from './nishi-shinjuku.js'
 const {nishiIn,nishiOut,nishiUp}=east
 assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter,east.komaOuter])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn,...bayExits(n,east,false)])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[...bayExits(n,east,true),east.ohashiOut,nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter,east.komaOuter])
 for(const f of [nishiIn,nishiOut,nishiUp]){
  const x=f===nishiUp?-2:2
  assert.equal(follow(f,f.at-3,f.at,-x),undefined)

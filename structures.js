@@ -1,5 +1,6 @@
 // GSI experimental_bvmap, zoom 14. Projected endpoints in the same local
 // coordinates as N06. lvOrder is a stacking order, not an absolute height.
+import {bayOffset,bayLimits} from './bay-stations.js'
 import data from './structures.json' with {type:'json'}
 import * as T from 'three'
 const [tubes,segments]=data
@@ -7,7 +8,11 @@ const V=T.Vector3,up=new V(0,1,0)
 export function tunnels(code,total,reverse){
  // Bridge short classification gaps in the continuous Yamate Tunnel.
  const runs=[]
- for(const [a,b] of tubes[code]||[]){
+ const rows=code==='C2'?[
+  ...tubes.C2.filter(([a])=>a<bayLimits[0]+bayOffset),
+  ...tubes.B.filter(([a])=>a>=bayLimits[0]&&a<bayLimits[1]).map(([a,b])=>[a+bayOffset,b+bayOffset])
+ ]:tubes[code]||[]
+ for(const [a,b] of rows){
   if(code==='C2'&&a>=27175&&a<=45425&&runs.at(-1)?.[0]===27175)runs.at(-1)[1]=b
   else runs.push([a,Math.min(total,b)])
  }
@@ -17,7 +22,7 @@ const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMa
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
 export function underground({ranges,offset,length,bar,panel,layout,extra,fork}){
- const mouth=d=>(fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi')||fork?.section.startsWith('nishi'))&&d>=fork.at-15&&d<fork.at+165
+ const mouth=d=>(fork?.section==='bayNine'||fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi')||fork?.section.startsWith('nishi'))&&d>=fork.at-15&&d<fork.at+165
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
   for(let d=Math.max(start,offset);d<Math.min(end,offset+length);d+=8){

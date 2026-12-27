@@ -1,3 +1,4 @@
+import {bayExits,coastalExits} from './road-map.js'
 import {airportLinks} from './airport-links.js'
 import {horikiriLinks} from './horikiri.js'
 import {itabashiLinks} from './itabashi.js'
@@ -76,7 +77,7 @@ export function eastJunctions(network){
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
  const list=network[rid].code==='C1'?(rev?[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,east.ginza]):
-  rid===east.oiIn.rid?(rev?[east.ohashiOut,east.nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter,east.komaOuter]:[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,east.nishiIn,east.ohashiIn,east.oiIn]):
+  rid===east.oiIn.rid?(rev?[...bayExits(network,east,true),east.ohashiOut,east.nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter,east.komaOuter]:[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,east.nishiIn,east.ohashiIn,east.oiIn,...bayExits(network,east,false)]):
   rev&&rid===east.kohUp.rid?[east.kohUp]:
   rev&&rid===east.kosuUp.rid?[east.kosuUp]:
   rid===east.itaUp.rid?(rev?[east.itaUp,east.kumaUp]:[east.itaDown]):
@@ -89,7 +90,7 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rev&&rid===east.miyakeUp.rid?[east.nishiUp,east.miyakeUp]:
   rev&&rid===east.ryoUp.rid?[east.komaUp,east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
-  rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest,east.tokai]:[east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]):
+  rid===east.bayEast.rid?coastalExits(network,east,rid,rev):
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo,east.horiDown]):[]
  return list.filter(f=>f.at>=start)

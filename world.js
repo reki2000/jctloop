@@ -1,6 +1,7 @@
 import {rampHeight} from './nishi-shinjuku.js'
 import {spiralHeight} from './ohashi.js'
 import {noseClearance,forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
+import {cell} from './city-map.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
@@ -697,7 +698,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const misato=roadCode==='6S'&&reverse&&j==='小菅JCT'
-   const fromBay=shared||(!!signs||j==='辰巳JCT')&&(roadCode==='B'||roadCode==='C2'&&['有明JCT','辰巳JCT'].includes(j))
+   const fromBay=shared||(!!signs||j==='辰巳JCT')&&(roadCode==='B'||roadCode==='C2'&&['有明JCT','東雲JCT','辰巳JCT'].includes(j))
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,misato?-1.75:fromBay?-3.5:0,h,misato?14.2:fromBay?17.7:10.7,.14,.35,0x95a7b2)
@@ -981,7 +982,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
  if(net&&!isE1){
    const grid=new Map()
-   const key=(x,z)=>Math.floor(x/100)+','+Math.floor(z/100)
+   const key=cell
    for(let d=0;d<=L;d+=10){
     const p=at(d)
     for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
@@ -991,11 +992,11 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
     }
    }
    let count=0
-   for(let [x,z,w,l,h] of towers){
-    if(!grid.has(key(x,z))||grid.get(key(x,z)).some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
+   for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
+    if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
     apartment(x,-14,z,w,h,l);count++
    }
-   if(count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
+   if(net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
     if(overWater(offset+d))continue
     const p=at(d,side*(42+random(d)*39))
     if(grid.get(key(p.x,p.z))?.some(v=>v.distanceTo(p)<31))continue

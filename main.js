@@ -1,5 +1,6 @@
 import {kosugeLanes} from './horikiri.js'
-import {roadOrigin,roundSeam,renderRoad} from './road-window.js'
+import {drivePath,coastalExits} from './road-map.js'
+import {roadOrigin,renderRoad} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
@@ -41,7 +42,7 @@ import {dimensions} from './fleet.js'
 import {powertrain,populate,advance,recycle} from './driving.js'
 import {createEngine} from './engine.js'
 let transmission=powertrain(),motor,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
-import {network,towers,choose,prepare,quickRoutes} from './network.js'
+import {network,buildings,choose,prepare,quickRoutes} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
@@ -74,10 +75,11 @@ function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?roadOrigin(d,entryRoad):0
  const wrap=tour?tour.current.wrap:looping()?p:null
- const renderPath=renderRoad(p,choice,wrap)
- let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
+ const from=offset/spacing
+ const renderPath=west?renderRoad(p,choice,wrap,from,from+4800/spacing+1):p
+ let len=route(renderPath,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
+ landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
 }
 function reset(start=0,link=false,continuing=false){
  // Sample the outgoing surface before replacing the scene.
@@ -99,6 +101,7 @@ function reset(start=0,link=false,continuing=false){
   pending.sort((a,b)=>a.at-b.at)
  }
  if(tour)pending=tour.current.turns.slice()
+ else if(idx===6&&auto)pending=coastalExits(network,east,rid,reverse)
  else if(link?.next)pending.unshift(link.next)
  if(link===east.oiEast.left)pending.unshift(east.oiLink)
  if(link===east.ginza.left)pending.unshift(east.ueno)
@@ -108,13 +111,12 @@ function reset(start=0,link=false,continuing=false){
  best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
- if(idx===6&&rid===east.showaMerge.rid)paths[6]=(reverse?east.tokai:east.showa).left.path
- if(!tour&&looping()){
-  paths[6]=paths[6].slice()
-  roundSeam(paths[6],paths[6],network[rid].code)
+ if(idx===6){
+  const airport=rid===east.showaMerge.rid?(reverse?east.tokai:east.showa).left:null
+  const exit=choice?.path?choice:pending.find(f=>f.section==='up')
+  paths[6]=tour?tour.current.points:drivePath(network[rid],reverse,link||airport,exit,looping())
  }
  if(link){
-  paths[6]=link.path
   const connector=spiral||slope
   if(connector)ev=ev.filter(e=>e[1]===link.name||e[0]>connector.end)
   const name=link.name||'竹橋JCT'
@@ -127,16 +129,8 @@ function reset(start=0,link=false,continuing=false){
   }
  }
  if(tour){
-  paths[6]=tour.current.points
   const entry=tour.current.entry
   if(entry&&!link)ev=ev.filter(e=>e[1]!==(entry.name||'竹橋JCT'))
- }
- else if(choice?.path)paths[6]=choice.path
- const up=pending.find(f=>f.section==='up')
- if(up&&!tour){
-  paths[6]=paths[6].slice()
-  const i=up.at/25
-  paths[6].splice(i,paths[6].length-i,...up.path.slice(i))
  }
  for(const item of [choice,...pending].filter(Boolean)){
   const fork=ev.find(e=>e[1]===(item.name||'竹橋JCT'))
@@ -163,11 +157,10 @@ function reset(start=0,link=false,continuing=false){
  }
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
- if(idx===6&&!auto&&rid===east.bayEast.rid){
+ if(idx===6&&(rid===east.bayEast.rid||rid===east.oiIn.rid)){
   // The far-left lane leaves with its ramp. Restore it progressively
   // after the gore, allowing for the fourth lane ending at Shinonome.
-  const splits=(reverse?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest,east.tokai]:
-   [east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]).map(f=>[f.at,lanes.extra(f.at)-3.5])
+  const splits=coastalExits(network,east,rid,reverse).map(f=>[f.at,lanes.extra(f.at)-3.5])
   const extra=lanes.extra
   lanes.extra=m=>{
    const width=extra(m)
@@ -706,6 +699,8 @@ function loop(now){
   reset(overshoot,false,true)
  }else if(d>=L&&looping()){
   d-=L;lap++;prev=-Infinity;stamp=''
+  pending=coastalExits(network,east,rid,reverse)
+  choice=visibleFork=null
   for(const a of traffic){a.d-=L;a.trip=null;a.reserved=false}
   for(const t of trips)t.used=false
   section()

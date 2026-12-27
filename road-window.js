@@ -25,8 +25,17 @@ export function roundSeam(end,start,code){
  }
 }
 
-export function renderRoad(p,choice,wrap){
+// Read only the requested sample interval, including any part of a
+// connector or ring continuation that overlaps the visible window.
+export function renderRoad(p,choice,wrap,from=0,to=Infinity){
  const leg=choice?.shared?choice.right:choice?.seam?choice.left:null
- if(leg)return p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+25))
- return wrap?p.concat(wrap.slice(1,25)):p
+ const split=leg?choice.at/25:p.length
+ const view=p.slice(from,Math.min(split,to))
+ const tail=leg?.path||wrap
+ if(tail&&to>split){
+  const offset=leg?leg.start/25:1
+  const count=leg?25:24
+  view.push(...tail.slice(offset+Math.max(0,from-split),offset+Math.min(count,to-split)))
+ }
+ return view
 }

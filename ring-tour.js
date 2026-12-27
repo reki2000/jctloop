@@ -1,3 +1,4 @@
+import {bayExits,ringExit,ringEntry,drivePath} from './road-map.js'
 import {roundSeam} from './road-window.js'
 import {planRings,sectors} from './ring-planner.js'
 // Keep the route's own 25 m coordinates for scenery, and a continuous
@@ -15,12 +16,9 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
  let entry=approach[dir==='-'?'left':'right'],rid=entry.rid,rev=entry.rev
  function leg(fork,side,destination,english){
   const road=network[rid],start=entry?.start||0
-  // Seam rounding and connector splices must stay local to this leg.
-  const points=(entry?.path??road.path).slice()
-  if(!entry&&rev)points.reverse()
+  const points=drivePath(road,rev,entry,fork)
   const end=fork?.at??(points.length-1)*25
   if(end<=start||fork&&(fork.rid!==rid||fork.rev!==rev))throw Error('Invalid ring tour leg: '+road.code)
-  if(fork?.path)points.splice(end/25,points.length-end/25,...fork.path.slice(end/25))
   const turns=[]
   function turn(f,dir,ja,en){
    const name=f.name||'竹橋JCT'
@@ -45,7 +43,12 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
    turn(east.ryo,'left','6号 向島・堀切','Route 6 · Mukojima / Horikiri')
   }
   if(fork===east.edoUp&&entry?.name==='堀切JCT')turn(east.hakoUp,'right','6号 江戸橋','Route 6 · Edobashi')
+  if(road.code==='C2')for(const f of bayExits(network,east,rev)){
+   if(f.at<=start||f.at>=end)continue
+   turn(f,'right',rev?'B 大井・横浜':'B 葛西・千葉',rev?'B · Oi / Yokohama':'B · Kasai / Chiba')
+  }
   if(fork)turn(fork,side,destination,english)
+  turns.sort((a,b)=>a.at-b.at)
   legs.push({rid,rev,entry,start,end,turns,points,base:path.length*25,code:road.code,visit:visits.length-1})
   path.push(...points.slice(start/25,end/25))
   entry=fork?fork[side]:null
@@ -56,6 +59,9 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
  for(let i=1;i<legs.length;i++){
   const a=legs[i-1],b=legs[i]
   if(a.code!=='C2'||b.code!=='C2'||b.entry||a.end!==(a.points.length-1)*25)continue
+  // Only the two sections touching the wrap need private samples.
+  a.points=a.points.slice()
+  b.points=b.points.slice()
   roundSeam(a.points,b.points,a.code)
   a.wrap=b.points
   const k=b.base/25
@@ -69,6 +75,7 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
 }
 
 export function tourLane(f){
+ if(f.dir==='right'&&(f.shift||f.section==='bayNine'))return 2
  if(f.section==='bayNine')return -9
  if(f.shift)return -5.5
  if(f.section==='outer')return -5.5
@@ -110,40 +117,6 @@ export function tourStops(tour,eventsFor){
  rows.sort((a,b)=>a[0]-b[0])
  return rows.concat(rows.slice(0,4).map(([m,...e])=>[tour.length+m,...e]))
 }
-// The B section of the ring shares the same surveyed road between Oi and
-// Kasai. Align chainage at Ariake, preserving the fitted ramp tangents.
-function bayshore(network){
- const rid=network.findIndex(r=>r.code==='C2')
- const ring=network[rid],bay=network.find(r=>r.code==='B')
- const at=r=>r.ev.find(e=>e[1]==='有明JCT')[0]/25
- const delta=at(ring)-at(bay)
- function index(rev,i){
-  return rev?i+ring.path.length-bay.path.length-delta:i+delta
- }
- function blend(a,i,b,j,n){
-  for(let k=-3;k<=n;k++){
-   const t=Math.max(0,k-1)/(n-1)
-   a[i+k]=b[j+k].map((v,h)=>v*(1-t)+t*a[i+k][h])
-  }
- }
- function enter(f,side){
-  const leg=f[side],rev=leg.rev,path=ring.path.slice()
-  if(rev)path.reverse()
-  const j=index(rev,leg.start/25)
-  blend(path,j,leg.path,leg.start/25,30)
-  return {...f,[side]:{...leg,rid,path,start:j*25}}
- }
- function leave(f){
-  const src=ring.path.slice()
-  if(f.rev)src.reverse()
-  const i=index(f.rev,f.at/25),leg=f.left,path=leg.path.slice()
-  const j=leg.start/25
-  for(let k=-Math.min(j,3);k<=1;k++)path[j+k]=src[i+k]
-  return {...f,rid,at:i*25,left:{...leg,path,alt:src.slice(i,i+13)}}
- }
- return {enter,leave}
-}
-
 // T: Takebashi–Itabashi, V: Tanimachi–Ohashi, H: Hamazakibashi–Ariake,
 // E: Edobashi–Tatsumi. Each pair describes a directed arc between transfers.
 // At T only the Omiya-facing end of the shared section feeds C2 outer.
@@ -152,7 +125,7 @@ const weave=['H-V','V+H','H+E','E+V','V+H','H-V','V-T','T-E',
 const south=['E-H','H+E']
 
 function transfers(network,east,choices,leg,arcs,visits){
- const bay=bayshore(network),take=s=>choices.find(f=>f.section===s)
+ const take=s=>choices.find(f=>f.section===s)
 
  for(let i=0;i<arcs.length;i++){
   const [from,direction,to]=arcs[i],ring=i%2===0?'C1':'C2'
@@ -180,12 +153,12 @@ function transfers(network,east,choices,leg,arcs,visits){
     go(rev?east.hamaOut:east.hamaIn,rev?'left':'right','1号 芝浦','Route 1 · Shibaura')
     go(east.shibaOut,'left','11号 台場・有明','Route 11 · Ariake')
     const side=outer?'right':'left'
-    go(bay.enter(east.ariake,side),side,outer?'湾岸線 大井・C2外回り':'湾岸線 葛西・C2内回り',outer?'B · Oi / C2 outer':'B · Kasai / C2 inner')
+    go(ringEntry(network,east.ariake,side),side,outer?'湾岸線 大井・C2外回り':'湾岸線 葛西・C2内回り',outer?'B · Oi / C2 outer':'B · Kasai / C2 inner')
    }else if(to==='E'){
     go(rev?east.edo:east.ginza,rev?'left':'right','6号 箱崎','Route 6 · Hakozaki')
     go(east.hako,'right','9号 辰巳','Route 9 · Tatsumi')
     const side=outer?'right':'left'
-    go(bay.enter(east.tatsumi,side),side,outer?'湾岸線 大井・C2外回り':'湾岸線 葛西・C2内回り',outer?'B · Oi / C2 outer':'B · Kasai / C2 inner')
+    go(ringEntry(network,east.tatsumi,side),side,outer?'湾岸線 大井・C2外回り':'湾岸線 葛西・C2内回り',outer?'B · Oi / C2 outer':'B · Kasai / C2 inner')
    }else if(to==='T'){
     go(take('outer'),'left','5号 池袋・板橋','Route 5 · Itabashi')
     go(east.itaDown,'right','C2 外回り・江北','C2 outer · Kohoku')
@@ -204,11 +177,11 @@ function transfers(network,east,choices,leg,arcs,visits){
    go(rev?east.ohashiOut:east.ohashiIn,rev?'left':'right','大橋ループ・3号渋谷線','Ohashi loop · Route 3')
    innerRing(east.taniUp,outer?'left':'right')
   }else if(to==='H'){
-   go(bay.leave(rev?east.ariakeWest:east.ariakeEast),'left','11号 台場・芝浦','Route 11 · Shibaura')
+   go(ringExit(network,rev?east.ariakeWest:east.ariakeEast),'left','11号 台場・芝浦','Route 11 · Shibaura')
    go(east.shibaUp,'left','1号 浜崎橋へ合流','Merge · Hamazakibashi')
    innerRing(east.hamaUp,outer?'left':'right')
   }else{
-   go(bay.leave(rev?east.bayWest:east.bayEast),'left','9号 深川・箱崎','Route 9 · Hakozaki')
+   go(ringExit(network,rev?east.bayWest:east.bayEast),'left','9号 深川・箱崎','Route 9 · Hakozaki')
    go(east.fukagawa,'left','6号 江戸橋','Route 6 · Edobashi')
    innerRing(east.edoUp,outer?'left':'right')
   }

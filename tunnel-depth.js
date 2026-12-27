@@ -1,5 +1,6 @@
 // Visual datum shared by the terrain and highway. Reserve 10.5 m for
 // lining, lights and overhead signs plus a minimum 3 m layer of cover.
+import {bayOffset,tatsumiBore} from './bay-stations.js'
 export const surface=-14
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export function tunnelProfile(code,total,ranges){
@@ -10,7 +11,7 @@ export function tunnelProfile(code,total,ranges){
  // affect the approach grade only, not portal locations or tunnel lengths.
  if(code==='4')spans.push([0,275])
  if(code==='9')spans.push([total-260,total])
- if(code==='B')spans.push([47225,48025])
+ if(code==='B'||code==='C2')spans.push(tatsumiBore.map(m=>code==='B'?m:m+bayOffset))
  if(code==='C1')spans.push([4125,4425])
  spans.sort((a,b)=>a[0]-b[0])
  const lead=code==='west'?75:25
