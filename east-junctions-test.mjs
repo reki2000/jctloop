@@ -6,9 +6,15 @@ import {follow} from './takebashi.js'
 import {decks} from './carriageways.js'
 import {forkDeck,forkView} from './fork-width.js'
 const n=JSON.parse(readFileSync('public/network.json')),original=JSON.stringify(n)
-const east=eastJunctions(n),{edo,hako,edoUp,hakoUp}=east,k=kandabashi(n)
+const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
-assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[])
+assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[ginza])
+assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
+assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
+assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[])
+assert.equal(fukagawa.left.rev,true)
+assert.equal(fukagawa.right.rev,false)
+assert(activate(ueno)>48&&activate(ueno)<ueno.at)
 assert.deepEqual(upcoming(n,east,k,hako.rid,false,0),[hako])
 assert.deepEqual(upcoming(n,east,k,hako.rid,true,0),[hakoUp,edoUp])
 assert.deepEqual(upcoming(n,east,k,hako.rid,true,hakoUp.at+1),[edoUp])
@@ -19,8 +25,10 @@ assert.equal(hakoUp.left.rev,false)
 assert(activate(edo)>k.at+300)
 assert(activate(hako)>300)
 for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],[hako,2,'9'],
- [hakoUp,-2,'9'],[hakoUp,2,'6M'],[edoUp,-2,'C1'],[edoUp,2,'C1']]){
- const src=n[f.rid].path.slice()
+ [hakoUp,-2,'9'],[hakoUp,2,'6M'],[edoUp,-2,'C1'],[edoUp,2,'C1'],
+ [ginza,-2,'C1'],[ginza,2,'6M'],[ueno,-2,'C1'],[ueno,2,'1U'],
+ [fukagawa,-2,'6M'],[fukagawa,2,'6M']]){
+ const src=f===ueno?ginza.left.path:n[f.rid].path.slice()
  if(f.rev)src.reverse()
  const start=f.at/25
  for(const step of [.01,1,11.18]){
@@ -28,12 +36,14 @@ for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],
   assert.equal(n[link?.rid??f.rid].code,code)
   assert.equal(follow(f,f.at,f.at+step,x),undefined)
   if(!link)continue
-  assert.deepEqual(link.path.slice(0,2),src.slice(start,start+2))
+  const j=link.start/25
+  if(j>=3)assert.deepEqual(link.path.slice(j-3,j),src.slice(start-3,start))
+  assert.deepEqual(link.path.slice(j,j+2),src.slice(start,start+2))
   assert.equal(forkView(null,link).path.length,13)
   const destination=n[link.rid].path.slice()
   if(link.rev)destination.reverse()
-  assert.deepEqual(link.path.slice(22),destination.slice(22))
-  for(let i=1;i<=22;i++){
+  assert.deepEqual(link.path.slice(j+22),destination.slice(j+22))
+  for(let i=j+1;i<=j+22;i++){
    const ds=Math.hypot(...link.path[i].map((v,j)=>v-link.path[i-1][j]))
    assert(ds>18&&ds<31,ds)
   }
@@ -49,3 +59,17 @@ for(let d=hakoUp.at-400;d<hakoUp.at+400;d++){
 import {junctions} from './junctions.js'
 const {boards}=junctions([[1000,'箱崎JCT','Hakozaki','6M',,,,hakoUp.ja,hakoUp.en,'choice'],[1020,'浜町入口','Hamacho','6M',,,,,,'entry']],1600,false)
 assert.deepEqual(boards.filter(b=>b.direction&&b.j==='箱崎JCT').map(b=>b.pos),[500,850,960])
+const only=east.uenoUp
+assert.deepEqual(upcoming(n,east,k,only.rid,true,0),[only])
+assert.equal(forkView(only),null)
+for(const x of [-2,0,2]){
+ const out=follow(only,only.at-1,only.at,x)
+ assert.equal(n[out.rid].code,'C1')
+ assert(out.rev)
+ assert.equal(forkView(null,out),null)
+ assert.deepEqual(out.path.slice(0,2),n[only.rid].path.slice(1,3).reverse())
+ for(let i=1;i<21;i++){
+  const ds=Math.hypot(...out.path[i].map((v,j)=>v-out.path[i-1][j]))
+  assert(ds>18&&ds<31,ds)
+ }
+}

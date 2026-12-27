@@ -1,6 +1,9 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ ginza:{left:2,right:2,nose:40},
+ ueno:{left:1,right:1,nose:44},
+ fukagawa:{left:1,right:1,nose:44},
  edoUp:{left:1,right:1,nose:48},
  hakoUp:{left:1,right:2,nose:48},
  edo:{left:2,right:1,nose:48},
@@ -11,7 +14,7 @@ export const sections={
  up:{left:2,right:1,nose:44}
 }
 export function forkView(choice,link){
- if(!choice&&!link)return null
+ if((!choice&&!link)||choice?.only||link?.only)return null
  const spec=sections[choice?.section||link.section]
  const target=link||choice.right||choice.left
  const side=link?.side??choice.side
@@ -43,7 +46,7 @@ export function approachWidth(fork,m){
 }
 export function grade(fork,m,side){
  if(m<=18||m>=364)return 0
- if(['edo','hako','edoUp','hakoUp'].includes(fork?.section)){
+ if(['edo','hako','edoUp','hakoUp','fukagawa'].includes(fork?.section)){
   const rise=smooth((m-18)/145)*(1-smooth((m-178)/186))
   return rise*(side===1?4.6:-.8)
  }

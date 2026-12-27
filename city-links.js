@@ -1,0 +1,55 @@
+// Hand-fitted 25 m connector samples. Preserve the approach tangent and
+// blend the lateral adjustment out before the next interchange.
+function connect(destination,index,entry,turn,offset){
+ const path=destination.slice()
+ const prefix=[...entry,...turn]
+ path.splice(index,prefix.length,...prefix)
+ for(let k=0;k<14;k++){
+  const i=index+prefix.length+k,[x,z,h]=path[i],t=1-k/14
+  path[i]=[x+t*offset[0],z+t*offset[1],h]
+ }
+ return path
+}
+function pair(section,name,rid,rev,at,ja,en,left,right){
+ for(const [leg,other,side] of [[left,right,1],[right,left,-1]]){
+  Object.assign(leg,{section,name,side,alt:other.path.slice(other.start/25,other.start/25+13)})
+ }
+ return {section,name,rid,rev,at,ja,en,left,right,side:1,seam:true}
+}
+export function cityLinks(network){
+ const id=code=>network.findIndex(r=>r.code===code)
+ const c=id('C1'),six=id('6M'),nine=id('9'),one=id('1U')
+ const ring=network[c].path,m=network[six].path,f=network[nine].path
+ const entry=ring.slice(-3,-1)
+ const west=connect(ring,0,entry,[[2581,-454,4],[2559,-468,4],[2534,-474,4]],[28,1])
+ const east=connect(m,0,entry,[[2611,-439,3],[2636,-429,3],[2658,-413,3]],[-16,-19])
+ const ginza=pair('ginza','江戸橋JCT',c,false,(ring.length-3)*25,
+  '左 C1 神田橋・1 上野 ／ 右 6 箱崎','Left C1 Kandabashi / 1 Ueno · Right 6 Hakozaki',
+  {rid:c,rev:false,path:west,start:0},{rid:six,rev:false,path:east,start:0})
+ const u=6
+ const north=connect(network[one].path,u,west.slice(u,u+2),[[2439,-493,4],[2431,-517,4],[2430,-543,4]],[-2,65])
+ // Include the preceding tangent for the chase camera at nonzero starts.
+ north.splice(0,u,...west.slice(0,u))
+ const ueno={section:'ueno',name:'江戸橋JCT 上野分岐',rid:c,rev:false,at:u*25,side:1,
+  ja:'左 C1 神田橋 ／ 右 1 上野',en:'Left C1 Kandabashi / Right 1 Ueno',
+  right:{rid:one,rev:false,section:'ueno',name:'江戸橋JCT',side:-1,path:north,alt:west.slice(u,u+13),start:u*25}}
+ const approach=f.slice(1,3).reverse()
+ const h=network[six].ev.find(e=>e[1]==='箱崎JCT')[0]/25,b=m.length-1-h
+ const towardCity=connect(m.slice().reverse(),b,approach,[[3282,-151,2],[3258,-151,2],[3235,-141,2]],[38,-21])
+ const towardRiver=connect(m,h,approach,[[3307,-172,2],[3323,-192,2],[3344,-207,2]],[-23,10])
+ const behind=f.slice(3,6).reverse()
+ towardCity.splice(b-3,3,...behind)
+ towardRiver.splice(h-3,3,...behind)
+ const fukagawa=pair('fukagawa','箱崎JCT',nine,true,(f.length-3)*25,
+  '左 6 江戸橋 ／ 右 6 両国・向島','Left 6 Edobashi / Right 6 Ryogoku',
+  {rid:six,rev:true,path:towardCity,start:b*25},{rid:six,rev:false,path:towardRiver,start:h*25})
+ // There is no direct connection from inbound Route 1 to Route 6
+ // or to the Kandabashi side of C1.
+ const up=network[one].path.slice().reverse()
+ const outer=connect(ring.slice().reverse(),0,up.slice(-3,-1),
+  [[2594,-444,4],[2589,-419,3],[2575,-396,3]],[21,-29])
+ const uenoUp={section:'uenoUp',name:'江戸橋JCT',rid:one,rev:true,at:(up.length-3)*25,
+  seam:true,only:true,ja:'C1 外回り　銀座・横浜方面',en:'C1 outer · Ginza / Yokohama',
+  left:{rid:c,rev:true,section:'uenoUp',only:true,name:'江戸橋JCT',path:outer,start:0}}
+ return {ginza,ueno,fukagawa,uenoUp}
+}

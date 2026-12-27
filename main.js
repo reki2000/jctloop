@@ -46,7 +46,8 @@ function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
  // Continue the visible approach past the C1 seam to show both exits.
- const renderPath=(choice===east.edo||choice===east.edoUp)?p.slice(0,-3).concat(choice.left.path.slice(0,16)):p
+ const leg=choice?.seam?choice.left:null
+ const renderPath=leg?p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+16)):p
  let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
@@ -56,7 +57,8 @@ function reset(start=0,link=false){
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
- if(link===east.edo.right||link?.section==='edoUp')pending.unshift(choices.find(f=>f.rid===rid&&f.rev===reverse))
+ if(link&&rid===east.edo.rid&&start<100)pending.unshift(choices.find(f=>f.rid===rid&&f.rev===reverse))
+ if(link===east.ginza.left)pending.unshift(east.ueno)
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,link)
  if(!link)topSpeed=0;best=0
@@ -64,7 +66,14 @@ function reset(start=0,link=false){
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
   paths[6]=link.path
-  if(link.name!=='江戸橋JCT'||!pending.includes(east.edo))ev=ev.filter(e=>e[1]!==(link.name||'竹橋JCT'))
+  const name=link.name||'竹橋JCT'
+  if(!pending.some(f=>f.name===name))ev=ev.filter(e=>e[1]!==name)
+  if(link===east.ginza.left){
+   const branch=ev.find(e=>e[1]===name).slice()
+   branch[1]=east.ueno.name
+   branch[2]='Edobashi · Ueno'
+   ev.push(branch)
+  }
  }
  if(choice?.path)paths[6]=choice.path
  for(const item of [choice,...pending].filter(Boolean)){
@@ -73,8 +82,9 @@ function reset(start=0,link=false){
   fork[7]=item.ja
   fork[8]=item.en
   fork[9]='choice'
-  fork[10]={closed:!!item.closed}
+  fork[10]={closed:!!item.closed,only:!!item.only}
  }
+ ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
@@ -91,7 +101,7 @@ function reset(start=0,link=false){
  markers=[...guidance.slice(0,-1).filter(e=>!(idx===6&&rid===east.hako.rid&&e[1]==='箱崎PA')),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
  section()
  guidance.at(-1)[0]=L
- if(choice?.path||[choice,...pending].some(f=>f===east.edo||f===east.edoUp))guidance.pop() // Both directions continue beyond this course boundary.
+ if(choice?.path||[choice,...pending].some(f=>f?.seam))guidance.pop() // Both directions continue beyond this course boundary.
  if(looping())guidance.splice(-1,1,[L,'周回ライン','Lap line','lap'])
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)

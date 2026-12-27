@@ -533,14 +533,20 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j==='江戸橋JCT'||j==='箱崎JCT')&&hint.startsWith('左 ')){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT')&&hint.startsWith('左 ')){
    const inbound=roadCode==='6M'&&reverse
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,0,h,10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
-    const [code,jp,en]=inbound?
+    const [code,jp,en]=j==='江戸橋JCT 上野分岐'?
+     (left?['C1','神田橋','Kandabashi']:['1','上野　本町','Ueno   Honcho']):
+     roadCode==='C1'&&!reverse?
+     (left?['C1','神田橋・1 上野','Kandabashi / 1 Ueno']:['6','箱崎　向島','Hakozaki   Mukojima']):
+     roadCode==='9'?
+     (left?['6','江戸橋　都心環状','Edobashi   C1']:['6','両国　向島','Ryogoku   Mukojima']):
+     inbound?
      (hako?(left?['9','深川　湾岸線','Fukagawa   Bayshore']:['6','江戸橋','Edobashi']):
       (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
@@ -554,8 +560,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 53px sans-serif';c.fillText(jp,296,72,340)
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
-     c.fillStyle=hako&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText(inbound?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
+     c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
+     c.font='bold 78px sans-serif';c.fillText((inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
     })
    }
    continue

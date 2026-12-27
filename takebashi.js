@@ -63,6 +63,7 @@ export function approaches(network){
 }
 export function follow(fork,before,after,x){
  if(!fork||fork.closed||before>=fork.at||after<fork.at)return
+ if(fork.only)return fork.left
  if(fork.section==='edo'||fork.section==='edoUp')return x<0?fork.left:fork.right
  if(fork.section==='outer')return x< -4?fork.left:undefined
  return x>0?fork.right:x<0?fork.left:fork.left&&fork.right?fork.left:undefined

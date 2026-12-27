@@ -1,3 +1,4 @@
+import {cityLinks} from './city-links.js'
 // Direction pairs from Shutoko's Edobashi and Hakozaki diagrams.
 // The 25 m game coordinates below are interpolated, not survey points.
 export function eastJunctions(network){
@@ -62,15 +63,19 @@ export function eastJunctions(network){
   ja:'左 C1 銀座・横浜　／　右 C1 神田橋・北池袋',en:'Left C1 Ginza / Right C1 Kandabashi',
   left:{section:'edoUp',rid:c,rev:true,name:'江戸橋JCT',side:1,path:toGinza,alt:toKanda.slice(0,13),start:0},
   right:{section:'edoUp',rid:c,rev:false,name:'江戸橋JCT',side:-1,path:toKanda,alt:toGinza.slice(0,13),start:0}}
- return {edo,hako,hakoUp,edoUp}
+ edo.seam=edoUp.seam=true
+ return {edo,hako,hakoUp,edoUp,...cityLinks(network)}
 }
 
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
- const list=rev&&network[rid].code==='C1'?[kanda,east.edo]:
+ const list=network[rid].code==='C1'?(rev?[kanda,east.edo]:[east.ginza]):
+  rev&&rid===east.uenoUp.rid?[east.uenoUp]:
+  rev&&rid===east.fukagawa.rid?[east.fukagawa]:
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako]):[]
  return list.filter(f=>f.at>=start)
 }
 export function activate(fork){
+ if(fork.section==="ueno")return 64
  return fork.at-(fork.section==='hako'||fork.section==='edoUp'?540:740)
 }
