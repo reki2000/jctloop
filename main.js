@@ -95,7 +95,16 @@ function reset(start=0,link=false){
  plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){drag.cancel();keys={};lap=1;manualSong=null}
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
- guidance=itinerary([...ev,...features],restStops(idx,network[rid]?.code),length,idx===6&&reverse,idx===5)
+ if(idx===6&&!auto&&rid===east.bayEast.rid){
+  const at=(reverse?east.bayWest:east.bayEast).at,extra=lanes.extra
+  lanes.extra=m=>extra(m)-(m<at?0:3.5*Math.max(0,Math.min(1,(at+420-m)/160)))
+ }
+ const stopsHere=restStops(idx,network[rid]?.code)
+ guidance=itinerary([...ev,...features],stopsHere,length,idx===6&&reverse,idx===5)
+ if(link?.stop){
+  guidance.push(link.stop)
+  guidance.sort((a,b)=>a[0]-b[0])
+ }
  // Include the junction shared by the first and last samples of a ring.
  const seam=ev.find(e=>e[9]==='junction'&&e[0]===0&&looping())
  const terminal=ev.find(e=>e[0]>=length-20)||seam
@@ -344,11 +353,12 @@ function loop(now){
  steer=input??(steer+(turn-steer)*Math.min(1,dt*7))
  x=clamp(x+steer*dt*5.4,auto?-2:left,auto?2:3.62)
  if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
- if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
  const before=d
  d+=v*dt
  const link=follow(choice,before,d,x)
+ if(!auto&&!link)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
+  if(choice.section==="bayNine"){x+=7.5;drag.shift(7.5)}
   if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
   rid=link.rid
   reverse=link.rev

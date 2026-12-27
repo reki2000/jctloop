@@ -1,6 +1,7 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ bayNine:{left:1,right:2,nose:68},
  tatsumi:{left:1,right:1,nose:44},
  ryo:{left:2,right:2,nose:44},
  ginza:{left:2,right:2,nose:40},
@@ -25,12 +26,14 @@ export function forkView(choice,link){
 }
 // Width available beyond the original centre line, toward the gore.
 export function extent(m,count,fork){
+ if(fork?.section==='bayNine'&&count===2)return 5
  if(fork?.closed&&count===2)return 5
  if(fork?.section==="outer"&&count===2)return 4.5+.5*smooth((m-26)/42)
  const t=Math.max(0,Math.min(1,count===1?(m-152)/76:(m-26)/42))
  return 5*t*t*(3-2*t)
 }
 export function constrain(fork,d,x){
+ if(fork?.section==='bayNine'&&fork.side<0)return x
  if(!fork||d<fork.at||d>=fork.at+228)return x
  const m=d-fork.at
  const bound=extent(m,fork.own,fork)-1.38*Math.min(1,m/18)
@@ -59,6 +62,7 @@ export function grade(fork,m,side){
 
 export function onOtherLeg(fork,x,index=-1){
  if(fork.closed)return false
+ if(fork.section==='bayNine')return fork.side<0?x< -7.5:x>0
  if(fork.section!=='outer')return x*fork.side>0
  const toFive=x<0&&index%4===0
  return fork.side<0?toFive:!toFive

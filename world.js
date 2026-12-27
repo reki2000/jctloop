@@ -224,6 +224,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  const split=(fork?.at??-10000)-origin
+ const bayExit=fork?.section==='bayNine'
+ const offsetNine=m=>-7.5*(1-Math.min(1,Math.max(0,m/180)))**2
  const outer=fork?.section==='outer'
  const added=d=>approachWidth(fork,d-split)
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
@@ -244,6 +246,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
   if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
   if(fork)elevation+=grade(fork,m-fork.at,-fork.side)
+  if(bayExit&&fork.side>0){
+   const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)]
+   const delta=offsetNine(m-fork.at)/Math.hypot(b[0]-a[0],b[1]-a[1])
+   x-=(b[1]-a[1])*delta
+   z+=(b[0]-a[0])*delta
+  }
   return new V(x,elevation,z)
  }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
  let parts=[]
@@ -393,6 +401,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,h*.28+grade(fork,i*25,fork.side),z)))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
+   if(bayExit)x+=fork.side<0?offsetNine(d):-3.5
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
@@ -533,14 +542,18 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT')&&hint.startsWith('左 ')){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
+   const fromBay=j==='辰巳JCT'&&roadCode==='B'
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
-   for(const h of [5.6,7.65])block(pos,0,h,10.7,.14,.35,0x95a7b2)
+   for(const h of [5.6,7.65])block(pos,fromBay?-3.5:0,h,fromBay?17.7:10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
-    const [code,jp,en]=j==='辰巳JCT'?
+    const [code,jp,en]=fromBay?
+     (left?['9',reverse?'箱崎　辰巳第二PA':'箱崎　辰巳第一PA',reverse?'Hakozaki   P2':'Hakozaki   P1']:
+      reverse?['B','空港中央　横浜','Haneda Airport   Yokohama']:['B','千葉　東関東道','Chiba   Higashi-Kanto']):
+     j==='辰巳JCT'?
      (left?['B','千葉　東関東道','Chiba   Higashi-Kanto']:['B','空港中央　横浜','Haneda Airport   Yokohama']):
      j==='両国JCT'?
      (left?['6','向島　三郷','Mukojima   Misato']:['7','錦糸町　京葉道','Kinshicho   Keiyo']):
@@ -555,7 +568,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
       (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
-    plate(pos,side*2.48,6.63,4.87,2.23,c=>{
+    plate(pos,fromBay?(left?-2.48-0.9:0):side*2.48,6.63,4.87,2.23,c=>{
      c.fillStyle='#005f39';c.fillRect(0,0,512,192)
      c.strokeStyle=c.fillStyle='white';c.lineWidth=5;c.strokeRect(5,5,502,182)
      c.textAlign='center'
@@ -565,7 +578,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText(j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
+     c.font='bold 78px sans-serif';c.fillText(fromBay?(left?'↖':'↑'):j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
     })
    }
    continue

@@ -72,6 +72,7 @@ export function upcoming(network,east,kanda,rid,rev,start){
  const list=network[rid].code==='C1'?(rev?[kanda,east.edo]:[east.ginza]):
   rev&&rid===east.ryoUp.rid?[east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
+  rid===east.bayEast.rid?[rev?east.bayWest:east.bayEast]:
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo]):[]
  return list.filter(f=>f.at>=start)

@@ -84,5 +84,34 @@ export function cityLinks(network){
   bayRamp(true,1896,[[5653,3794],[5653,3819],[5651,3844],[5647,3869],
    [5641,3893],[5632,3916],[5621,3938],[5608,3959],[5592,3978],
    [5574,3995],[5554,4010],[5533,4023],[5511,4034]]))
- return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi}
+ // Separate inbound ramps. Resample a cubic at uniform arc lengths within the
+ // available Route 9 samples. The game distances are approximate.
+ function inboundBay(rev){
+  const src=rev?coast.slice().reverse():coast
+  const i=rev?coast.length-1-1919:1891
+  const path=f.slice().reverse(),end=49
+  const a=src[i+1],z=path[end],p=src[i],q=path[end+1]
+  const samples=[a],lengths=[0]
+  for(let k=1;k<=160;k++){
+   const u=k/160,v=1-u
+   const pt=a.map((x,n)=>n===2?x*v+z[n]*u:
+    x*v*v*v+3*v*v*u*(x+11*(x-p[n]))+3*v*u*u*(z[n]+19*(z[n]-q[n]))+z[n]*u*u*u)
+   lengths.push(lengths[k-1]+Math.hypot(...pt.map((x,n)=>x-samples[k-1][n])))
+   samples.push(pt)
+  }
+  const start=3,steps=end-start-1
+  path.splice(start-3,5,...src.slice(i-3,i+2))
+  for(let k=1;k<steps;k++){
+   const d=k*lengths[160]/steps,j=lengths.findIndex(l=>l>=d)
+   const w=(d-lengths[j-1])/(lengths[j]-lengths[j-1])
+   path[start+1+k]=samples[j].map((x,n)=>x*w+samples[j-1][n]*(1-w))
+  }
+  const name='辰巳JCT',section='bayNine',pa=rev?'第二':'第一'
+  return {section,name,rid:bay,rev,at:i*25,side:-1,
+   ja:'左端 9 箱崎・辰巳'+pa+'PA ／ 直進 B '+(rev?'横浜':'千葉'),
+   en:'Far left 9 Hakozaki / Ahead B '+(rev?'Yokohama':'Chiba'),
+   left:{section,name,rid:nine,rev:true,side:1,path,start:start*25,alt:src.slice(i,i+13),
+    stop:[(start+15)*25,'辰巳'+pa+'PA','Tatsumi No.'+(rev?2:1)+' PA','rest']}}
+ }
+ return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true)}
 }

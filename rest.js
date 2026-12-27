@@ -46,7 +46,7 @@ const network={
  '5':rows('-5.85/南池袋/Minami-Ikebukuro -12.5/志村/Shimura'),
  '6M':rows('1/箱崎/Hakozaki -4.3/駒形/Komagata'),
  '6S':rows('+2.7/加平/Kahei -7.4/八潮/Yashio'),
- '9':rows('-4.91/辰巳第一/Tatsumi_No.1 -5.1/辰巳第二/Tatsumi_No.2'),
+ // Tatsumi PA access depends on the incoming Bayshore ramp (city-links.js).
  '11':rows('-0.32/芝浦/Shibaura'),
  B:rows('17.4/大黒/Daikoku 39.7/大井/Oi -60.8/市川/Ichikawa'),
  K1:rows('+1.78/大師/Daishi'),

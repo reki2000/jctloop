@@ -79,3 +79,19 @@ for(const x of [-2,0,2]){
  }
 }
 }
+for(const f of [east.bayEast,east.bayWest]){
+ const {left,rev}=f
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),[f])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),[])
+ assert.equal(follow(f,f.at-1,f.at,-9),left)
+ for(const x of [-6,-2,2])assert.equal(follow(f,f.at-1,f.at,x),undefined)
+ assert.equal(left.stop[1],rev?'辰巳第二PA':'辰巳第一PA')
+ assert.deepEqual(upcoming(n,east,k,left.rid,left.rev,left.start),[fukagawa])
+ const src=n[f.rid].path.slice()
+ if(rev)src.reverse()
+ assert.deepEqual(left.path.slice(0,5),src.slice(f.at/25-3,f.at/25+2))
+ for(let i=1;i<=50;i++){
+  const ds=Math.hypot(...left.path[i].map((v,j)=>v-left.path[i-1][j]))
+  assert(ds>18&&ds<31,ds)
+ }
+}
