@@ -1,6 +1,8 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ itaIn:{left:2,right:1,nose:65},itaUp:{left:1,right:2,nose:65},
+ itaSplit:{left:2,right:2,nose:80},kumaSplit:{left:2,right:2,nose:80},
  nishiIn:{left:2,right:1,nose:68},nishiOut:{left:2,right:1,nose:70},nishiUp:{left:1,right:2,nose:72},nishiFork:{left:1,right:1,nose:66},
  ohashiLeft:{left:1,right:2,nose:70},ohashiRight:{left:2,right:1,nose:70},ohashiExit:{left:1,right:1,nose:65},
  oiIn:{left:1,right:1,nose:70},oiLink:{left:1,right:1,nose:58},oiEast:{left:1,right:2,nose:75},oiWest:{left:1,right:2,nose:70},
@@ -34,21 +36,21 @@ export const sections={
 export function forkView(choice,link){
  if((!choice&&!link)||choice?.only||link?.only)return null
  const spec=sections[choice?.section||link.section]
- const target=link||choice.right||choice.left
+ const target=link||(choice.shared?choice.left:choice.right||choice.left)
  const side=link?.side??choice.side
- return {shift:link?.shift||choice?.shift,closed:!!choice?.closed,section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
+ return {shared:!!(link?.shared||choice?.shared),shift:link?.shift||choice?.shift,closed:!!choice?.closed,section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
   side,nose:spec.nose,own:side>0?spec.left:spec.right,other:side>0?spec.right:spec.left}
 }
 // Width available beyond the original centre line, toward the gore.
 export function extent(m,count,fork){
- if((fork?.shift||fork?.section==='bayNine')&&count===2)return 5
+ if((fork?.shared||fork?.shift||fork?.section==='bayNine')&&count===2)return 5
  if(fork?.closed&&count===2)return 5
  if(fork?.section==="outer"&&count===2)return 4.5+.5*smooth((m-26)/42)
  const t=Math.max(0,Math.min(1,count===1?(m-152)/76:(m-26)/42))
  return 5*t*t*(3-2*t)
 }
 export function constrain(fork,d,x){
- if((fork?.shift||fork?.section==='bayNine')&&fork.side<0)return x
+ if((fork?.shared||fork?.shift||fork?.section==='bayNine')&&fork.side<0)return x
  if(!fork||d<fork.at||d>=fork.at+228)return x
  const m=d-fork.at
  const bound=extent(m,fork.own,fork)-1.38*Math.min(1,m/18)
@@ -79,6 +81,11 @@ export function grade(fork,m,side){
 
 export function onOtherLeg(fork,x,index=-1){
  if(fork.closed)return false
+ if(fork.shared){
+  // Preserve the source lane assignment after the roadway narrows to two.
+  const left=index<0?x< -4:index%2===0&&index%3!==0
+  return fork.side<0?left:!left
+ }
  if(fork.shift||fork.section==='bayNine')return fork.side<0?x< -(fork.shift||7.5):x>0
  if(fork.section!=='outer')return x*fork.side>0
  const toFive=x<0&&index%4===0
@@ -86,6 +93,7 @@ export function onOtherLeg(fork,x,index=-1){
 }
 
 export function approachCar(fork,m,x,index){
+ if(fork?.shared&&m>=0&&m<=300&&index%2===0&&index%3===1)return 1.5
  if(fork?.section!=="outer")return x
  if(!fork||m>=0||index%4!==0||x>=0)return x
  return x-approachWidth(fork,m)
@@ -98,6 +106,16 @@ export function forkDeck(deck,fork,m){
  const blend=smooth(Math.abs(distance)/180)
  const old=deck.own
  deck.own*=blend
+ // At Itabashi the upper road must clear the sign gantry before the
+ // carriageways overlap. Keep it underneath when driving the upper deck.
+ if((fork.shared||fork.section==='itaIn'||fork.section==='itaUp')&&distance>=-1500&&distance<=1700){
+  const lower=fork.section==='kumaSplit'||fork.section==='itaIn'
+  const cover=smooth((distance+1120)/300)*(1-smooth((distance-180)/350))
+  const clearance=Math.max(10.5*smooth((11.25-deck.x)/2),10.5*cover)
+  const separation=Math.max(Math.abs(deck.other-old),clearance)
+  deck.other=deck.own+(lower?1:-1)*separation
+  return deck
+ }
  if(fork.section.startsWith('miyake')&&(old>0||deck.other>3)){
   // Keep the other carriageway below the upper C1 even at the seam.
   const sign=old>deck.other?-1:1

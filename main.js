@@ -1,3 +1,4 @@
+import {sharedLanes} from './itabashi.js'
 import {spiralSpeed} from './ohashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
@@ -54,7 +55,7 @@ function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
  // Continue the visible approach past the C1 seam to show both exits.
- const leg=choice?.seam?choice.left:null
+ const leg=choice?.shared?choice.right:choice?.seam?choice.left:null
  const renderPath=leg?p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+16)):p
  let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope)
  L=west?(p.length-1)*spacing:len
@@ -70,10 +71,10 @@ function reset(start=0,link=false){
  if(link?.coastal||link?.section==='miyakeUp'||link?.section==='taniUp'||link?.section==='ichiUp'){
   pending=pending.filter(f=>f.name!==link.name)
  }
- if(idx===6&&!auto&&rid===east.edo.rid){
+ if(idx===6&&!auto&&(rid===east.edo.rid||rid===east.itaUp.rid&&reverse)){
   const take=choices.find(f=>f.rid===rid&&f.rev===reverse)
   choice=null
-  if(take.at>=start)pending.push(take)
+  if(take&&take.at>=start)pending.push(take)
   pending.sort((a,b)=>a.at-b.at)
  }
  if(link?.next)pending.unshift(link.next)
@@ -98,6 +99,12 @@ function reset(start=0,link=false){
   }
  }
  if(choice?.path)paths[6]=choice.path
+ const up=pending.find(f=>f.section==='up')
+ if(up){
+  paths[6]=paths[6].slice()
+  const i=up.at/25
+  paths[6].splice(i,paths[6].length-i,...up.path.slice(i))
+ }
  for(const item of [choice,...pending].filter(Boolean)){
   const fork=ev.find(e=>e[1]===(item.name||'竹橋JCT'))
   fork[0]=item.at
@@ -105,7 +112,7 @@ function reset(start=0,link=false){
   fork[8]=item.en
   fork[9]='choice'
   const split=item.left&&item.right||['nishiFork','ohashiExit','oiLink'].includes(item.section)
-  fork[10]={signs:item.signs,turn:split?0:item.side,closed:!!item.closed,only:!!item.only}
+  fork[10]={shared:item.shared,signs:item.signs,turn:split?0:item.side,closed:!!item.closed,only:!!item.only}
  }
  ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
@@ -133,6 +140,8 @@ function reset(start=0,link=false){
    return width
   }
  }
+ const shared=[choice,...pending].find(f=>f?.shared)
+ if(shared||link?.shared||link===east.itaIn.right||link===east.itaUp.left)sharedLanes(lanes,shared,link)
  const stopsHere=restStops(idx,network[rid]?.code)
  guidance=itinerary([...ev,...features],stopsHere,length,idx===6&&reverse,idx===5)
  if(link?.stop){
@@ -503,7 +512,7 @@ function loop(now){
  const link=follow(choice,before,d,x)
  if(!auto&&!link&&!inside)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
-  const dx=choice.shift||(choice.section==="bayNine"?7.5:0)
+  const dx=choice.shared?(link===choice.left?7:0):choice.shift||(choice.section==="bayNine"?7.5:0)
   if(dx){x+=dx;drag.shift(dx)}
   if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
   rid=link.rid

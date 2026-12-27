@@ -83,6 +83,10 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['C2','板橋 内回り → 熊野町・大宮','Itabashi inner → Kumanocho / Omiya','板橋JCT'],
+   ['C2','熊野町 外回り → 板橋 → 大宮・江北','Kumanocho outer → Omiya / Kohoku','熊野町JCT',true],
+   ['5','熊野町 下り → 板橋 → 大宮・江北','Kumanocho outbound → Omiya / Kohoku','熊野町JCT'],
+   ['5','板橋 上り → 江北・熊野町','Itabashi inbound → Kohoku / Kumanocho','板橋JCT',true],
    ['C2','西新宿 内回り → 大橋・高井戸','Nishi-shinjuku inner → Ohashi / Takaido','西新宿JCT'],
    ['C2','西新宿 外回り → 池袋・高井戸','Nishi-shinjuku outer → Ikebukuro / Takaido','西新宿JCT',true],
    ['4','西新宿 上り → 池袋・東名・都心','Nishi-shinjuku inbound → Ikebukuro / Tomei / C1','西新宿JCT',true],

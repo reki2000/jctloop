@@ -229,8 +229,8 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
 import {rampHeight} from './nishi-shinjuku.js'
 const {nishiIn,nishiOut,nishiUp}=east
 assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[nishiIn,east.ohashiIn,oiIn])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut])
 for(const f of [nishiIn,nishiOut,nishiUp]){
  const x=f===nishiUp?-2:2
  assert.equal(follow(f,f.at-3,f.at,-x),undefined)
@@ -251,4 +251,52 @@ const nishiFork=nishiUp.left.next
 assert(activate(nishiFork)>nishiUp.left.start+300)
 assert.equal(follow(nishiFork,nishiFork.at-4,nishiFork.at,-2).rev,true)
 assert.equal(follow(nishiFork,nishiFork.at-4,nishiFork.at,2),undefined)
-assert.equal(upcoming(n,east,k,nishiFork.left.rid,true,nishiFork.left.start).length,0)
+assert.equal(upcoming(n,east,k,nishiFork.left.rid,true,nishiFork.left.start)[0],east.itaOut)
+
+import {sharedLanes} from './itabashi.js'
+import {laneProfile} from './lanes.js'
+import {onOtherLeg,approachCar} from './fork-width.js'
+const {itaIn,itaUp,itaDown,itaOut,kumaUp,kumaIn}=east
+assert.deepEqual(upcoming(n,east,k,itaUp.rid,true,0),[itaUp,kumaUp])
+assert.deepEqual(upcoming(n,east,k,itaDown.rid,false,0),[itaDown])
+for(const [f,x,code,rev] of [[itaIn,2,'5',false],[itaUp,-2,'C2',true]]){
+ const link=follow(f,f.at-4,f.at,x)
+ assert.equal(n[link.rid].code,code)
+ assert.equal(link.rev,rev)
+ assert.equal(follow(f,f.at-4,f.at,-x),undefined)
+}
+for(const f of [itaOut,itaDown,kumaIn,kumaUp]){
+ const src=n[f.rid],path=src.path.slice(),i=f.at/25
+ if(f.rev)path.reverse()
+ const lanes=laneProfile(src.code,(path.length-1)*25,f.rev)
+ sharedLanes(lanes,f)
+ for(let m=f.at-500;m<f.at;m++)assert.equal(lanes.extra(m),7)
+ assert.equal(lanes.extra(f.at),0)
+ assert(!lanes.warnings.some(m=>Math.abs(m-f.at)<400))
+ const north=f===itaOut||f===itaDown
+ for(const x of [-9,-5.5,-2,2]){
+  const left=x< -4,leg=follow(f,f.at-11,f.at+1,x),j=leg.start/25
+  assert.equal(n[leg.rid].code,left?'5':'C2')
+  assert.equal(leg.rev,left?!north:north)
+  assert.deepEqual(leg.path.slice(j-3,j+2),path.slice(i-3,i+2))
+  assert(Math.abs(x+(left?7:0))<3.62)
+  for(let m=j+1;m<j+30;m++){
+   const a=leg.path[m-1],b=leg.path[m]
+   const ds=Math.hypot(b[0]-a[0],b[1]-a[1])
+   assert(ds>20&&ds<29)
+  }
+  const view=forkView(null,leg)
+  assert.equal(onOtherLeg(view,-2,2),!left)
+  assert.equal(onOtherLeg(view,2,1),left)
+  assert.equal(approachCar(view,1,-2,4),1.5)
+ }
+}
+for(const f of [itaOut,itaDown,kumaIn,kumaUp]){
+ const route=n[f.rid],deckAt=decks(route.code,(route.path.length-1)*25,f.rev,route.ev)
+ const visible=forkView(f)
+ for(const m of [500,150,40]){
+  const pos=f.at-m,deck=forkDeck(deckAt(pos),visible,pos)
+  const direction=f.section==='kumaSplit'?1:-1
+  assert(direction*(deck.other-deck.own)>=10.5)
+ }
+}

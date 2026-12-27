@@ -254,8 +254,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  const split=(fork?.at??-10000)-origin
- const bayExit=fork?.shift||fork?.section==='bayNine'
- const offsetNine=m=>-(fork?.shift||7.5)*(1-Math.min(1,Math.max(0,m/180)))**2
+ const bayExit=fork?.shared||fork?.shift||fork?.section==='bayNine'
+ const offsetNine=m=>-(fork?.shared?7:fork?.shift||7.5)*(1-Math.min(1,Math.max(0,m/180)))**2
  const outer=fork?.section==='outer'
  const added=d=>approachWidth(fork,d-split)
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
@@ -316,10 +316,10 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    corners.push(new V(x,y,0).applyMatrix4(mesh.matrix))
   signFaces.push({center:mesh.position,corners})
  }
- function plate(d,x,y,w,h,draw){
+ function plate(d,x,y,w,h,draw,physical=false){
   const t=tex(512,192,draw);t.userData.sign=true
   const mesh=add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track)
-  align(mesh,d-.08,x,y)
+  align(mesh,d-.08,x,y,physical)
   rememberSign(mesh)
  }
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
@@ -511,7 +511,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,level(fork.at+i*25,h*.28)+grade(fork,i*25,fork.side),z)))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
-   if(bayExit)x+=fork.side<0?offsetNine(d):fork.shift===4?-1.75:-3.5
+   if(bayExit)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
@@ -676,10 +676,10 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
   }
  }
- for(const {pos,j,e,hint,arrow,badge,town,signs,turn} of boards){
+ for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared} of boards){
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
-   const fromBay=(!!signs||j==='辰巳JCT')&&roadCode==='B'
+   const fromBay=shared||(!!signs||j==='辰巳JCT')&&roadCode==='B'
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,fromBay?-3.5:0,h,fromBay?17.7:10.7,.14,.35,0x95a7b2)
@@ -717,7 +717,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
       (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
-    plate(pos,fromBay?(left?-2.48-0.9:0):side*2.48,6.63,4.87,2.23,c=>{
+    const signX=shared?(left?-7.25:0):fromBay?(left?-3.38:0):side*2.48
+    plate(pos,signX,6.63,shared?6.4:4.87,2.23,c=>{
      c.fillStyle='#005f39';c.fillRect(0,0,512,192)
      c.strokeStyle=c.fillStyle='white';c.lineWidth=5;c.strokeRect(5,5,502,182)
      c.textAlign='center'
@@ -738,7 +739,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.beginPath();c.moveTo(0,-31);c.lineTo(23,-4);c.lineTo(7,-4)
      c.lineTo(7,30);c.lineTo(-7,30);c.lineTo(-7,-4);c.lineTo(-23,-4)
      c.closePath();c.fill();c.restore()
-    })
+    },shared)
    }
    continue
   }
