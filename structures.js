@@ -17,7 +17,7 @@ const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMa
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
 export function underground({ranges,offset,length,bar,panel,layout,extra,fork}){
- const mouth=d=>fork?.section.startsWith('miyake')&&d>=fork.at-15&&d<fork.at+165
+ const mouth=d=>(fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi'))&&d>=fork.at-15&&d<fork.at+165
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
   for(let d=Math.max(start,offset);d<Math.min(end,offset+length);d+=8){

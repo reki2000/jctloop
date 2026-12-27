@@ -1,3 +1,4 @@
+import {spiralHeight} from './ohashi.js'
 import {forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
@@ -246,7 +247,7 @@ export function at(d,x=0,y=0,opposite=false,physical=false){
 function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
-export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null){
+export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null){
  signFaces.length=0
  alternatePoint=null
  widen=d=>lanes.extra(origin+d)
@@ -275,7 +276,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  const depth=tunnelProfile(longDrive?'west':roadCode,total,reverse?profileRanges.map(([a,b])=>[total-b,total-a]):profileRanges)
- const level=(m,h)=>depth(reverse?total-m:m,h)
+ if(spiral){
+  const {start,end,up}=spiral
+  if(up)ranges.push([start-50,end-35])
+  else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+70,b]:[a,b])
+ }
+ const level=(m,h)=>spiralHeight(spiral,m,depth(reverse?total-m:m,h))
  curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
   const m=i*spacing+origin
   let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
@@ -328,6 +334,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   return {floor,top,outer}
  }
  for(let m=0;m<L;m+=6){
+  if(spiral&&origin+m>=spiral.start-60&&origin+m<=spiral.end+60)continue
   if(at(m).y>surface+1.8)continue
   if(fork&&m>split-20&&m<split+340)continue
   const roof=ranges.some(([a,b])=>origin+m>=a&&origin+m+6<=b)
@@ -381,6 +388,23 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let k=d/period,l=(d+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
  let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat;ribbon.castShadow=mat===roadMat||mat===wall}
  strip(-5,0,5,0,roadMat,18)
+ if(spiral){
+  for(const pos of [spiral.start+155,spiral.end-775,spiral.end-350]){
+   if(pos<origin||pos>origin+L)continue
+   plate(pos-origin,-3.8,4.3,1.5,1.5,c=>{
+    c.fillStyle='#fff';c.strokeStyle='#cf2929';c.lineWidth=20
+    c.beginPath();c.ellipse(256,96,225,85,0,0,PI*2);c.fill();c.stroke()
+    c.fillStyle='#193554';c.textAlign='center';c.font='bold 110px Arial'
+    c.save();c.scale(2.35,1);c.fillText('40',109,135);c.restore()
+   })
+  }
+  for(const side of [-1,1]){
+   const color=side<0?0x176ba1:0xb74337
+   for(let m=Math.max(origin,spiral.start+195);m<Math.min(origin+L,spiral.end);m+=5){
+    block(m-origin,side*2,.018,2.95,.022,5.15,color)
+   }
+  }
+ }
  strip(-.085,.022,.085,.022,white,1,true)
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide}),rail=flat(0x98a7b9)
  for(let s of [-1,1]){
@@ -700,8 +724,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
       j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
      const leftExit=fromBay||inbound||roadCode==='9'||
       (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
-     const arrows=splitArrows?'↖↗':leftExit?'↖↑':'↑↗'
-     c.font='bold 78px sans-serif';c.fillText(arrows[left?0:1],66,168)
+     // Draw arrowheads directly, including on devices without diagonal glyphs.
+     const angle=splitArrows||left===leftExit?side*PI/4:0
+     c.save();c.translate(66,142);c.rotate(angle)
+     c.beginPath();c.moveTo(0,-31);c.lineTo(23,-4);c.lineTo(7,-4)
+     c.lineTo(7,30);c.lineTo(-7,30);c.lineTo(-7,-4);c.lineTo(-23,-4)
+     c.closePath();c.fill();c.restore()
     })
    }
    continue

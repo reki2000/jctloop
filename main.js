@@ -1,3 +1,4 @@
+import {spiralSpeed} from './ohashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
 const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -47,7 +48,7 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
-let joined=false,choice,visibleFork,pending=[],historic=false
+let spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
@@ -55,13 +56,14 @@ function section(){
  // Continue the visible approach past the C1 seam to show both exits.
  const leg=choice?.seam?choice.left:null
  const renderPath=leg?p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+16)):p
- let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
+ let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
 }
 function reset(start=0,link=false){
  const shift=start-d
  joined=!!link
+ spiral=link?.spiral||null
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
  if(link?.coastal||link?.section==='miyakeUp'||link?.section==='taniUp'||link?.section==='ichiUp'){
@@ -73,6 +75,7 @@ function reset(start=0,link=false){
   if(take.at>=start)pending.push(take)
   pending.sort((a,b)=>a.at-b.at)
  }
+ if(link?.next)pending.unshift(link.next)
  if(link===east.oiEast.left)pending.unshift(east.oiLink)
  if(link===east.ginza.left)pending.unshift(east.ueno)
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
@@ -82,6 +85,7 @@ function reset(start=0,link=false){
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
   paths[6]=link.path
+  if(spiral)ev=ev.filter(e=>e[1]===link.name||e[0]>spiral.end)
   const name=link.name||'竹橋JCT'
   if(!pending.some(f=>f.name===name))ev=ev.filter(e=>e[1]!==name)
   if(link===east.ginza.left){
@@ -104,7 +108,12 @@ function reset(start=0,link=false){
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
- plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){drag.cancel();keys={};lap=1;manualSong=null}
+ plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
+ if(spiral){
+  const from=Math.floor((spiral.end-1125)/plan.step),to=Math.ceil((spiral.end+80)/plan.step)
+  for(let i=from;i<=to;i++)plan.speed[i]=Math.min(plan.speed[i],40/3.6)
+ }
+ d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){drag.cancel();keys={};lap=1;manualSong=null}
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
  if(idx===6&&!auto&&rid===east.bayEast.rid){
@@ -458,6 +467,10 @@ function loop(now){
  turn=x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
+ if(spiral){
+  const limited=spiralSpeed(spiral,d,v,dt)
+  if(limited<v){gasOn=false;footBrake=v>limited+7*dt;v=limited}
+ }
  const inside=parking?.active(d)
  if(inside){
   const limited=parking.speed(d,v,dt)
@@ -538,7 +551,7 @@ function loop(now){
  const inPA=parking?.active(d)
  let text=[inPA,en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
  if(text!==stamp){
- stamp=text;el('title').textContent=names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
+ stamp=text;el('title').textContent=spiral&&d<spiral.end?t('大橋JCT　ループ','Ohashi JCT · Loop'):names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
  el('station').innerHTML=inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''

@@ -115,7 +115,7 @@ for(const f of [east.miyakeIn,east.miyakeOut]){
 }
 assert.equal(east.taniUp.left.rev,true)
 assert.equal(east.taniUp.right.rev,false)
-assert.deepEqual(upcoming(n,east,k,east.taniUp.rid,true,0),[east.taniUp])
+assert.deepEqual(upcoming(n,east,k,east.taniUp.rid,true,0),[east.ohashiUp,east.taniUp])
 assert.deepEqual(upcoming(n,east,k,east.taniOut.rid,true,0),[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,k,edo])
 assert(activate(east.taniIn)>east.miyakeIn.at+300)
 assert(activate(east.miyakeOut)>east.taniOut.at+300)
@@ -196,4 +196,32 @@ for(const f of [oiEast,oiWest,oiLink]){
 assert.equal(oiLink.at-oiEast.left.start,375)
 assert(activate(oiLink)>oiEast.left.start+240)
 assert.equal(upcoming(n,east,k,oiIn.rid,false,oiIn.at-500)[0],oiIn)
-assert.equal(upcoming(n,east,k,oiWest.left.rid,true,oiWest.left.start).length,0)
+assert.equal(upcoming(n,east,k,oiWest.left.rid,true,oiWest.left.start)[0],east.ohashiOut)
+
+import {spiralHeight,spiralSpeed} from './ohashi.js'
+for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2,'C2'],['ohashiDown',-2,'C2']]){
+ const f=east[key],leg=follow(f,f.at-1,f.at,x),exit=leg.next
+ assert.equal(follow(f,f.at-1,f.at,-x),undefined)
+ assert.equal(n[leg.rid].code,code)
+ assert.equal(leg.rev,true)
+ assert.equal(n[exit.left.rid].code,code)
+ assert.equal(exit.left.rev,false)
+ assert.equal(follow(exit,exit.at-5,exit.at,-2),exit.left)
+ assert.equal(follow(exit,exit.at-5,exit.at,2),undefined)
+ const {spiral,path}=leg,{start,end,up,high}=spiral
+ assert.equal(exit.at,end)
+ assert(end-start>1400&&end-start<2000)
+ const i=end/25,j=exit.left.start/25
+ for(let k=-3;k<=1;k++)assert.deepEqual(path[i+k].slice(0,2),exit.left.path[j+k].slice(0,2))
+ for(let k=start/25+1;k<=i;k++){
+  const ds=Math.hypot(...path[k].map((v,h)=>v-path[k-1][h]))
+  assert(ds>20&&ds<29,key+' '+ds)
+ }
+ const height=m=>spiralHeight(spiral,m,0)
+ assert(Math.abs(height(start)-(up?-28:high))<.001)
+ assert(Math.abs(height(end)-(up?high:-28))<.001)
+ for(let m=end-1000;m<=end-525;m+=25)assert(Math.abs(height(m+525)-height(m))>12)
+ assert.equal(spiralSpeed(spiral,end-500,0,.1),0)
+ assert.equal(spiralSpeed(spiral,end-500,12,.1),40/3.6)
+ assert.equal(spiralSpeed(spiral,end+100,26,.1),26)
+}
