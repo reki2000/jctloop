@@ -1,9 +1,11 @@
+import {smoothRoad} from './centerline.js'
 import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {interchanges,junction,rampType} from './interchanges.js'
 export const [network,towers]=await Promise.all(['network','towers'].map(n=>fetch('./'+n+'.json').then(r=>r.json())))
 const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
 for(const r of network){
+ r.path=smoothRoad(r.path)
  const extra=interchanges[r.code]||[]
  r.ev=r.ev.filter(e=>!extra.some(a=>a[1]===e[1]))
  // These two ramps belong to adjacent routes at the same interchange.

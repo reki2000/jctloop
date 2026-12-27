@@ -1,8 +1,9 @@
+import {smoothRoad} from './centerline.js'
 import {westernEvents} from './west.js'
 export {westDistance} from './west.js'
 const get=n=>fetch('./'+n+'.json').then(r=>r.json())
 export const [data,C,[H,M,S,D],[W,cuts]]=await Promise.all(['city','path','extra','west'].map(get))
-export const paths=[C,[...C.slice(0,33),...H],[...C.slice(0,13),...M],[...S,...C.slice(6)],[...C.slice(0,33),...H.slice(0,5),...D],W]
+export const paths=[C,[...C.slice(0,33),...H],[...C.slice(0,13),...M],[...S,...C.slice(6)],[...C.slice(0,33),...H.slice(0,5),...D],W].map(p=>smoothRoad(p))
 export const names=[
 ['C1 都心環状線・内回り','C1 Inner Loop'],
 ['1号羽田線','Route 1 Haneda'],
