@@ -1,3 +1,4 @@
+import {horikiriLinks} from './horikiri.js'
 import {itabashiLinks} from './itabashi.js'
 import {nishiShinjuku} from './nishi-shinjuku.js'
 import {ohashiLinks} from './ohashi.js'
@@ -68,13 +69,14 @@ export function eastJunctions(network){
   left:{section:'edoUp',rid:c,rev:true,name:'江戸橋JCT',side:1,path:toGinza,alt:toKanda.slice(0,13),start:0},
   right:{section:'edoUp',rid:c,rev:false,name:'江戸橋JCT',side:-1,path:toKanda,alt:toGinza.slice(0,13),start:0}}
  edo.seam=edoUp.seam=true
- return {edo,hako,hakoUp,edoUp,...cityLinks(network),...coastalLinks(network),...ohashiLinks(network),...nishiShinjuku(network),...itabashiLinks(network)}
+ return {edo,hako,hakoUp,edoUp,...cityLinks(network),...coastalLinks(network),...ohashiLinks(network),...nishiShinjuku(network),...itabashiLinks(network),...horikiriLinks(network)}
 }
 
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
  const list=network[rid].code==='C1'?(rev?[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,east.ginza]):
-  rid===east.oiIn.rid?(rev?[east.ohashiOut,east.nishiOut,east.itaOut]:[east.itaIn,east.kumaIn,east.nishiIn,east.ohashiIn,east.oiIn]):
+  rid===east.oiIn.rid?(rev?[east.ohashiOut,east.nishiOut,east.itaOut,east.kosuOuter,east.horiOuter]:[east.horiInner,east.kosuInner,east.itaIn,east.kumaIn,east.nishiIn,east.ohashiIn,east.oiIn]):
+  rev&&rid===east.kosuUp.rid?[east.kosuUp]:
   rid===east.itaUp.rid?(rev?[east.itaUp,east.kumaUp]:[east.itaDown]):
   rid===east.hamaUp.rid?[rev?east.hamaUp:east.shibaOut]:
   rid===east.ariake.rid?[rev?east.shibaUp:east.ariake]:
@@ -86,7 +88,7 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
   rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest]:[east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]):
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):
-  rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo]):[]
+  rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo,east.horiDown]):[]
  return list.filter(f=>f.at>=start)
 }
 export function activate(fork){

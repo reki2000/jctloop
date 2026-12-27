@@ -1,6 +1,6 @@
 import {roadOrigin,roundSeam,renderRoad} from './road-window.js'
 import {complete} from './ring-planner.js'
-import {paintRings,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
+import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
 import {spiralSpeed} from './ohashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
@@ -324,6 +324,17 @@ function options(demo=false){
   const b=document.createElement('button');b.className='loopPick';b.id=full?'ringFull':'ringTransfer'
   b.innerHTML='C1 ⇄ C2　'+t(full?'全区間制覇':'湾岸ショート',full?'Ring explorer':'Bay sprint')+
    '<small>'+t(full?'14回乗り換え・内外を走破':'台場・辰巳・箱崎',full?'14 transfers · both directions':'Daiba · Tatsumi · Hakozaki')+' · '+km(course.length)+'</small>'
+  preview(b,course.path)
+  b.onclick=()=>start(true,false,course)
+  loops.lastChild.append(b)
+ }
+ if(demo)for(const bay of [false,true])for(const outbound of [true,false]){
+  const course=horikiriTour(network,east,choices,outbound,bay)
+  const b=document.createElement('button')
+  b.className='loopPick';b.id=(bay?'east':'north')+(outbound?'Down':'Up')
+  b.innerHTML=(bay?t('堀切・湾岸','Horikiri · Bay'):t('堀切・池袋','Horikiri · Ikebukuro'))+'　'+(outbound?t('6号下り','6 outbound'):t('6号上り','6 inbound'))+
+   '<small>'+(bay?(outbound?t('江戸橋 → 堀切 → 有明','Edobashi → Horikiri → Ariake'):t('有明 → 堀切 → 江戸橋','Ariake → Horikiri → Edobashi')):
+    outbound?t('江戸橋 → 堀切 → 熊野町','Edobashi → Horikiri → Kumanocho'):t('板橋 → 堀切 → 江戸橋','Itabashi → Horikiri → Edobashi'))+' · '+km(course.length)+'</small>'
   preview(b,course.path)
   b.onclick=()=>start(true,false,course)
   loops.lastChild.append(b)

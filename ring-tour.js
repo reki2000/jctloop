@@ -2,10 +2,15 @@ import {roundSeam} from './road-window.js'
 import {planRings,sectors} from './ring-planner.js'
 // Keep the route's own 25 m coordinates for scenery, and a continuous
 // distance for preview, progress, speed planning and the next four stops.
-export function ringTour(network,east,choices,full=true,done=null,origin='H-'){
+export function horikiriTour(network,east,choices,outbound,bay=false){
+ const arcs=bay?(outbound?['H+N','N-H']:['E-H','H+N']):
+  outbound?['T-N','N+T']:['E-T','T-N']
+ return ringTour(network,east,choices,false,null,arcs[0].slice(0,2),arcs)
+}
+export function ringTour(network,east,choices,full=true,done=null,origin='H-',arcs=null){
  const steps=done===null?null:planRings(network,done,origin)
  const legs=[],path=[],visits=[]
- const [key,dir]=steps?origin:full?'H-':'E-'
+ const [key,dir]=steps||arcs?origin:full?'H-':'E-'
  const approach={H:east.hamaUp,E:east.edoUp,V:east.taniUp,T:choices.find(f=>f.section==='up')}[key]
  let entry=approach[dir==='-'?'left':'right'],rid=entry.rid,rev=entry.rev
  function leg(fork,side,destination,english){
@@ -24,13 +29,19 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-'){
    if(road.code==='C2')turn(entry.next,'right','C2 外回り・新宿','C2 outer · Shinjuku')
    else turn(entry.next,'right','3号 渋谷・都心環状','Route 3 · Shibuya / C1')
   }
+  if(fork===east.horiOuter)turn(east.kosuOuter,'right','C2 堀切・銀座','C2 · Horikiri / Ginza')
+  if(fork===east.horiDown){
+   turn(east.hako,'left','6号 両国','Route 6 · Ryogoku')
+   turn(east.ryo,'left','6号 向島・堀切','Route 6 · Mukojima / Horikiri')
+  }
+  if(fork===east.edoUp&&entry?.name==='堀切JCT')turn(east.hakoUp,'right','6号 江戸橋','Route 6 · Edobashi')
   if(fork)turn(fork,side,destination,english)
   legs.push({rid,rev,entry,start,end,turns,points,base:path.length*25,code:road.code,visit:visits.length-1})
   path.push(...points.slice(start/25,end/25))
   entry=fork?fork[side]:null
   if(entry){rid=entry.rid;rev=entry.rev}
  }
- transfers(network,east,choices,leg,steps?steps.map(e=>e.arc):full?weave:south,visits)
+ transfers(network,east,choices,leg,arcs||(steps?steps.map(e=>e.arc):full?weave:south),visits)
  if(steps)visits.forEach((v,i)=>v.mask=steps[i].mask)
  for(let i=1;i<legs.length;i++){
   const a=legs[i-1],b=legs[i]
@@ -147,10 +158,14 @@ function transfers(network,east,choices,leg,arcs,visits){
   }
   const innerRing=(f,side)=>go(f,side,outer?'C1 外回り':'C1 内回り',outer?'C1 outer':'C1 inner')
   // C2's sampling origin is Kasai, between Tatsumi and Itabashi.
-  const order='TVHE'
+  const order='NTVHE'
   if(ring==='C2'&&(rev?order.indexOf(to)>order.indexOf(from):order.indexOf(to)<order.indexOf(from)))leg()
   if(ring==='C1'){
-   if(to==='H'){
+   if(to==='N'){
+    go(rev?east.edo:east.ginza,rev?'left':'right','6号 箱崎・向島','Route 6 · Hakozaki / Mukojima')
+    if(outer)go(east.horiDown,'right','C2 外回り・四つ木','C2 outer · Yotsugi')
+    else go(east.horiDown,'left','C2 内回り・小菅','C2 inner · Kosuge')
+   }else if(to==='H'){
     go(rev?east.hamaOut:east.hamaIn,rev?'left':'right','1号 芝浦','Route 1 · Shibaura')
     go(east.shibaOut,'left','11号 台場・有明','Route 11 · Ariake')
     const side=outer?'right':'left'
@@ -168,7 +183,11 @@ function transfers(network,east,choices,leg,arcs,visits){
     go(east.ohashiDown,'left','大橋ループ・C2','Ohashi loop · C2')
     if(!outer)go(east.ohashiDown.left.next,'left','C2 内回り・大井','C2 inner · Oi')
    }
+  }else if(to==='N'){
+   go(rev?east.horiOuter:east.horiInner,rev?'right':'left','6号 向島・箱崎','Route 6 · Mukojima / Hakozaki')
+   innerRing(east.edoUp,outer?'left':'right')
   }else if(to==='T'){
+   if(from==='N')go(east.kosuInner,'left','C2 江北・東北道','C2 · Kohoku / Tohoku')
    go(east.kumaIn,'left','5号 池袋・竹橋','Route 5 · Takebashi')
    innerRing(take('up'),outer?'left':'right')
   }else if(to==='V'){

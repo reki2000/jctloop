@@ -30,14 +30,26 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse}){
     beam(new T.Vector3(x,level,z),new T.Vector3(u,level,v),1.6,bank)
    }
   }
-  const arched=j==='五色桜大橋'
+  const arched=j==='五色桜大橋',stacked=j==='新荒川橋'
   for(let m=min;m<max;m+=12){
    if(m<offset-12||m>offset+length)continue
-   for(const x of [-5.16,arched?5.16:16.38]){
+   for(const x of [-5.16,arched||stacked?5.16:16.38]){
     beam(P(m,x,-.8),P(m+12,x,-.8),1.45,steel)
     beam(P(m,x,1.45),P(m+12,x,1.45),.16,edge)
     bar(m,x,1.18,.19,.75,.19,edge)
     bar(m,x,1.55,.16,.15,.3,light)
+   }
+   if(stacked){
+    // The city-bound deck is above the outbound deck. Keep the support
+    // columns on the shoulders, including on the lower carriageway.
+    if((m-min)%96===0){
+     const low=reverse?-10.5:0
+     bar(m,0,low-1.9,16.8,1.3,2,concrete)
+     bar(m,0,low-10,2.5,15,3,concrete)
+     for(const side of [-1,1])bar(m,side*6.7,low+4,.85,10.8,1.4,steel)
+     bar(m,0,low+8.9,15,1,1.5,steel)
+    }
+    continue
    }
    if((m-min)%60===0&&(!arched||Math.abs(m-d)>145)){
     for(const x of arched?[0]:[0,11.25]){

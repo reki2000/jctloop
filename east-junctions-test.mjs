@@ -12,14 +12,14 @@ assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
 assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
 assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
-assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo])
+assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo,east.horiDown])
 assert.deepEqual(upcoming(n,east,k,hako.right.rid,false,hako.right.start),[east.tatsumi])
 assert.equal(east.tatsumi.left.rev,false)
 assert.equal(east.tatsumi.right.rev,true)
 assert.equal(fukagawa.left.rev,true)
 assert.equal(fukagawa.right.rev,false)
 assert(activate(ueno)>48&&activate(ueno)<ueno.at)
-assert.deepEqual(upcoming(n,east,k,hako.rid,false,0),[hako,east.ryo])
+assert.deepEqual(upcoming(n,east,k,hako.rid,false,0),[hako,east.ryo,east.horiDown])
 assert.deepEqual(upcoming(n,east,k,hako.rid,true,0),[hakoUp,edoUp])
 assert.deepEqual(upcoming(n,east,k,hako.rid,true,hakoUp.at+1),[edoUp])
 assert(activate(edoUp)>hakoUp.at+300)
@@ -229,8 +229,8 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
 import {rampHeight} from './nishi-shinjuku.js'
 const {nishiIn,nishiOut,nishiUp}=east
 assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut,east.kosuOuter,east.horiOuter])
 for(const f of [nishiIn,nishiOut,nishiUp]){
  const x=f===nishiUp?-2:2
  assert.equal(follow(f,f.at-3,f.at,-x),undefined)
@@ -299,4 +299,34 @@ for(const f of [itaOut,itaDown,kumaIn,kumaUp]){
   const direction=f.section==='kumaSplit'?1:-1
   assert(direction*(deck.other-deck.own)>=10.5)
  }
+}
+
+// Horikiri. Both sides of C2 can reach the upper Shin-Arakawa deck.
+for(const [f,x,code,rev] of [
+ [east.kosuInner,-6,'C2',false],[east.kosuInner,2,'6S',false],
+ [east.kosuUp,-2,'C2',true],[east.kosuUp,2,'C2',false],
+ [east.kosuOuter,-2,'6S',false],
+ [east.horiDown,-2,'C2',false],[east.horiDown,2,'C2',true],
+ [east.horiOuter,-6,'C2',true],[east.horiOuter,2,'6M',true],
+ [east.horiInner,-2,'6M',true]
+]){
+ const l=follow(f,f.at-2,f.at+1,x)
+ assert.equal(n[l.rid].code,code)
+ assert.equal(l.rev,rev)
+ assert(l.start>=0)
+ assert.equal(upcoming(n,east,k,f.rid,f.rev,f.at-10)[0],f)
+ const src=n[f.rid].path.slice()
+ if(f.rev)src.reverse()
+ assert.deepEqual(l.path.slice(l.start/25,l.start/25+2),src.slice(f.at/25,f.at/25+2))
+ assert.equal(forkView(null,l).path.length,13)
+ for(let i=l.start/25+1;i<l.start/25+28;i++){
+  const [a,b]=l.path[i-1],[c,d]=l.path[i]
+  assert(Math.hypot(a-c,b-d)>15&&Math.hypot(a-c,b-d)<34)
+ }
+}
+assert.equal(follow(east.horiInner,east.horiInner.at-1,east.horiInner.at+1,2),undefined)
+for(const rev of [false,true]){
+ const deck=decks('6M',9425,rev,[])(rev?325:9100)
+ assert.equal(deck.x,0)
+ assert.equal(deck.own-deck.other,rev?10.5:-10.5)
 }

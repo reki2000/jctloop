@@ -153,3 +153,26 @@ for(const [key,name] of Object.entries({H:'浜崎橋',V:'谷町',T:'竹橋',E:'�
   continuous(tour.path)
  }
 }
+
+import {horikiriTour} from './ring-tour.js'
+for(const bay of [false,true])for(const outbound of [true,false]){
+ const t=horikiriTour(roads,east,take,outbound,bay)
+ if(bay){
+  assert(t.legs.some(l=>l.wrap))
+  assert(t.legs.some(l=>l.code==='11'))
+ }else{
+ assert.equal(t.length,outbound?33425:42575)
+ assert.deepEqual(t.legs.map(l=>l.code),outbound?['C1','6M','C2','C2','5']:['C1','5','C2','6M'])
+ }
+ continuous(t.path)
+ for(const l of t.legs){
+  checkWindow(l)
+  if(l.wrap){assert.equal(t.advance().start,0);continue}
+  for(const f of l.turns){
+   const branch=follow(f,f.at-1,f.at+1,tourLane(f))
+   if(f.at===l.end)assert.equal(branch,t.advance().entry)
+   else assert.equal(branch,undefined)
+  }
+ }
+ assert.equal(t.index,0)
+}

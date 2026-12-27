@@ -83,6 +83,12 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['6M','新荒川橋 → 堀切 → 小菅・四つ木','Shin-Arakawa → Horikiri → Kosuge / Yotsugi','堀切JCT'],
+   ['C2','小菅 外回り → 堀切・三郷','Kosuge outer → Horikiri / Misato','小菅JCT',true],
+   ['C2','堀切 外回り → 四つ木・銀座','Horikiri outer → Yotsugi / Ginza',43400,true],
+   ['C2','堀切 内回り → 銀座・小菅','Horikiri inner → Ginza / Kosuge','堀切JCT'],
+   ['C2','小菅 内回り → 江北・三郷','Kosuge inner → Kohoku / Misato',12200],
+   ['6S','小菅 上り → 堀切・江北','Kosuge inbound → Horikiri / Kohoku','小菅JCT',true],
    ['C2','板橋 内回り → 熊野町・大宮','Itabashi inner → Kumanocho / Omiya','板橋JCT'],
    ['C2','熊野町 外回り → 板橋 → 大宮・江北','Kumanocho outer → Omiya / Kohoku','熊野町JCT',true],
    ['5','熊野町 下り → 板橋 → 大宮・江北','Kumanocho outbound → Omiya / Kohoku','熊野町JCT'],
