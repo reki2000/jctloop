@@ -9,7 +9,7 @@ import {forkDeck,forkView} from './fork-width.js'
 const n=JSON.parse(readFileSync('public/network.json')).map(r=>({...r,path:smoothRoad(r.path)})),original=JSON.stringify(n)
 const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
-assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,ginza])
+assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
 assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
 assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo])
@@ -89,8 +89,8 @@ for(const x of [-2,0,2]){
 }
 for(const f of [east.bayEast,east.bayWest]){
  const {left,rev}=f
- assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),[f])
- assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),[])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),rev?[f,east.shinonomeWest,east.ariakeWest]:[east.ariakeEast,east.shinonomeEast,f])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),rev?[east.shinonomeWest,east.ariakeWest]:[])
  assert.equal(follow(f,f.at-1,f.at,-9),left)
  for(const x of [-6,-2,2])assert.equal(follow(f,f.at-1,f.at,x),undefined)
  assert.equal(left.stop[1],rev?'辰巳第二PA':'辰巳第一PA')
@@ -116,7 +116,7 @@ for(const f of [east.miyakeIn,east.miyakeOut]){
 assert.equal(east.taniUp.left.rev,true)
 assert.equal(east.taniUp.right.rev,false)
 assert.deepEqual(upcoming(n,east,k,east.taniUp.rid,true,0),[east.taniUp])
-assert.deepEqual(upcoming(n,east,k,east.taniOut.rid,true,0),[east.ichiOut,east.taniOut,east.miyakeOut,k,edo])
+assert.deepEqual(upcoming(n,east,k,east.taniOut.rid,true,0),[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,k,edo])
 assert(activate(east.taniIn)>east.miyakeIn.at+300)
 assert(activate(east.miyakeOut)>east.taniOut.at+300)
 assert.equal(east.ichiUp.left.rev,true)
@@ -129,4 +129,43 @@ for(const f of [east.taniIn,east.taniOut,east.taniUp,east.ichiIn,east.ichiOut,ea
  const signs=junctions([event],f.at+300,false)
  assert.deepEqual(signs.boards.map(b=>f.at-b.pos),[500,150,40])
  assert.equal(signs.ramps.length,0)
+}
+
+// C1 → Haneda → Daiba → Bayshore → Harumi and the return approaches.
+for(const [f,l,r] of [
+ [east.hamaIn,'C1','1H'],[east.hamaOut,'1H','C1'],[east.hamaUp,'C1','C1'],
+ [east.shibaOut,'11','1H'],[east.shibaUp,'1H','1H'],
+ [east.ariake,'B','B'],[east.shinonome,'B','B'],
+ [east.ariakeEast,'11','B'],[east.ariakeWest,'11','B'],
+ [east.shinonomeEast,'10','B'],[east.shinonomeWest,'10','B']
+]){
+ const src=n[f.rid].path.slice(),i=f.at/25
+ if(f.rev)src.reverse()
+ assert(n[f.rid].ev.some(e=>e[1]===f.name))
+ assert.equal(upcoming(n,east,k,f.rid,f.rev,f.at-1)[0],f)
+ for(const [x,code] of [[-(f.shift||0)-2,l],[2,r]]){
+  const leg=follow(f,f.at-11,f.at+2,x)
+  assert.equal(n[leg?.rid??f.rid].code,code)
+  if(!leg)continue
+  const j=leg.start/25,p=leg.path,back=Math.min(j,3)
+  assert.deepEqual(p.slice(j-back,j+2),src.slice(i-back,i+2))
+  const dest=n[leg.rid].path.slice()
+  if(leg.rev)dest.reverse()
+  assert.deepEqual(p.slice(j+39),dest.slice(j+39))
+  for(let m=j+1;m<p.length&&m<=j+39;m++){
+   const ds=Math.hypot(...p[m].map((v,h)=>v-p[m-1][h]))
+   assert(ds>18&&ds<31.2,f.section+' '+ds)
+  }
+  if(!f.only)assert.equal(forkView(null,leg).path.length,13)
+ }
+ if(f.shift)assert.equal(follow(f,f.at-1,f.at,-f.shift+1),undefined)
+}
+for(const f of [east.ariake,east.shinonome,east.hamaUp]){
+ assert.equal(f.left.rev,f===east.hamaUp)
+ assert.notEqual(f.left.rev,f.right.rev)
+}
+for(const [leg,next] of [[east.hamaIn.right,east.shibaOut],[east.shibaOut.left,east.ariake],
+ [east.ariake.left,east.shinonomeEast],[east.shinonome.right,east.ariakeWest],
+ [east.ariakeWest.left,east.shibaUp],[east.shibaUp.left,east.hamaUp]]){
+ assert.equal(upcoming(n,east,k,leg.rid,leg.rev,leg.start).find(f=>f.name!==leg.name),next)
 }

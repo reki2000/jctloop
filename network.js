@@ -83,6 +83,17 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['C1','浜崎橋 内回り → 銀座・羽田','Hamazakibashi inner → Ginza / Haneda','浜崎橋JCT'],
+   ['C1','浜崎橋 外回り → 羽田・芝公園','Hamazakibashi outer → Haneda / Shibakoen','浜崎橋JCT',true],
+   ['1H','浜崎橋 上り → 芝公園・銀座','Hamazakibashi inbound → Shibakoen / Ginza','浜崎橋JCT',true],
+   ['1H','芝浦 下り → 台場・羽田','Shibaura outbound → Daiba / Haneda','芝浦JCT'],
+   ['11','芝浦 上り → 浜崎橋','Shibaura inbound → Hamazakibashi','芝浦JCT',true],
+   ['11','有明 下り → 葛西・大井','Ariake outbound → Kasai / Oi','有明JCT'],
+   ['10','東雲 下り → 葛西・大井','Shinonome outbound → Kasai / Oi','東雲JCT'],
+   ['B','有明 東行き → 台場','Ariake east → Daiba','有明JCT'],
+   ['B','有明 西行き → 台場','Ariake west → Daiba','有明JCT',true],
+   ['B','東雲 東行き → 豊洲','Shinonome east → Toyosu','東雲JCT'],
+   ['B','東雲 西行き → 豊洲','Shinonome west → Toyosu','東雲JCT',true],
    ['C1','一ノ橋 内回り → 芝公園・目黒','Ichinohashi inner → Shibakoen / Meguro','一ノ橋JCT'],
    ['C1','一ノ橋 外回り → 目黒・谷町','Ichinohashi outer → Meguro / Tanimachi','一ノ橋JCT',true],
    ['2','一ノ橋 目黒線上り → 谷町・芝公園','Meguro inbound → Tanimachi / Shibakoen','一ノ橋JCT',true],
@@ -109,7 +120,8 @@ export function quickRoutes(en,launch,demo=false){
  ]){
   const i=network.findIndex(r=>r.code===code),r=network[i]
   const marker=typeof place==='string'?r.ev.find(e=>e[1]===place)[0]:0
-  const start=typeof place==='number'?place:rev?(r.path.length-1)*25-marker-2050:Math.max(0,marker-1300)
+  const approach=code==='B'&&['有明JCT','東雲JCT'].includes(place)?1050:rev?2050:1300
+  const start=typeof place==='number'?place:rev?(r.path.length-1)*25-marker-approach:Math.max(0,marker-approach)
   const button=document.createElement('button')
   button.style.cssText='font-size:14px;padding:10px 3px'
   button.innerHTML='<b style="color:var(--lime)">'+label(r)+'</b>　'+(en?english:ja)

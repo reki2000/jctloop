@@ -64,7 +64,7 @@ function reset(start=0,link=false){
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
- if(link?.section==='miyakeUp'||link?.section==='taniUp'||link?.section==='ichiUp'){
+ if(link?.coastal||link?.section==='miyakeUp'||link?.section==='taniUp'||link?.section==='ichiUp'){
   pending=pending.filter(f=>f.name!==link.name)
  }
  if(idx===6&&!auto&&rid===east.edo.rid){
@@ -97,7 +97,7 @@ function reset(start=0,link=false){
   fork[7]=item.ja
   fork[8]=item.en
   fork[9]='choice'
-  fork[10]={closed:!!item.closed,only:!!item.only}
+  fork[10]={signs:item.signs,closed:!!item.closed,only:!!item.only}
  }
  ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
@@ -107,8 +107,18 @@ function reset(start=0,link=false){
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
  if(idx===6&&!auto&&rid===east.bayEast.rid){
-  const at=(reverse?east.bayWest:east.bayEast).at,extra=lanes.extra
-  lanes.extra=m=>extra(m)-(m<at?0:3.5*Math.max(0,Math.min(1,(at+420-m)/160)))
+  // The far-left lane leaves with its ramp. Restore it progressively
+  // after the gore, allowing for the fourth lane ending at Shinonome.
+  const splits=(reverse?[east.bayWest,east.shinonomeWest,east.ariakeWest]:
+   [east.ariakeEast,east.shinonomeEast,east.bayEast]).map(f=>[f.at,lanes.extra(f.at)-3.5])
+  const extra=lanes.extra
+  lanes.extra=m=>{
+   const width=extra(m)
+   for(const [at,remaining] of splits){
+    if(m>=at&&m<at+420)return Math.min(width,remaining+3.5*clamp((m-at-260)/160,0,1))
+   }
+   return width
+  }
  }
  const stopsHere=restStops(idx,network[rid]?.code)
  guidance=itinerary([...ev,...features],stopsHere,length,idx===6&&reverse,idx===5)
@@ -476,7 +486,8 @@ function loop(now){
  const link=follow(choice,before,d,x)
  if(!auto&&!link&&!inside)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
-  if(choice.section==="bayNine"){x+=7.5;drag.shift(7.5)}
+  const dx=choice.shift||(choice.section==="bayNine"?7.5:0)
+  if(dx){x+=dx;drag.shift(dx)}
   if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
   rid=link.rid
   reverse=link.rev

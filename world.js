@@ -252,8 +252,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  widen=d=>lanes.extra(origin+d)
  base=origin;layout=decks(roadCode,total,reverse,allEvents)
  const split=(fork?.at??-10000)-origin
- const bayExit=fork?.section==='bayNine'
- const offsetNine=m=>-7.5*(1-Math.min(1,Math.max(0,m/180)))**2
+ const bayExit=fork?.shift||fork?.section==='bayNine'
+ const offsetNine=m=>-(fork?.shift||7.5)*(1-Math.min(1,Math.max(0,m/180)))**2
  const outer=fork?.section==='outer'
  const added=d=>approachWidth(fork,d-split)
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
@@ -480,7 +480,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,level(fork.at+i*25,h*.28)+grade(fork,i*25,fork.side),z)))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
-   if(bayExit)x+=fork.side<0?offsetNine(d):-3.5
+   if(bayExit)x+=fork.side<0?offsetNine(d):fork.shift===4?-1.75:-3.5
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
@@ -645,10 +645,10 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
   }
  }
- for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
+ for(const {pos,j,e,hint,arrow,badge,town,signs} of boards){
+  if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
-   const fromBay=j==='辰巳JCT'&&roadCode==='B'
+   const fromBay=(!!signs||j==='辰巳JCT')&&roadCode==='B'
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,fromBay?-3.5:0,h,fromBay?17.7:10.7,.14,.35,0x95a7b2)
@@ -661,7 +661,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     const southC1=['C1','芝公園　湾岸線','Shibakoen   Bayshore']
     const tomei=['3','渋谷　東名','Shibuya   Tomei']
     const towardMeguro=['2','目黒　戸越','Meguro   Togoshi']
-    const [code,jp,en]=j==='一ノ橋JCT'?
+    const [code,jp,en]=signs?signs[left?0:1]:j==='一ノ橋JCT'?
      (roadCode==='2'?(left?['C1','北池袋　新宿','Kita-ikebukuro   Shinjuku']:['C1','湾岸線　銀座','Bayshore   Ginza']):
       reverse?(left?towardMeguro:['C1','渋谷　新宿','Shibuya   Shinjuku']):(left?southC1:towardMeguro)):
      j==='谷町JCT'?
@@ -696,7 +696,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     const splitArrows=j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
+     const splitArrows=!!signs&&!fromBay||j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
       j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
      const leftExit=fromBay||inbound||roadCode==='9'||
       (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse

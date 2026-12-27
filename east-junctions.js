@@ -1,3 +1,4 @@
+import {coastalLinks} from './coastal-links.js'
 import {cityLinks} from './city-links.js'
 // Direction pairs from Shutoko's Edobashi and Hakozaki diagrams.
 // The 25 m game coordinates below are interpolated, not survey points.
@@ -64,23 +65,27 @@ export function eastJunctions(network){
   left:{section:'edoUp',rid:c,rev:true,name:'江戸橋JCT',side:1,path:toGinza,alt:toKanda.slice(0,13),start:0},
   right:{section:'edoUp',rid:c,rev:false,name:'江戸橋JCT',side:-1,path:toKanda,alt:toGinza.slice(0,13),start:0}}
  edo.seam=edoUp.seam=true
- return {edo,hako,hakoUp,edoUp,...cityLinks(network)}
+ return {edo,hako,hakoUp,edoUp,...cityLinks(network),...coastalLinks(network)}
 }
 
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
- const list=network[rid].code==='C1'?(rev?[east.ichiOut,east.taniOut,east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.taniIn,east.ichiIn,east.ginza]):
+ const list=network[rid].code==='C1'?(rev?[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,east.ginza]):
+  rid===east.hamaUp.rid?[rev?east.hamaUp:east.shibaOut]:
+  rid===east.ariake.rid?[rev?east.shibaUp:east.ariake]:
+  !rev&&rid===east.shinonome.rid?[east.shinonome]:
   rev&&rid===east.ichiUp.rid?[east.ichiUp]:
   rev&&rid===east.taniUp.rid?[east.taniUp]:
   rev&&rid===east.miyakeUp.rid?[east.miyakeUp]:
   rev&&rid===east.ryoUp.rid?[east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
-  rid===east.bayEast.rid?[rev?east.bayWest:east.bayEast]:
+  rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest]:[east.ariakeEast,east.shinonomeEast,east.bayEast]):
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo]):[]
  return list.filter(f=>f.at>=start)
 }
 export function activate(fork){
+ if(['shibaOut','hamaUp'].includes(fork.section))return fork.at-300
  if(fork.section==="ueno")return 64
  return fork.at-(fork.section==='hako'||fork.section==='edoUp'?540:740)
 }

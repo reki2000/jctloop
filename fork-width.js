@@ -1,6 +1,9 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ ...Object.fromEntries(['ariakeEast','ariakeWest','shinonomeEast','shinonomeWest'].map(key=>[key,{left:1,right:2,nose:68}])),
+ hamaIn:{left:2,right:1,nose:60},hamaOut:{left:2,right:1,nose:60},hamaUp:{left:1,right:1,nose:68},
+ shibaOut:{left:1,right:2,nose:80},ariake:{left:1,right:1,nose:72},shinonome:{left:1,right:1,nose:72},
  ichiIn:{left:2,right:1,nose:60},
  ichiOut:{left:1,right:2,nose:60},
  ichiUp:{left:1,right:1,nose:68},
@@ -30,19 +33,19 @@ export function forkView(choice,link){
  const spec=sections[choice?.section||link.section]
  const target=link||choice.right||choice.left
  const side=link?.side??choice.side
- return {closed:!!choice?.closed,section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
+ return {shift:link?.shift||choice?.shift,closed:!!choice?.closed,section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
   side,nose:spec.nose,own:side>0?spec.left:spec.right,other:side>0?spec.right:spec.left}
 }
 // Width available beyond the original centre line, toward the gore.
 export function extent(m,count,fork){
- if(fork?.section==='bayNine'&&count===2)return 5
+ if((fork?.shift||fork?.section==='bayNine')&&count===2)return 5
  if(fork?.closed&&count===2)return 5
  if(fork?.section==="outer"&&count===2)return 4.5+.5*smooth((m-26)/42)
  const t=Math.max(0,Math.min(1,count===1?(m-152)/76:(m-26)/42))
  return 5*t*t*(3-2*t)
 }
 export function constrain(fork,d,x){
- if(fork?.section==='bayNine'&&fork.side<0)return x
+ if((fork?.shift||fork?.section==='bayNine')&&fork.side<0)return x
  if(!fork||d<fork.at||d>=fork.at+228)return x
  const m=d-fork.at
  const bound=extent(m,fork.own,fork)-1.38*Math.min(1,m/18)
@@ -60,7 +63,8 @@ export function approachWidth(fork,m){
 }
 export function grade(fork,m,side){
  if(m<=18||m>=364)return 0
- if(['ichiIn','ichiOut','ichiUp','taniIn','taniOut','taniUp','edo','hako','edoUp','hakoUp','fukagawa'].includes(fork?.section)){
+ if(fork?.shift&&fork.section.endsWith("West")&&side===-1)return 6.5*smooth((m-18)/136)*(1-smooth((m-210)/154))
+ if(['hamaIn','hamaOut','hamaUp','shibaOut','ariake','shinonome','ichiIn','ichiOut','ichiUp','taniIn','taniOut','taniUp','edo','hako','edoUp','hakoUp','fukagawa'].includes(fork?.section)){
   const rise=smooth((m-18)/145)*(1-smooth((m-178)/186))
   return rise*(side===1?4.6:-.8)
  }
@@ -71,7 +75,7 @@ export function grade(fork,m,side){
 
 export function onOtherLeg(fork,x,index=-1){
  if(fork.closed)return false
- if(fork.section==='bayNine')return fork.side<0?x< -7.5:x>0
+ if(fork.shift||fork.section==='bayNine')return fork.side<0?x< -(fork.shift||7.5):x>0
  if(fork.section!=='outer')return x*fork.side>0
  const toFive=x<0&&index%4===0
  return fork.side<0?toFive:!toFive
