@@ -5,7 +5,7 @@ import {roadOrigin,renderRoad} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
-import {spiralSpeed} from './ohashi.js'
+import {spiralSpeed,limitSpiral} from './ohashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
 const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -149,10 +149,7 @@ function reset(start=0,link=false,continuing=false){
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
  if(idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
- if(spiral&&!tour){
-  const from=Math.floor((spiral.end-1125)/plan.step),to=Math.ceil((spiral.end+80)/plan.step)
-  for(let i=from;i<=to;i++)plan.speed[i]=Math.min(plan.speed[i],40/3.6)
- }
+ if(spiral&&!tour)limitSpiral(plan,spiral.end)
  d=start;prev=-Infinity;stamp="";notice=''
  if(!link&&!continuing){
   run=v=x=steer=penalty=0

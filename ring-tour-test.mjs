@@ -77,6 +77,13 @@ for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==complete))]
  }
  for(const fast of [true,false]){
   const plan=tourProfile(tour,profile,fast)
+  for(const leg of tour.legs)if(leg.entry?.spiral){
+   const exit=leg.base+leg.entry.spiral.end-leg.start
+   for(let d=exit-1025;d<exit-25;d+=5){
+    const dry=demoLimit(plan,d,14,.1,0)*3.6
+    assert(dry>=49.9&&dry<=50.01,"Ohashi tour "+dry)
+   }
+  }
   let v=0,d=0,t=0
   while(d<length&&t<18000){
    const limit=demoLimit(plan,d,v,.1,0)

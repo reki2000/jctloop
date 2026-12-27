@@ -1,3 +1,4 @@
+import {limitSpiral} from './ohashi.js'
 import {bayExits,ringExit,ringEntry,drivePath} from './road-map.js'
 import {roundSeam} from './road-window.js'
 import {planRings,sectors} from './ring-planner.js'
@@ -91,9 +92,7 @@ export function tourProfile(tour,profile,fast){
  for(const leg of legs){
   const spiral=leg.entry?.spiral
   if(!spiral)continue
-  const exit=leg.base+spiral.end-leg.start
-  for(let i=Math.floor((exit-1125)/plan.step);i<=Math.ceil((exit+80)/plan.step);i++)
-   plan.speed[i]=Math.min(plan.speed[i],40/3.6)
+  limitSpiral(plan,leg.base+spiral.end-leg.start)
  }
  for(let i=plan.speed.length-2;i>=0;i--)
   plan.speed[i]=Math.min(plan.speed[i],Math.sqrt(plan.speed[i+1]**2+2*plan.brake*plan.step))
