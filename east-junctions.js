@@ -69,7 +69,8 @@ export function eastJunctions(network){
 
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
- const list=network[rid].code==='C1'?(rev?[kanda,east.edo]:[east.ginza]):
+ const list=network[rid].code==='C1'?(rev?[east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.ginza]):
+  rev&&rid===east.miyakeUp.rid?[east.miyakeUp]:
   rev&&rid===east.ryoUp.rid?[east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
   rid===east.bayEast.rid?[rev?east.bayWest:east.bayEast]:

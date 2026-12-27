@@ -113,5 +113,30 @@ export function cityLinks(network){
    left:{section,name,rid:nine,rev:true,side:1,path,start:start*25,alt:src.slice(i,i+13),
     stop:[(start+15)*25,'辰巳'+pa+'PA','Tatsumi No.'+(rev?2:1)+' PA','rest']}}
  }
- return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true)}
+ // Miyakezaka: preserve the two approach samples on each ramp.
+ const four=id('4'),shinjuku=network[four].path,clockwise=ring.slice().reverse()
+ const name='三宅坂JCT',outerIndex=ring.length-1-180
+ const viaNorth=connect(shinjuku,0,ring.slice(173,175),
+  [[-407,-23,17],[-409,2,18],[-420,24,18],[-441,38,19],[-465,45,19]],[59,-9])
+ const viaSouth=connect(shinjuku,0,clockwise.slice(outerIndex,outerIndex+2),
+  [[-351,33,17],[-376,33,18],[-401,36,19],[-426,40,19]], [73,-9])
+ const miyakeIn={section:'miyakeIn',name,rid:c,rev:false,at:173*25,side:1,
+  ja:'左 C1 霞が関・羽田 ／ 右 4 新宿・中央道',en:'Left C1 Kasumigaseki / Right 4 Shinjuku',
+  right:{rid:four,rev:false,section:'miyakeIn',name,side:-1,path:viaNorth,alt:ring.slice(173,186),start:0}}
+ const miyakeOut={section:'miyakeOut',name,rid:c,rev:true,at:outerIndex*25,side:-1,
+  ja:'左 4 新宿・中央道 ／ 右 C1 竹橋・池袋',en:'Left 4 Shinjuku / Right C1 Takebashi',
+  left:{rid:four,rev:false,section:'miyakeOut',name,side:1,path:viaSouth,alt:clockwise.slice(outerIndex,outerIndex+13),start:0}}
+ const approach4=shinjuku.slice(6,8).reverse()
+ const northIndex=ring.length-1-181,southIndex=171
+ const toNorth=connect(clockwise,northIndex,approach4,
+  [[-500,46,19],[-478,35,19],[-462,16,18],[-453,-8,18],[-448,-32,18],[-445,-57,18],[-444,-82,18]],[0,-12])
+ const toSouth=connect(ring,southIndex,approach4,
+  [[-500,49,19],[-475,47,19],[-450,46,19],[-425,46,18],[-400,46,18],[-375,46,17],
+   [-350,47,17],[-325,49,16],[-300,53,16]],[-17,-10])
+ for(const [path,i] of [[toNorth,northIndex],[toSouth,southIndex]])path.splice(i-3,3,...shinjuku.slice(8,11).reverse())
+ const miyakeUp=pair('miyakeUp',name,four,true,(shinjuku.length-8)*25,
+  '左 C1 竹橋・池袋 ／ 右 C1 霞が関・羽田','Left C1 Takebashi / Right C1 Kasumigaseki',
+  {rid:c,rev:true,path:toNorth,start:northIndex*25},{rid:c,rev:false,path:toSouth,start:southIndex*25})
+ return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true),
+  miyakeIn,miyakeOut,miyakeUp}
 }

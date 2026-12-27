@@ -57,14 +57,22 @@ function section(){
  const renderPath=leg?p.slice(0,choice.at/25).concat(leg.path.slice(leg.start/25,leg.start/25+16)):p
  let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
+ landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null,visibleFork)
 }
 function reset(start=0,link=false){
  const shift=start-d
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
  pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
- if(link&&rid===east.edo.rid&&start<100)pending.unshift(choices.find(f=>f.rid===rid&&f.rev===reverse))
+ if(link===east.miyakeUp.left||link===east.miyakeUp.right){
+  pending=pending.filter(f=>f.name!==link.name)
+ }
+ if(idx===6&&!auto&&rid===east.edo.rid){
+  const take=choices.find(f=>f.rid===rid&&f.rev===reverse)
+  choice=null
+  if(take.at>=start)pending.push(take)
+  pending.sort((a,b)=>a.at-b.at)
+ }
  if(link===east.ginza.left)pending.unshift(east.ueno)
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,link)

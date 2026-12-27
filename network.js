@@ -81,6 +81,9 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['C1','三宅坂 内回り → 霞が関・新宿','Miyakezaka inner → Kasumigaseki / Shinjuku','三宅坂JCT'],
+   ['C1','三宅坂 外回り → 新宿・竹橋','Miyakezaka outer → Shinjuku / Takebashi','三宅坂JCT',true],
+   ['4','三宅坂 新宿線上り → 竹橋・霞が関','Shinjuku inbound → Takebashi / Kasumigaseki','三宅坂JCT',true],
    ['B','有明 → 辰巳第一PA・箱崎','Ariake → Tatsumi No.1 PA / Hakozaki','辰巳JCT'],
    ['B','新木場 → 辰巳第二PA・箱崎','Shinkiba → Tatsumi No.2 PA / Hakozaki','辰巳JCT',true],
    ['9','辰巳 → 千葉・横浜','Tatsumi → Chiba / Yokohama','辰巳JCT'],

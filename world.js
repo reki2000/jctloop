@@ -567,7 +567,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const fromBay=j==='辰巳JCT'&&roadCode==='B'
    const hako=j==='箱崎JCT'
@@ -575,7 +575,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    for(const h of [5.6,7.65])block(pos,fromBay?-3.5:0,h,fromBay?17.7:10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
-    const [code,jp,en]=fromBay?
+    const kasumi=['C1','霞が関　羽田','Kasumigaseki   Haneda']
+    const take=['C1','竹橋　池袋','Takebashi   Ikebukuro']
+    const west=['4','新宿　中央道','Shinjuku   Chuo']
+    const [code,jp,en]=j==='三宅坂JCT'?
+     (roadCode==='4'?(left?take:kasumi):reverse?(left?west:take):(left?kasumi:west)):
+     fromBay?
      (left?['9',reverse?'箱崎　辰巳第二PA':'箱崎　辰巳第一PA',reverse?'Hakozaki   P2':'Hakozaki   P1']:
       reverse?['B','空港中央　横浜','Haneda Airport   Yokohama']:['B','千葉　東関東道','Chiba   Higashi-Kanto']):
      j==='辰巳JCT'?
@@ -603,7 +608,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText(fromBay?(left?'↖':'↑'):j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
+     c.font='bold 78px sans-serif';c.fillText(j==='三宅坂JCT'&&roadCode==='C1'&&reverse?(left?'↖':'↑'):fromBay?(left?'↖':'↑'):j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
     })
    }
    continue
@@ -783,7 +788,7 @@ for(let i=0;i<pos.count;i++){
 }
 ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
-export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null){
+export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null){
  long=west
  for(let g of cityGroups)g.visible=!west
  const local=d=>d-offset, nearby=(d,r=1300)=>d>offset-r&&d<offset+L+r
@@ -820,7 +825,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
  if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
- underground({ranges,offset,length:L,bar,panel,layout,extra:m=>widen(m-offset)})
+ underground({ranges,offset,length:L,bar,panel,layout,fork,extra:m=>widen(m-offset)})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})
  const isE1=net?.code==='E1'

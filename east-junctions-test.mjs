@@ -8,7 +8,7 @@ import {forkDeck,forkView} from './fork-width.js'
 const n=JSON.parse(readFileSync('public/network.json')),original=JSON.stringify(n)
 const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
-assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[ginza])
+assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
 assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
 assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo])
@@ -29,6 +29,8 @@ assert(activate(edo)>k.at+300)
 assert(activate(hako)>300)
 for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],[hako,2,'9'],
  [hakoUp,-2,'9'],[hakoUp,2,'6M'],[edoUp,-2,'C1'],[edoUp,2,'C1'],
+ [east.miyakeIn,-2,'C1'],[east.miyakeIn,2,'4'],[east.miyakeOut,-2,'4'],[east.miyakeOut,2,'C1'],
+ [east.miyakeUp,-2,'C1'],[east.miyakeUp,2,'C1'],
  [east.tatsumi,-2,'B'],[east.tatsumi,2,'B'],
  [east.ryo,-2,'6M'],[east.ryo,2,'7'],
  [ginza,-2,'C1'],[ginza,2,'6M'],[ueno,-2,'C1'],[ueno,2,'1U'],
@@ -47,8 +49,9 @@ for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],
   assert.equal(forkView(null,link).path.length,13)
   const destination=n[link.rid].path.slice()
   if(link.rev)destination.reverse()
-  assert.deepEqual(link.path.slice(j+22),destination.slice(j+22))
-  for(let i=j+1;i<=j+22;i++){
+  const span=f===east.miyakeUp?25:22
+  assert.deepEqual(link.path.slice(j+span),destination.slice(j+span))
+  for(let i=j+1;i<=j+span;i++){
    const ds=Math.hypot(...link.path[i].map((v,j)=>v-link.path[i-1][j]))
    assert(ds>18&&ds<31,ds)
   }
@@ -93,5 +96,15 @@ for(const f of [east.bayEast,east.bayWest]){
  for(let i=1;i<=50;i++){
   const ds=Math.hypot(...left.path[i].map((v,j)=>v-left.path[i-1][j]))
   assert(ds>18&&ds<31,ds)
+ }
+}
+assert.equal(east.miyakeUp.left.rev,true)
+assert.equal(east.miyakeUp.right.rev,false)
+assert.deepEqual(upcoming(n,east,k,east.miyakeUp.rid,true,0),[east.miyakeUp])
+for(const f of [east.miyakeIn,east.miyakeOut]){
+ const c=n[f.rid],deckAt=decks(c.code,(c.path.length-1)*25,f.rev,c.ev)
+ for(let m=f.at-500;m<f.at+500;m+=5){
+  const deck=forkDeck(deckAt(m),f,m)
+  if(deck.x<10.7)assert((deck.other-deck.own)*(f.rev?-1:1)>9)
  }
 }

@@ -1,6 +1,9 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ miyakeIn:{left:2,right:1,nose:48},
+ miyakeOut:{left:1,right:2,nose:48},
+ miyakeUp:{left:2,right:1,nose:48},
  bayNine:{left:1,right:2,nose:68},
  tatsumi:{left:1,right:1,nose:44},
  ryo:{left:2,right:2,nose:44},
@@ -81,6 +84,13 @@ export function forkDeck(deck,fork,m){
  const blend=smooth(Math.abs(distance)/180)
  const old=deck.own
  deck.own*=blend
+ if(fork.section.startsWith('miyake')&&(old>0||deck.other>3)){
+  // Keep the other carriageway below the upper C1 even at the seam.
+  const sign=old>deck.other?-1:1
+  const gap=Math.abs(deck.other-old)
+  deck.other=deck.own+sign*(gap+3.2*smooth((gap-3)/3))
+  return deck
+ }
  if(fork.section==='hakoUp'){
   deck.other+=deck.own-old
   const cover=smooth((distance+335)/150)*(1-smooth((distance-85)/195))

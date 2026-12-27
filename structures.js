@@ -16,7 +16,8 @@ export function tunnels(code,total,reverse){
 const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMaterial({color:0x414e5b})
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
-export function underground({ranges,offset,length,bar,panel,layout,extra}){
+export function underground({ranges,offset,length,bar,panel,layout,extra,fork}){
+ const mouth=d=>fork?.section.startsWith('miyake')&&d>=fork.at-15&&d<fork.at+165
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
   for(let d=Math.max(start,offset);d<Math.min(end,offset+length);d+=8){
@@ -25,6 +26,7 @@ export function underground({ranges,offset,length,bar,panel,layout,extra}){
    if(twin)bar(m,11.25,9.85,12.5+extra(m),.6,n+.52,slate).translateX(extra(m)/2)
    bar(m,0,9.85,12.5+extra(m),.6,n+.52,slate).translateX(-extra(m)/2)
    for(const s of [-1,1]){
+    if(mouth(m)&&s===fork.side)continue
     bar(m,s*5.57,3.7,.52,7.5,n+.54,grey)
     bar(m,s*5.28,1.79,.08,.35,n+.37,slate)
     bar(m,s*4.33,8.28,.46,3.9,n+.55,slate).rotateZ(s*.68)
@@ -40,6 +42,7 @@ export function underground({ranges,offset,length,bar,panel,layout,extra}){
   for(const d of [start,end])if(d>=offset&&d<=offset+length){
    const dir=d===start?1:-1
    for(const s of [-1,1]){
+    if(mouth(d)&&s===fork.side)continue
     const x=s===1?24:-13
     bar(d+dir*6,x,3,13,16,13,grey)
     bar(d+dir*6,x,11.5,13,.96,13,grass)
@@ -50,7 +53,7 @@ export function underground({ranges,offset,length,bar,panel,layout,extra}){
   }
   for(const d of [start,end])if(d>=offset&&d<=offset+length){
    bar(d,0,10.43,14+extra(d),1.65,2,grey).translateX(-extra(d)/2)
-   for(const s of [-1,1])bar(d,s*6.4,5,1.36,10,2,grey)
+   for(const s of [-1,1])if(!mouth(d)||s!==fork.side)bar(d,s*6.4,5,1.36,10,2,grey)
    if(d===start)panel(d-1.03,0,10.44,6.6,1.45,c=>{
     c.fillStyle='#144938';c.fillRect(0,0,1024,256)
     c.textAlign='center';c.fillStyle='white';c.font='bold 110px sans-serif'
