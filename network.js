@@ -1,3 +1,4 @@
+import {hakozakiLinks} from './hakozaki-links.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
 import {cityMap} from './city-map.js'
 import {entranceInfo} from './etc.js'
@@ -18,7 +19,9 @@ for(const r of network){
  r.ev.push(...extra)
  r.ev.sort((a,b)=>a[0]-b[0])
 }
-network.push(rotary)
+export const roadCount=network.length
+export const hakoLinks=hakozakiLinks(network)
+network.push(rotary,...hakoLinks)
 function access(r,row,rev){
  const [d,j]=row
  if(j==='小松川JCT'&&!rev)return null
@@ -30,7 +33,7 @@ function access(r,row,rev){
 }
 export function choose(host,en,launch){
  const t=(a,b)=>en?b:a
- host.innerHTML='<h3>'+t('首都圏の路線','Expressway network')+' · '+(network.length-1)+'</h3><input id="search" placeholder="'+t('路線・IC・JCT・駅を検索','Road, IC, JCT or station')+'"><select id="roads" size="5"></select><canvas width="900" height="310"></canvas><label>'+t('逆方向','Reverse')+'<input type="checkbox" id="reverse"></label><label>'+t('開始地点','Start')+'<select id="begin"></select></label><button id="launch">'+t('この路線を走る　→','Start route　→')+'</button>'
+ host.innerHTML='<h3>'+t('首都圏の路線','Expressway network')+' · '+roadCount+'</h3><input id="search" placeholder="'+t('路線・IC・JCT・駅を検索','Road, IC, JCT or station')+'"><select id="roads" size="5"></select><canvas width="900" height="310"></canvas><label>'+t('逆方向','Reverse')+'<input type="checkbox" id="reverse"></label><label>'+t('開始地点','Start')+'<select id="begin"></select></label><button id="launch">'+t('この路線を走る　→','Start route　→')+'</button>'
  const $=id=>host.querySelector('#'+id),list=$('roads'),flip=$('reverse'),begin=$('begin')
  function update(){
   const r=network[list.value],g=host.querySelector('canvas').getContext('2d')
@@ -48,7 +51,7 @@ export function choose(host,en,launch){
  }
  function filter(){
   const q=$('search').value.trim().toLowerCase();list.innerHTML=''
-  network.forEach((r,i)=>{if(r===rotary)return;if([r.code,r.ja,r.en,r.code.startsWith('E16')?'横横 よこよこ Yokoyoko':'',r.code==='B'?'Wangan 湾岸 首都高湾岸線':'',...r.ev.flat()].join(' ').toLowerCase().includes(q))list.add(new Option((r.group?'':'首都高 ')+(label(r))+'　'+(en?r.en:r.ja)+(r.code==='Y'?(en?' (historic)':'（通行止め前）'):'')+'　'+((r.path.length-1)/40).toFixed(1)+' km',i))})
+  network.forEach((r,i)=>{if(i>=roadCount)return;if([r.code,r.ja,r.en,r.code.startsWith('E16')?'横横 よこよこ Yokoyoko':'',r.code==='B'?'Wangan 湾岸 首都高湾岸線':'',...r.ev.flat()].join(' ').toLowerCase().includes(q))list.add(new Option((r.group?'':'首都高 ')+(label(r))+'　'+(en?r.en:r.ja)+(r.code==='Y'?(en?' (historic)':'（通行止め前）'):'')+'　'+((r.path.length-1)/40).toFixed(1)+' km',i))})
   list.selectedIndex=0;update()
  }
  $('search').oninput=filter;flip.onchange=list.onchange=update
@@ -61,6 +64,7 @@ export function prepare(i,rev,paths,names,lessons,stops){
  names[11]=lessons[6]=[label(r)+' '+r.ja,label(r)+' '+r.en]
  stops.length=16
  if(r===rotary)return rotaryEvents()
+ if(r.access)return r.access.signs.map(e=>e.slice())
  return r.ev.filter(row=>access(r,row,rev)).map(([d,j,e,x,z,s,a,rail,m,b,ramps])=>{
  const n=stops.push([x/3,z/3,s,a])-1
  const dirs=['東','南東','南','南西','西','北西','北','北東'],eng=['E','SE','S','SW','W','NW','N','NE']
@@ -85,6 +89,7 @@ export function quickRoutes(en,launch,demo=false){
  const box=document.createElement('section')
  box.innerHTML='<h3>'+(en?'Featured drives':'路線・エリアから走る')+'</h3><div class="loopGrid"></div>'
  for(const [code,ja,english,place,rev=false,archive=false] of [
+  ...hakoLinks.map(r=>[r.code,r.ja,r.en,0]),
   ['HR','箱崎ロータリー・PAに停車して一周','Hakozaki rotary · one lap with PA stop',0],
   ['2','東京タワーを右手に一ノ橋へ','Tokyo Tower on the right · Ichinohashi',4900,true],
   ['6M','スカイツリーと向島','Skytree · Mukojima',2625,true],

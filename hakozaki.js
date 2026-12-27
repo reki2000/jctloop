@@ -31,7 +31,7 @@ export const rotary={code:'HR',ja:'箱崎ロータリー・一周練習',en:'Hak
 export const rotaryEvents=()=>stops.map(([d,j,e])=>[d,j,e,'sight',null,'下層・右回り一方通行','Lower level · clockwise only'])
 
 // Instanced road furniture. Local x runs northeast along the Mukojima line.
-export function lowerDeck({model,cube,paint,practice,plate}){
+export function lowerDeck({model,cube,paint,practice,plate,access}){
  function block(x,y,z,w,h,l,mat,angle=0){
   const o=model(cube,mat)
   o.position.set(3410+x*cos+z*sin,y-(practice?7.84:12.8),-215-x*sin+z*cos)
@@ -43,6 +43,11 @@ export function lowerDeck({model,cube,paint,practice,plate}){
   const strip=(offset,y,width,height,mat,len=2.5)=>block((x+u)/2-offset*Math.sin(a),y,(z+v)/2+offset*Math.cos(a),len,height,width,mat,a)
   strip(0,-.42,10.8,.8,pavement)
   for(const s of [-1,1]){
+   if(access){
+    const fromEntry=(d+access.shift-access.enter+800)%800
+    const pastExit=(d+access.shift-access.leave+800)%800
+    if(fromEntry>680||pastExit<120)continue
+   }
    if(s===-1&&d>=406&&d<478)continue
    strip(4.55*s,.025,.14,.025,white)
    strip(5.15*s,.42,.36,.92,grey)
@@ -70,6 +75,7 @@ export function lowerDeck({model,cube,paint,practice,plate}){
  for(const s of [-1,1]){
   block(0,8+s*1.1,s*8,500,1.35,14,grey)
   for(let x=-220;x<230;x+=30){
+   if(access&&Math.abs(x)>90)continue
    block(x,.05,s*8,2.6,13,3.8,grey)
    block(x,6.24,s*8,4,1,13,dark)
    block(x,5.67,s*13,1,.18,1,amber)
@@ -77,6 +83,7 @@ export function lowerDeck({model,cube,paint,practice,plate}){
  }
  // Only the rotary and PA are playable here. Number boards identify the
  // adjoining roads without suggesting that every stub can be entered.
+ if(access)return
  for(const [m,j,e] of stops){
   const pa=m===440
   plate(pa?395:m-10,pa?-4:0,pa?2.7:5.6,pa?2.8:6.9,1.6,c=>{
@@ -96,12 +103,12 @@ export function lowerDeck({model,cube,paint,practice,plate}){
 // The short lower-deck apron has no separate deceleration ramp.
 // Distances are measured along the same clockwise axis as the gantries.
 export function rotaryParking(stop,auto){
- const start=403,end=475,bay=440
+ const shift=stop[0]-440,start=403+shift,end=475+shift,bay=stop[0]
  let entry=null,wait=3
  const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
  return {
   stop,
-  approach:d=>d>=310&&d<start,
+  approach:d=>d>=310+shift&&d<start,
   enter(before,d,x){
    if(entry!==null||before>=start||d<start||!auto&&x> -2.7)return false
    entry=x
@@ -109,7 +116,7 @@ export function rotaryParking(stop,auto){
   },
   active:d=>entry!==null&&d>=start&&d<end,
   point(d){
-   const x=entry+(-13-entry)*smooth((d-407)/29)+11*smooth((d-444)/27)
+   const x=entry+(-13-entry)*smooth((d-shift-407)/29)+11*smooth((d-shift-444)/27)
    return {x,y:0}
   },
   get parked(){return wait>0&&wait<3},
@@ -128,7 +135,7 @@ export function rotaryParking(stop,auto){
   if(d<start||d>=end)return {v,wait:left}
   if(d>=bay-1e-6&&left>0)return {v:0,wait:Math.max(0,left-dt)}
   const remaining=bay-d
-  const limit=left>0?Math.min(remaining/dt,Math.sqrt(4*remaining),4+Math.max(0,416-d)*.34):4
+  const limit=left>0?Math.min(remaining/dt,Math.sqrt(4*remaining),4+Math.max(0,416+shift-d)*.34):4
   return {v:Math.min(v,limit),wait:left}
  }
  function rotarySpeed(left){

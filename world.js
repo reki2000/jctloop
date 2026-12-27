@@ -325,7 +325,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   align(mesh,d-.08,x,y,physical)
   rememberSign(mesh)
  }
- rotaryPlate=roadCode==='HR'?plate:null
+ rotaryPlate=roadCode.startsWith('HR')?plate:null
  if(rotaryPlate){rampList=[];return L}
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
@@ -930,7 +930,7 @@ for(let i=0;i<pos.count;i++){
 }
 ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
-export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null){
+export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null){
  long=west
  landmarkGrid=net?'network':west?'west':'local'
  for(let g of cityGroups)g.visible=!west
@@ -967,9 +967,47 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
      plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
    }
  }
+ if(hakoAccess&&nearby(hakoAccess.src.start,300)){
+  const gate=hakoAccess.src.start
+  for(const ahead of [200,35]){
+   const m=gate-ahead
+   bar(m,-5.35,3.6,.22,7.2,.22,lining)
+   bar(m,-3.6,7.12,4,.2,.21,lining)
+   panel(m-.2,-3.6,6.3,6.4,1.55,c=>{
+    c.fillStyle='#00613d';c.fillRect(0,0,1024,256)
+    c.fillStyle='white';c.font='bold 88px sans-serif';c.textAlign='center'
+    c.fillText('↖ 箱崎ロータリー  '+ahead+'m',512,105,970)
+    c.font='bold 60px sans-serif';c.fillText('Hakozaki → '+hakoAccess.target[1],512,207,960)
+   })
+  }
+  for(let m=gate-105;m<gate;m+=6)bar(m,-2.66,.035,.18,.025,3.8,ivory)
+ }
  if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
-  lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,
+  lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
    paint:{pavement:roadMat,white,grey:lining,blue:navy,amber:ivory,dark:slate}})
+ }
+ if(net?.access){
+  const {enter,leave,signs}=net.access
+  for(let m=0;m<L;m+=2){
+   if(m>=enter&&m<leave-2)continue
+   const d=Math.min(m+1,L)
+   bar(d,0,-.41,10.8,.8,2.45,roadMat)
+   for(const side of [-1,1]){
+    bar(d,side*4.55,.026,.14,.03,2.4,white)
+    bar(d,side*5.16,.45,.35,.96,2.4,lining)
+   }
+   if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)
+  }
+  for(const [m,j,e] of signs){
+   const d=m-12
+   rotaryPlate(d,0,5.6,7.8,1.65,c=>{
+    c.fillStyle=j==='箱崎PA'?'#174cb1':'#00613d';c.fillRect(0,0,512,192)
+    c.textAlign='center';c.fillStyle='white';c.font='bold 50px sans-serif';c.fillText(j,256,84,480)
+    c.font='bold 32px sans-serif';c.fillText(e,256,148,480)
+   },true)
+   bar(d,0,6.53,10.6,.3,.32,lining)
+   bar(d,5,3.25,.26,6.5,.26,lining)
+  }
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
  if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
