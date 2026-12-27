@@ -1,3 +1,4 @@
+import {airportLinks} from './airport-links.js'
 import {horikiriLinks} from './horikiri.js'
 import {itabashiLinks} from './itabashi.js'
 import {nishiShinjuku} from './nishi-shinjuku.js'
@@ -69,7 +70,7 @@ export function eastJunctions(network){
   left:{section:'edoUp',rid:c,rev:true,name:'江戸橋JCT',side:1,path:toGinza,alt:toKanda.slice(0,13),start:0},
   right:{section:'edoUp',rid:c,rev:false,name:'江戸橋JCT',side:-1,path:toKanda,alt:toGinza.slice(0,13),start:0}}
  edo.seam=edoUp.seam=true
- return {edo,hako,hakoUp,edoUp,...cityLinks(network),...coastalLinks(network),...ohashiLinks(network),...nishiShinjuku(network),...itabashiLinks(network),...horikiriLinks(network)}
+ return {edo,hako,hakoUp,edoUp,...cityLinks(network),...coastalLinks(network),...ohashiLinks(network),...nishiShinjuku(network),...itabashiLinks(network),...horikiriLinks(network),...airportLinks(network)}
 }
 
 // Keep the current fork visible until both legs are behind the driver.
@@ -79,7 +80,8 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rev&&rid===east.kohUp.rid?[east.kohUp]:
   rev&&rid===east.kosuUp.rid?[east.kosuUp]:
   rid===east.itaUp.rid?(rev?[east.itaUp,east.kumaUp]:[east.itaDown]):
-  rid===east.hamaUp.rid?[rev?east.hamaUp:east.shibaOut]:
+  rid===east.showaMerge.rid?[rev?east.showaMerge:east.tokaiMerge]:
+  rid===east.hamaUp.rid?(rev?[east.showa,east.hamaUp]:[east.shibaOut]):
   rid===east.ariake.rid?[rev?east.shibaUp:east.ariake]:
   !rev&&rid===east.shinonome.rid?[east.shinonome]:
   rev&&rid===east.ichiUp.rid?[east.ichiUp]:
@@ -87,7 +89,7 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rev&&rid===east.miyakeUp.rid?[east.nishiUp,east.miyakeUp]:
   rev&&rid===east.ryoUp.rid?[east.komaUp,east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
-  rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest]:[east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]):
+  rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest,east.tokai]:[east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]):
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo,east.horiDown]):[]
  return list.filter(f=>f.at>=start)

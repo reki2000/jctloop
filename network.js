@@ -18,6 +18,10 @@ for(const r of network){
 function access(r,row,rev){
  const [d,j]=row
  if(j==='小松川JCT'&&!rev)return null
+ if(j==='東海JCT'||j==='昭和島JCT'){
+  if(r.code==='B-L')return (j==='昭和島JCT')===rev?'junction':null
+  if(!rev)return null
+ }
  return j.includes('JCT')?'junction':rampType(r,j,d,rev,row[10])
 }
 export function choose(host,en,launch){
@@ -115,6 +119,8 @@ export function quickRoutes(en,launch,demo=false){
    ['C1','浜崎橋 内回り → 銀座・羽田','Hamazakibashi inner → Ginza / Haneda','浜崎橋JCT'],
    ['C1','浜崎橋 外回り → 羽田・芝公園','Hamazakibashi outer → Haneda / Shibakoen','浜崎橋JCT',true],
    ['1H','浜崎橋 上り → 芝公園・銀座','Hamazakibashi inbound → Shibakoen / Ginza','浜崎橋JCT',true],
+   ['1H','昭和島 上り → 湾岸線・都心環状','Showajima inbound → Bayshore / C1',1650,true],
+   ['B','東海 西行き → 羽田線・空港中央','Tokai west → Haneda Line / Airport',22800,true],
    ['1H','芝浦 下り → 台場・羽田','Shibaura outbound → Daiba / Haneda','芝浦JCT'],
    ['11','芝浦 上り → 浜崎橋','Shibaura inbound → Hamazakibashi','芝浦JCT',true],
    ['11','有明 下り → 葛西・大井','Ariake outbound → Kasai / Oi','有明JCT'],

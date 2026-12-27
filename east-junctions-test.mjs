@@ -89,8 +89,8 @@ for(const x of [-2,0,2]){
 }
 for(const f of [east.bayEast,east.bayWest]){
  const {left,rev}=f
- assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),rev?[f,east.shinonomeWest,east.ariakeWest,east.oiWest]:[east.oiEast,east.ariakeEast,east.shinonomeEast,f])
- assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),rev?[east.shinonomeWest,east.ariakeWest,east.oiWest]:[])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),rev?[f,east.shinonomeWest,east.ariakeWest,east.oiWest,east.tokai]:[east.oiEast,east.ariakeEast,east.shinonomeEast,f])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),rev?[east.shinonomeWest,east.ariakeWest,east.oiWest,east.tokai]:[])
  assert.equal(follow(f,f.at-1,f.at,-9),left)
  for(const x of [-6,-2,2])assert.equal(follow(f,f.at-1,f.at,x),undefined)
  assert.equal(left.stop[1],rev?'辰巳第二PA':'辰巳第一PA')
@@ -366,4 +366,36 @@ for(const [f,x] of [[east.kohInner,-2],[east.kohOuter,2]]){
  const deck=decks('C2',56550,f.rev,[])(f.at)
  const g=forkDeck(deck,forkView(f,null),f.at)
  assert((g.own-g.other)*(f.rev?-1:1)>7)
+}
+
+// Airport connector: two directed entries, each followed by one forced
+// merge. Retain the exact source and destination samples at both seams.
+for(const [fork,merge,target,lane] of [
+ [east.showa,east.tokaiMerge,'B',-2],
+ [east.tokai,east.showaMerge,'1H',-5.5]
+]){
+ const choices=upcoming(n,east,k,fork.rid,true,fork.at-500)
+ assert.equal(choices[0],fork)
+ assert(!upcoming(n,east,k,fork.rid,false,0).includes(fork))
+ assert.equal(follow(fork,fork.at-1,fork.at,2),undefined)
+ if(fork.shift)assert.equal(follow(fork,fork.at-1,fork.at,-2),undefined)
+ const leg=follow(fork,fork.at-1,fork.at,lane)
+ assert.equal(n[leg.rid].code,'B-L')
+ assert.deepEqual(upcoming(n,east,k,leg.rid,leg.rev,0),[merge])
+ const src=n[fork.rid].path.slice().reverse()
+ assert.deepEqual(leg.path.slice(0,2),src.slice(fork.at/25,fork.at/25+2))
+ assert.equal(leg.path.length,n[leg.rid].path.length)
+ assert.equal(forkView(merge),null)
+ for(const x of [-2,0,2]){
+  const out=follow(merge,merge.at-1,merge.at,x)
+  assert.equal(n[out.rid].code,target)
+  assert(!out.rev)
+  assert.deepEqual(leg.path.slice(merge.at/25),out.path.slice(out.start/25,out.start/25+3))
+  const p=leg.path.slice(0,merge.at/25).concat(out.path.slice(out.start/25,out.start/25+35))
+  for(let i=1;i<p.length;i++){
+   const [a,b,h]=p[i-1],[c,d,y]=p[i]
+   assert(Math.abs(Math.hypot(c-a,d-b)-25)<3)
+   assert(Math.abs(y-h)*.28<1.6)
+  }
+ }
 }

@@ -1,6 +1,7 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ showa:{left:1,right:1,nose:65},tokai:{left:1,right:2,nose:75},
  komaOuter:{left:1,right:2,nose:70},komaUp:{left:1,right:2,nose:80},
  kohInner:{left:1,right:2,nose:66},kohOuter:{left:1,right:2,nose:58},kohUp:{left:2,right:1,nose:62},
  kosuInner:{left:2,right:2,nose:90},kosuOuter:{left:1,right:2,nose:60},kosuUp:{left:2,right:1,nose:64},

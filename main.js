@@ -108,6 +108,7 @@ function reset(start=0,link=false,continuing=false){
  best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
+ if(idx===6&&rid===east.showaMerge.rid)paths[6]=(reverse?east.tokai:east.showa).left.path
  if(!tour&&looping()){
   paths[6]=paths[6].slice()
   roundSeam(paths[6],paths[6])
@@ -165,7 +166,7 @@ function reset(start=0,link=false,continuing=false){
  if(idx===6&&!auto&&rid===east.bayEast.rid){
   // The far-left lane leaves with its ramp. Restore it progressively
   // after the gore, allowing for the fourth lane ending at Shinonome.
-  const splits=(reverse?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest]:
+  const splits=(reverse?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest,east.tokai]:
    [east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]).map(f=>[f.at,lanes.extra(f.at)-3.5])
   const extra=lanes.extra
   lanes.extra=m=>{
