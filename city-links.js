@@ -163,6 +163,31 @@ export function cityLinks(network){
  const taniUp=pair('taniUp',taniName,three,true,(shibuya.length-8)*25,
   '左 C1 霞が関・北池袋 ／ 右 C1 芝公園・湾岸線','Left C1 Kasumigaseki / Right C1 Shibakoen',
   {rid:c,rev:true,path:toKasumi,start:north3*25},{rid:c,rev:false,path:toIchino,start:south3*25})
- return {taniIn,taniOut,taniUp,ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true),
+ // Ichinohashi: C1 bends east here. Route 2 continues south.
+ const two=id('2'),meguro=network[two].path,ichi='一ノ橋JCT'
+ const fromEast=ring.length-1-315
+ const viaIikura=connect(meguro,0,ring.slice(306,308),
+  [[-1139,2653,8],[-1132,2677,7],[-1128,2702,7],[-1127,2727,7],[-1129,2752,6]],[-8,-79],24)
+ const viaShiba=connect(meguro,0,clockwise.slice(fromEast,fromEast+2),
+  [[-1026,2715,6],[-1050,2722,6],[-1071,2735,6],[-1088,2753,6],
+   [-1100,2775,6],[-1108,2799,6]], [16,-58],24)
+ const ichiIn={section:'ichiIn',name:ichi,rid:c,rev:false,at:306*25,side:1,
+  ja:'左 C1 芝公園・湾岸線 ／ 右 2 目黒・戸越',en:'Left C1 Shibakoen / Right 2 Meguro',
+  right:{rid:two,rev:false,section:'ichiIn',name:ichi,side:-1,path:viaIikura,alt:ring.slice(306,319),start:0}}
+ const ichiOut={section:'ichiOut',name:ichi,rid:c,rev:true,at:fromEast*25,side:-1,
+  ja:'左 2 目黒・戸越 ／ 右 C1 渋谷・新宿',en:'Left 2 Meguro / Right C1 Shibuya',
+  left:{rid:two,rev:false,section:'ichiOut',name:ichi,side:1,path:viaShiba,alt:clockwise.slice(fromEast,fromEast+13),start:0}}
+ const approach2=meguro.slice(5,7).reverse(),toWest=ring.length-1-315,toEast=307
+ const toIikura=connect(clockwise,toWest,approach2,
+  [[-1113,2782,6],[-1112,2757,6],[-1114,2732,6],[-1119,2708,7],
+   [-1127,2684,7],[-1137,2661,8],[-1148,2639,8]], [2,8])
+ const toShiba=connect(ring,toEast,approach2,
+  [[-1109,2783,6],[-1097,2761,6],[-1080,2743,6],[-1059,2730,6],
+   [-1035,2722,6],[-1010,2719,6]],[-9,3])
+ for(const [path,i] of [[toIikura,toWest],[toShiba,toEast]])path.splice(i-3,3,...meguro.slice(7,10).reverse())
+ const ichiUp=pair('ichiUp',ichi,two,true,(meguro.length-7)*25,
+  '左 C1 北池袋・新宿 ／ 右 C1 湾岸線・銀座','Left C1 Kita-ikebukuro / Right C1 Ginza',
+  {rid:c,rev:true,path:toIikura,start:toWest*25},{rid:c,rev:false,path:toShiba,start:toEast*25})
+ return {ichiIn,ichiOut,ichiUp,taniIn,taniOut,taniUp,ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi,bayEast:inboundBay(false),bayWest:inboundBay(true),
   miyakeIn,miyakeOut,miyakeUp}
 }

@@ -9,7 +9,7 @@ import {forkDeck,forkView} from './fork-width.js'
 const n=JSON.parse(readFileSync('public/network.json')).map(r=>({...r,path:smoothRoad(r.path)})),original=JSON.stringify(n)
 const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
-assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,ginza])
+assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
 assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
 assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo])
@@ -30,6 +30,8 @@ assert(activate(edo)>k.at+300)
 assert(activate(hako)>300)
 for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],[hako,2,'9'],
  [hakoUp,-2,'9'],[hakoUp,2,'6M'],[edoUp,-2,'C1'],[edoUp,2,'C1'],
+ [east.ichiIn,-2,'C1'],[east.ichiIn,2,'2'],[east.ichiOut,-2,'2'],[east.ichiOut,2,'C1'],
+ [east.ichiUp,-2,'C1'],[east.ichiUp,2,'C1'],
  [east.taniIn,-2,'C1'],[east.taniIn,2,'3'],[east.taniOut,-2,'3'],[east.taniOut,2,'C1'],
  [east.taniUp,-2,'C1'],[east.taniUp,2,'C1'],
  [east.miyakeIn,-2,'C1'],[east.miyakeIn,2,'4'],[east.miyakeOut,-2,'4'],[east.miyakeOut,2,'C1'],
@@ -52,7 +54,7 @@ for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],
   assert.equal(forkView(null,link).path.length,13)
   const destination=n[link.rid].path.slice()
   if(link.rev)destination.reverse()
-  const span=f.section.startsWith("tani")?33:f===east.miyakeUp?25:22
+  const span=/^(tani|ichi)/.test(f.section)?33:f===east.miyakeUp?25:22
   assert.deepEqual(link.path.slice(j+span),destination.slice(j+span))
   for(let i=j+1;i<=j+span;i++){
    const ds=Math.hypot(...link.path[i].map((v,j)=>v-link.path[i-1][j]))
@@ -114,10 +116,15 @@ for(const f of [east.miyakeIn,east.miyakeOut]){
 assert.equal(east.taniUp.left.rev,true)
 assert.equal(east.taniUp.right.rev,false)
 assert.deepEqual(upcoming(n,east,k,east.taniUp.rid,true,0),[east.taniUp])
-assert.deepEqual(upcoming(n,east,k,east.taniOut.rid,true,0),[east.taniOut,east.miyakeOut,k,edo])
+assert.deepEqual(upcoming(n,east,k,east.taniOut.rid,true,0),[east.ichiOut,east.taniOut,east.miyakeOut,k,edo])
 assert(activate(east.taniIn)>east.miyakeIn.at+300)
 assert(activate(east.miyakeOut)>east.taniOut.at+300)
-for(const f of [east.taniIn,east.taniOut,east.taniUp]){
+assert.equal(east.ichiUp.left.rev,true)
+assert.equal(east.ichiUp.right.rev,false)
+assert.deepEqual(upcoming(n,east,k,east.ichiUp.rid,true,0),[east.ichiUp])
+assert(activate(east.ichiIn)>east.taniIn.at+300)
+assert(activate(east.taniOut)>east.ichiOut.at+300)
+for(const f of [east.taniIn,east.taniOut,east.taniUp,east.ichiIn,east.ichiOut,east.ichiUp]){
  const event=[f.at,f.name,'Tanimachi JCT',n[f.rid].code,,,,f.ja,f.en,'choice']
  const signs=junctions([event],f.at+300,false)
  assert.deepEqual(signs.boards.map(b=>f.at-b.pos),[500,150,40])

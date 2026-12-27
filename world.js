@@ -646,7 +646,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const fromBay=j==='辰巳JCT'&&roadCode==='B'
    const hako=j==='箱崎JCT'
@@ -660,7 +660,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     const northC1=['C1','霞が関　北池袋','Kasumigaseki   Kita-ikebukuro']
     const southC1=['C1','芝公園　湾岸線','Shibakoen   Bayshore']
     const tomei=['3','渋谷　東名','Shibuya   Tomei']
-    const [code,jp,en]=j==='谷町JCT'?
+    const towardMeguro=['2','目黒　戸越','Meguro   Togoshi']
+    const [code,jp,en]=j==='一ノ橋JCT'?
+     (roadCode==='2'?(left?['C1','北池袋　新宿','Kita-ikebukuro   Shinjuku']:['C1','湾岸線　銀座','Bayshore   Ginza']):
+      reverse?(left?towardMeguro:['C1','渋谷　新宿','Shibuya   Shinjuku']):(left?southC1:towardMeguro)):
+     j==='谷町JCT'?
      (roadCode==='3'?(left?northC1:southC1):reverse?(left?tomei:northC1):(left?southC1:tomei)):
      j==='三宅坂JCT'?
      (roadCode==='4'?(left?take:kasumi):reverse?(left?west:take):(left?kasumi:west)):
@@ -692,7 +696,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText(j==='谷町JCT'&&roadCode==='3'?(left?'↖':'↗'):(j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse?(left?'↖':'↑'):fromBay?(left?'↖':'↑'):j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
+     const splitArrows=j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
+      j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
+     const leftExit=fromBay||inbound||roadCode==='9'||
+      (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
+     const arrows=splitArrows?'↖↗':leftExit?'↖↑':'↑↗'
+     c.font='bold 78px sans-serif';c.fillText(arrows[left?0:1],66,168)
     })
    }
    continue
