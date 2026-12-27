@@ -7,8 +7,8 @@ export function horikiriTour(network,east,choices,outbound,bay=false){
   outbound?['T-N','N+T']:['E-T','T-N']
  return ringTour(network,east,choices,false,null,arcs[0].slice(0,2),arcs)
 }
-export function ringTour(network,east,choices,full=true,done=null,origin='H-',arcs=null){
- const steps=done===null?null:planRings(network,done,origin)
+export function ringTour(network,east,choices,full=true,done=null,origin='H-',arcs=null,viaSix=false){
+ const steps=done===null?null:planRings(network,done,origin,viaSix)
  const legs=[],path=[],visits=[]
  const [key,dir]=steps||arcs?origin:full?'H-':'E-'
  const approach={H:east.hamaUp,E:east.edoUp,V:east.taniUp,T:choices.find(f=>f.section==='up')}[key]
@@ -158,6 +158,7 @@ function transfers(network,east,choices,leg,arcs,visits){
   }
   const innerRing=(f,side)=>go(f,side,outer?'C1 外回り':'C1 内回り',outer?'C1 outer':'C1 inner')
   // C2's sampling origin is Kasai, between Tatsumi and Itabashi.
+  if(from==='N'&&!rev)go(east.kosuInner,'left','C2 江北・東北道','C2 · Kohoku / Tohoku')
   const order='NTVHE'
   if(ring==='C2'&&(rev?order.indexOf(to)>order.indexOf(from):order.indexOf(to)<order.indexOf(from)))leg()
   if(ring==='C1'){
@@ -187,7 +188,6 @@ function transfers(network,east,choices,leg,arcs,visits){
    go(rev?east.horiOuter:east.horiInner,rev?'right':'left','6号 向島・箱崎','Route 6 · Mukojima / Hakozaki')
    innerRing(east.edoUp,outer?'left':'right')
   }else if(to==='T'){
-   if(from==='N')go(east.kosuInner,'left','C2 江北・東北道','C2 · Kohoku / Tohoku')
    go(east.kumaIn,'left','5号 池袋・竹橋','Route 5 · Takebashi')
    innerRing(take('up'),outer?'left':'right')
   }else if(to==='V'){
@@ -215,10 +215,10 @@ function coverage(network,legs,done){
    const when=new Float64Array(last).fill(Infinity)
    if(done){
     const bounds=sectors(road,rev)
-    for(let k=0;k<4;k++){
+    for(let k=0;k<bounds.length;k++){
      const {start,bit}=bounds[k]
      if(!(done&bit))continue
-     const end=bounds[(k+1)%4].start
+     const end=bounds[(k+1)%bounds.length].start
      if(end<start)when.fill(0,start)
      when.fill(0,end<start?0:start,end)
     }

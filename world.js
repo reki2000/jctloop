@@ -694,10 +694,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared} of boards){
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
+   const misato=roadCode==='6S'&&reverse&&j==='小菅JCT'
    const fromBay=shared||(!!signs||j==='辰巳JCT')&&(roadCode==='B'||roadCode==='C2'&&['有明JCT','辰巳JCT'].includes(j))
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
-   for(const h of [5.6,7.65])block(pos,fromBay?-3.5:0,h,fromBay?17.7:10.7,.14,.35,0x95a7b2)
+   for(const h of [5.6,7.65])block(pos,misato?-1.75:fromBay?-3.5:0,h,misato?14.2:fromBay?17.7:10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
     const kasumi=['C1','霞が関　羽田','Kasumigaseki   Haneda']
@@ -732,8 +733,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
       (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
-    const signX=shared?(left?-7.25:0):fromBay?(left?-3.38:0):side*2.48
-    plate(pos,signX,6.63,shared?6.4:4.87,2.23,c=>{
+    const signX=misato&&left?-4.1:shared?(left?-7.25:0):fromBay?(left?-3.38:0):side*2.48
+    plate(pos,signX,6.63,shared||misato&&left?6.4:4.87,2.23,c=>{
      c.fillStyle='#005f39';c.fillRect(0,0,512,192)
      c.strokeStyle=c.fillStyle='white';c.lineWidth=5;c.strokeRect(5,5,502,182)
      c.textAlign='center'
@@ -754,7 +755,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.beginPath();c.moveTo(0,-31);c.lineTo(23,-4);c.lineTo(7,-4)
      c.lineTo(7,30);c.lineTo(-7,30);c.lineTo(-7,-4);c.lineTo(-23,-4)
      c.closePath();c.fill();c.restore()
-    },shared)
+    },shared||misato)
    }
    continue
   }

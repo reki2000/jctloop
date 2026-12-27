@@ -1,5 +1,6 @@
+import {kosugeLanes} from './horikiri.js'
 import {roadOrigin,roundSeam,renderRoad} from './road-window.js'
-import {complete} from './ring-planner.js'
+import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
 import {spiralSpeed} from './ohashi.js'
@@ -52,8 +53,11 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
-let tour=null,ringRecord=0,ringOrigin='H-'
-try{ringRecord=Number(localStorage.getItem('ring-sectors-v1'))&complete}catch{}
+let tour=null,ringRecord=0,ringOrigin='H-',viaSix=false
+try{
+ const saved=localStorage.getItem('ring-sectors-v2')
+ ringRecord=saved===null?migrateRecord(Number(localStorage.getItem('ring-sectors-v1'))):Number(saved)&complete
+}catch{}
 function advanceTour(){
  const visit=tour.current.visit
  tour.advance()
@@ -61,7 +65,7 @@ function advanceTour(){
  if(tour.done===null||tour.finished||visit===tour.current.visit)return
  ringRecord=(ringRecord|tour.visits[visit].mask)&complete
  if(ringRecord===complete){tour.finished=true;ringRecord=0}
- try{localStorage.setItem('ring-sectors-v1',String(ringRecord))}catch{}
+ try{localStorage.setItem('ring-sectors-v2',String(ringRecord))}catch{}
 }
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
@@ -174,6 +178,7 @@ function reset(start=0,link=false,continuing=false){
  }
  const shared=[choice,...pending].find(f=>f?.shared)
  if(shared||link?.shared||link===east.itaIn.right||link===east.itaUp.left)sharedLanes(lanes,shared,link)
+ if(idx===6)kosugeLanes(lanes,network[rid].code,reverse,length,link)
  const stopsHere=restStops(idx,network[rid]?.code)
  guidance=itinerary([...ev,...features],stopsHere,length,idx===6&&reverse,idx===5)
  if(link?.stop){
@@ -303,20 +308,28 @@ function options(demo=false){
   }
   origin.value=ringOrigin
   label.append(origin)
-  loops.lastChild.before(label)
+  const eastLabel=document.createElement('label'),via=document.createElement('select')
+  eastLabel.textContent=t('江戸橋からの経由地','Via Edobashi')
+  via.id='ringVia'
+  via.add(new Option(t('9号 深川線・辰巳','9 Fukagawa · Tatsumi'),'9'))
+  via.add(new Option(t('6号 向島線・堀切','6 Mukojima · Horikiri'),'6'))
+  via.value=viaSix?'6':'9'
+  eastLabel.append(via)
+  loops.lastChild.before(label,eastLabel)
   const b=document.createElement('button')
   b.className='loopPick';b.id='ringAdaptive'
   loops.lastChild.append(b)
   function updateCourse(){
    ringOrigin=origin.value
-   const course=ringTour(network,east,choices,true,ringRecord,ringOrigin)
+   viaSix=via.value==='6'
+   const course=ringTour(network,east,choices,true,ringRecord,ringOrigin,null,viaSix)
    b.innerHTML='C1 ⇄ C2　'+t('未走行優先','Explore gaps')+'<small>'+
     (ringRecord?t('保存済み ','Saved ')+course.paint.percent(0)+'% · ':'')+
     course.visits.length+t('回乗り換え',' transfers')+' · '+km(course.length)+'</small>'
    preview(b,course.path)
    b.onclick=()=>start(true,false,course)
   }
-  origin.onchange=updateCourse
+  origin.onchange=via.onchange=updateCourse
   updateCourse()
  }
  if(demo)for(const full of [true,false]){

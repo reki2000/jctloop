@@ -1,3 +1,4 @@
+import {complete,migrateRecord} from './ring-planner.js'
 import {noseClearance} from './fork-width.js'
 import {roadOrigin,renderRoad,roundSeam} from './road-window.js'
 import assert from 'node:assert/strict'
@@ -14,9 +15,9 @@ const east=eastJunctions(roads),take=approaches(roads)
 let saved=0
 const first=ringTour(roads,east,take,true,0)
 assert.deepEqual(new Set(first.visits.map(v=>v.turns[0][0])),new Set(['谷町JCT','辰巳JCT','竹橋JCT','大橋JCT','江戸橋JCT','有明JCT']))
-const checkpoints=first.visits.map(v=>saved=(saved|v.mask)&65535)
-assert.equal(saved,65535)
-for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==65535))]){
+const checkpoints=first.visits.map(v=>saved=(saved|v.mask)&complete)
+assert.equal(saved,complete)
+for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==complete))]){
  const full=done!==false
  const tour=ringTour(roads,east,take,full,done===false?null:done)
  const {legs,path,length}=tour
@@ -91,10 +92,10 @@ for(const done of states){
  assert.equal(tour.paint.percent(tour.length),100)
  let m=done
  for(const v of tour.visits){
-  m=(m|v.mask)&65535
-  if(m!==65535)states.add(m)
+  m=(m|v.mask)&complete
+  if(m!==complete)states.add(m)
  }
- assert.equal(m,65535)
+ assert.equal(m,complete)
 }
 console.log('Verified reachable ring records',states.size)
 
@@ -141,7 +142,7 @@ for(const side of [1,-1]){
 // Start from either carriageway, including when the record was earned
 // from a different approach. The closing ramp must rejoin that exact lane.
 for(const [key,name] of Object.entries({H:'浜崎橋',V:'谷町',T:'竹橋',E:'江戸橋'})){
- for(const dir of ['-','+'])for(const record of [0,checkpoints[4],65534]){
+ for(const dir of ['-','+'])for(const record of [0,checkpoints[4],complete-1]){
   const tour=ringTour(roads,east,take,true,record,key+dir)
   assert.equal(tour.current.rev,dir==='-')
   assert.equal(tour.current.entry.name||'竹橋JCT',name+'JCT')
@@ -175,4 +176,33 @@ for(const bay of [false,true])for(const outbound of [true,false]){
   }
  }
  assert.equal(t.index,0)
+}
+
+// Old Tatsumi–Itabashi records include both halves at Horikiri. A
+// partial run after switching corridors must not credit the missing half.
+assert.equal(migrateRecord(0xffff),complete)
+assert.equal(migrateRecord(1<<11),(1<<11)|(1<<16))
+assert.equal(migrateRecord(1<<15),(1<<15)|(1<<17))
+for(const key of ['H','E','T','V'])for(const dir of ['-','+']){
+ const via=ringTour(roads,east,take,true,0,key+dir,null,true)
+ assert(via.legs.some(l=>l.turns.some(f=>f.name==='堀切JCT')))
+ assert(!via.legs.some(l=>l.code==='9'))
+ continuous(via.path)
+ via.legs.forEach(checkWindow)
+ let record=0
+ for(const [i,v] of via.visits.entries()){
+  record|=v.mask
+  if(i!==3)continue
+  for(const useSix of [false,true]){
+   const restart=ringTour(roads,east,take,true,record,'H-',null,useSix)
+   assert.equal(restart.paint.percent(restart.length),100)
+   const stop=via.legs.find(l=>l.visit===i+1).base
+   for(const [j,track] of restart.paint.tracks.entries()){
+    const original=via.paint.tracks[j]
+    assert(track.when.every((m,k)=>(m===0)===(original.when[k]<=stop)),key+dir+' '+track.code)
+   }
+  }
+ }
+ assert.equal(record,complete)
+ assert.equal(via.paint.percent(via.length),100)
 }

@@ -68,3 +68,16 @@ export function horikiriLinks(network){
    [up,[[6696,-7016],[6655,-7060],[6575,-7080],[6460,-7034]]],null)
  }
 }
+
+// The Misato inbound approach has two lanes toward Horikiri and one
+// toward Kohoku. Carry the extra lane until the common section takes over.
+export function kosugeLanes(lanes,code,rev,total,link){
+ const incoming=code==='6S'&&rev
+ const joining=link?.section==='kosuUp'&&rev
+ if(!incoming&&!joining)return
+ const extra=lanes.extra
+ lanes.extra=m=>{
+  const t=Math.max(0,Math.min(1,incoming?(m-total+980)/210:(link.start+560-m)/150))
+  return Math.max(extra(m),3.5*t*t*(3-2*t))
+ }
+}

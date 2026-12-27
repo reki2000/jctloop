@@ -330,3 +330,11 @@ for(const rev of [false,true]){
  assert.equal(deck.x,0)
  assert.equal(deck.own-deck.other,rev?10.5:-10.5)
 }
+import {kosugeLanes} from './horikiri.js'
+const approach={extra:()=>0},toHori={extra:()=>0}
+kosugeLanes(approach,'6S',true,10250)
+kosugeLanes(toHori,'C2',true,56550,east.kosuUp.left)
+assert.equal(approach.extra(east.kosuUp.at),3.5)
+assert.equal(approach.extra(east.kosuUp.at-800),0)
+assert.equal(toHori.extra(east.kosuUp.left.start),3.5)
+assert.equal(toHori.extra(east.kosuUp.left.start+560),0)
