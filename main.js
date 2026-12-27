@@ -73,6 +73,7 @@ function reset(start=0,link=false){
   if(take.at>=start)pending.push(take)
   pending.sort((a,b)=>a.at-b.at)
  }
+ if(link===east.oiEast.left)pending.unshift(east.oiLink)
  if(link===east.ginza.left)pending.unshift(east.ueno)
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,link)
@@ -109,8 +110,8 @@ function reset(start=0,link=false){
  if(idx===6&&!auto&&rid===east.bayEast.rid){
   // The far-left lane leaves with its ramp. Restore it progressively
   // after the gore, allowing for the fourth lane ending at Shinonome.
-  const splits=(reverse?[east.bayWest,east.shinonomeWest,east.ariakeWest]:
-   [east.ariakeEast,east.shinonomeEast,east.bayEast]).map(f=>[f.at,lanes.extra(f.at)-3.5])
+  const splits=(reverse?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest]:
+   [east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]).map(f=>[f.at,lanes.extra(f.at)-3.5])
   const extra=lanes.extra
   lanes.extra=m=>{
    const width=extra(m)

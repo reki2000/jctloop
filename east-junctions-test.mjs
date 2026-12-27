@@ -89,8 +89,8 @@ for(const x of [-2,0,2]){
 }
 for(const f of [east.bayEast,east.bayWest]){
  const {left,rev}=f
- assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),rev?[f,east.shinonomeWest,east.ariakeWest]:[east.ariakeEast,east.shinonomeEast,f])
- assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),rev?[east.shinonomeWest,east.ariakeWest]:[])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,0),rev?[f,east.shinonomeWest,east.ariakeWest,east.oiWest]:[east.oiEast,east.ariakeEast,east.shinonomeEast,f])
+ assert.deepEqual(upcoming(n,east,k,f.rid,rev,east.tatsumi[rev?'right':'left'].start),rev?[east.shinonomeWest,east.ariakeWest,east.oiWest]:[])
  assert.equal(follow(f,f.at-1,f.at,-9),left)
  for(const x of [-6,-2,2])assert.equal(follow(f,f.at-1,f.at,x),undefined)
  assert.equal(left.stop[1],rev?'辰巳第二PA':'辰巳第一PA')
@@ -169,3 +169,31 @@ for(const [leg,next] of [[east.hamaIn.right,east.shibaOut],[east.shibaOut.left,e
  [east.ariakeWest.left,east.shibaUp],[east.shibaUp.left,east.hamaUp]]){
  assert.equal(upcoming(n,east,k,leg.rid,leg.rev,leg.start).find(f=>f.name!==leg.name),next)
 }
+
+// Oi: the Haneda connector branches from the eastbound C2 ramp only.
+const {oiEast,oiWest,oiLink,oiIn}=east
+for(const [f,side,code,rev] of [
+ [oiEast,-6,'C2',true],[oiWest,-6,'C2',true],
+ [oiLink,-2,'1H',true],[oiIn,-2,'B',false],[oiIn,2,'B',true]
+]){
+ const leg=follow(f,f.at-3,f.at+4,side),j=leg.start/25,i=f.at/25
+ assert.equal(n[leg.rid].code,code)
+ assert.equal(leg.rev,rev)
+ const src=f===oiLink?oiEast.left.path:f.rev?n[f.rid].path.slice().reverse():n[f.rid].path
+ assert.deepEqual(leg.path.slice(j-3,j+2),src.slice(i-3,i+2))
+ assert.equal(forkView(null,leg).path.length,13)
+ const dest=rev?n[leg.rid].path.slice().reverse():n[leg.rid].path
+ assert.deepEqual(leg.path.slice(j+45),dest.slice(j+45))
+ for(let k=j+1;k<j+45;k++){
+  const delta=Math.hypot(...leg.path[k].map((v,h)=>v-leg.path[k-1][h]))
+  assert(delta>20&&delta<29,f.section+' '+delta)
+ }
+}
+for(const f of [oiEast,oiWest,oiLink]){
+ assert.equal(follow(f,f.at-1,f.at,2),undefined)
+ assert.equal(follow(f,f.at-1,f.at,0),undefined)
+}
+assert.equal(oiLink.at-oiEast.left.start,375)
+assert(activate(oiLink)>oiEast.left.start+240)
+assert.equal(upcoming(n,east,k,oiIn.rid,false,oiIn.at-500)[0],oiIn)
+assert.equal(upcoming(n,east,k,oiWest.left.rid,true,oiWest.left.start).length,0)

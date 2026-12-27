@@ -83,6 +83,9 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['C2','大井 内回り → 有明・横浜','Oi inner → Ariake / Yokohama','大井JCT'],
+   ['B','大井 東行き → 新宿・芝浦・有明','Oi east → Shinjuku / Shibaura / Ariake','大井JCT'],
+   ['B','大井 西行き → 新宿・横浜','Oi west → Shinjuku / Yokohama','大井JCT',true],
    ['C1','浜崎橋 内回り → 銀座・羽田','Hamazakibashi inner → Ginza / Haneda','浜崎橋JCT'],
    ['C1','浜崎橋 外回り → 羽田・芝公園','Hamazakibashi outer → Haneda / Shibakoen','浜崎橋JCT',true],
    ['1H','浜崎橋 上り → 芝公園・銀座','Hamazakibashi inbound → Shibakoen / Ginza','浜崎橋JCT',true],

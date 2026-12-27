@@ -71,6 +71,7 @@ export function eastJunctions(network){
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
  const list=network[rid].code==='C1'?(rev?[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,east.ginza]):
+  !rev&&rid===east.oiIn.rid?[east.oiIn]:
   rid===east.hamaUp.rid?[rev?east.hamaUp:east.shibaOut]:
   rid===east.ariake.rid?[rev?east.shibaUp:east.ariake]:
   !rev&&rid===east.shinonome.rid?[east.shinonome]:
@@ -79,12 +80,13 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rev&&rid===east.miyakeUp.rid?[east.miyakeUp]:
   rev&&rid===east.ryoUp.rid?[east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
-  rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest]:[east.ariakeEast,east.shinonomeEast,east.bayEast]):
+  rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest]:[east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]):
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo]):[]
  return list.filter(f=>f.at>=start)
 }
 export function activate(fork){
+ if(fork.section==='oiLink')return fork.at-120
  if(['shibaOut','hamaUp'].includes(fork.section))return fork.at-300
  if(fork.section==="ueno")return 64
  return fork.at-(fork.section==='hako'||fork.section==='edoUp'?540:740)

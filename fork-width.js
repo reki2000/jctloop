@@ -1,6 +1,7 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ oiIn:{left:1,right:1,nose:70},oiLink:{left:1,right:1,nose:58},oiEast:{left:1,right:2,nose:75},oiWest:{left:1,right:2,nose:70},
  ...Object.fromEntries(['ariakeEast','ariakeWest','shinonomeEast','shinonomeWest'].map(key=>[key,{left:1,right:2,nose:68}])),
  hamaIn:{left:2,right:1,nose:60},hamaOut:{left:2,right:1,nose:60},hamaUp:{left:1,right:1,nose:68},
  shibaOut:{left:1,right:2,nose:80},ariake:{left:1,right:1,nose:72},shinonome:{left:1,right:1,nose:72},
@@ -63,6 +64,7 @@ export function approachWidth(fork,m){
 }
 export function grade(fork,m,side){
  if(m<=18||m>=364)return 0
+ if(fork?.section==='oiIn'&&side===1)return 6.5*smooth((m-18)/150)*(1-smooth((m-240)/124))
  if(fork?.shift&&fork.section.endsWith("West")&&side===-1)return 6.5*smooth((m-18)/136)*(1-smooth((m-210)/154))
  if(['hamaIn','hamaOut','hamaUp','shibaOut','ariake','shinonome','ichiIn','ichiOut','ichiUp','taniIn','taniOut','taniUp','edo','hako','edoUp','hakoUp','fukagawa'].includes(fork?.section)){
   const rise=smooth((m-18)/145)*(1-smooth((m-178)/186))
