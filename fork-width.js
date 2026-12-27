@@ -1,6 +1,8 @@
-// Counts at the split, read from the Shutoko Takebashi diagram.
+// Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ edo:{left:2,right:1,nose:48},
+ hako:{left:2,right:1,nose:48},
  kanda:{left:2,right:1,nose:56},
  inner:{left:1,right:2,nose:48},
  outer:{left:1,right:2,nose:52},
@@ -38,7 +40,12 @@ export function approachWidth(fork,m){
  return fork?.section==='outer'&&fork.side===-1&&m<0?4.5*smooth((m+230)/135):0
 }
 export function grade(fork,m,side){
- if(fork?.section!=='outer'||m<=18||m>=364)return 0
+ if(m<=18||m>=364)return 0
+ if(fork?.section==='edo'||fork?.section==='hako'){
+  const rise=smooth((m-18)/145)*(1-smooth((m-178)/186))
+  return rise*(side===1?4.6:-.8)
+ }
+ if(fork?.section!=='outer')return 0
  const rise=smooth((m-18)/150)*(1-smooth((m-184)/180))
  return rise*(side===1?5.7:-1.3)
 }

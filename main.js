@@ -1,3 +1,4 @@
+import {eastJunctions,upcoming,activate} from './east-junctions.js'
 import {kandabashi} from './kandabashi.js'
 import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
@@ -38,13 +39,15 @@ const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
-const choices=approaches(network)
-let joined=false,choice,visibleFork,pendingFork,historic=false
+const choices=approaches(network),east=eastJunctions(network)
+let joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 function section(){
  let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  offset=west?Math.max(0,Math.floor(d/3000)*3000-600):0
- let len=route(west?p.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
+ // Continue the visible approach past the C1 seam to show both exits.
+ const renderPath=choice?.section==='edo'?p.slice(0,-3).concat(choice.left.path.slice(0,16)):p
+ let len=route(west?renderPath.slice(offset/spacing,offset/spacing+4800/spacing+1):p,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,towers,idx===6&&reverse,idx<5?localJunctions:null)
 }
@@ -52,21 +55,19 @@ function reset(start=0,link=false){
  const shift=start-d
  joined=!!link
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
- pendingFork=idx===6&&!auto&&reverse&&network[rid].code==='C1'?kandabashi(network,historic):null
- if(pendingFork&&start>=pendingFork.at-800){
-  choice=pendingFork
-  pendingFork=null
- }
+ pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
+ if(link===east.edo.right)pending.unshift(choices.find(f=>f.section==="outer"))
+ while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,link)
  if(!link)topSpeed=0;best=0
  try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(link){
   paths[6]=link.path
-  ev=ev.filter(e=>e[1]!==(link.name||'竹橋JCT'))
+  if(link.rid!==east.edo.rid||link.section!=="edo")ev=ev.filter(e=>e[1]!==(link.name||'竹橋JCT'))
  }
  if(choice?.path)paths[6]=choice.path
- for(const item of [choice,pendingFork].filter(Boolean)){
+ for(const item of [choice,...pending].filter(Boolean)){
   const fork=ev.find(e=>e[1]===(item.name||'竹橋JCT'))
   fork[0]=item.at
   fork[7]=item.ja
@@ -88,7 +89,7 @@ function reset(start=0,link=false){
  markers=[...guidance.slice(0,-1),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
  section()
  guidance.at(-1)[0]=L
- if(choice?.path)guidance.pop() // Both branches continue onto C1.
+ if(choice?.path||[choice,...pending].includes(east.edo))guidance.pop() // Both directions continue beyond this course boundary.
  if(looping())guidance.splice(-1,1,[L,'周回ライン','Lap line','lap'])
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
@@ -318,9 +319,8 @@ function loop(now){
   chapter=link.start
   reset(link.start+d-choice.at,link)
  }
- if(pendingFork&&d>=pendingFork.at-800){
-  choice=pendingFork
-  pendingFork=null
+ if(pending.length&&d>=activate(pending[0])){
+  choice=pending.shift()
   visibleFork=forkView(choice)
   section()
  }

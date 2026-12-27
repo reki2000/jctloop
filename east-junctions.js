@@ -1,0 +1,48 @@
+// Direction pairs from Shutoko's Edobashi and Hakozaki diagrams.
+// The 25 m game coordinates below are interpolated, not survey points.
+export function eastJunctions(network){
+ const id=code=>network.findIndex(r=>r.code===code)
+ const c=id('C1'),six=id('6M'),nine=id('9')
+ const outer=network[c].path.slice().reverse()
+ const m=network[six].path.slice(),f=network[nine].path.slice()
+ const at=(outer.length-3)*25
+ const entry=outer.slice(-3,-1)
+ // C1's sampling seam lies in the middle of the turn toward Ginza.
+ // Start the next lap with the same position and tangent as the approach.
+ const ginza=outer.slice()
+ ginza.splice(0,6,...entry,[2590,-440,4],[2590,-416,4],[2577,-393,3],[2559,-370,3])
+ m.splice(0,6,...entry,[2603,-457,4],[2628,-448,4],[2651,-433,4],[2672,-414,3])
+ for(let i=6;i<21;i++){
+  const [x,z,h]=m[i],q=(21-i)/15
+  m[i]=[x-15*q,z-40*q,h]
+ }
+ for(let i=6;i<19;i++){
+  const [x,z,h]=outer[i],q=(19-i)/13
+  ginza[i]=[x+16*q,z-25*q,h]
+ }
+ const edo={section:'edo',rid:c,rev:true,name:'江戸橋JCT',at,side:1,
+  ja:'左 6 箱崎・向島　／　右 C1 銀座',en:'Left 6 Hakozaki / Right C1 Ginza',
+  left:{section:'edo',rid:six,rev:false,name:'江戸橋JCT',side:1,path:m,alt:ginza.slice(0,13),start:0},
+  right:{section:'edo',rid:c,rev:true,name:'江戸橋JCT',side:-1,path:ginza,alt:m.slice(0,13),start:0}}
+ const i=network[six].ev.find(e=>e[1]==='箱崎JCT')[0]/25-2
+ const through=m.slice(i,i+13)
+ f.splice(0,5,through[0],through[1],[3285,-156,2],[3305,-140,2],[3320,-119,2])
+ for(let j=5;j<18;j++){
+  const [x,z,h]=f[j],q=(18-j)/13
+  f[j]=[x-28*q,z-35*q,h]
+ }
+ const hako={section:'hako',rid:six,rev:false,name:'箱崎JCT',at:i*25,side:1,
+  ja:'左 6 両国・向島　／　右 9 深川・湾岸線',en:'Left 6 Ryogoku / Right 9 Fukagawa',
+  right:{section:'hako',rid:nine,rev:false,name:'箱崎JCT',side:-1,path:f,alt:through,start:0}}
+ return {edo,hako}
+}
+
+// Keep the current fork visible until both legs are behind the driver.
+export function upcoming(network,east,kanda,rid,rev,start){
+ const list=rev&&network[rid].code==='C1'?[kanda,east.edo]:
+  !rev&&rid===east.hako.rid?[east.hako]:[]
+ return list.filter(f=>f.at>=start)
+}
+export function activate(fork){
+ return fork.at-(fork.section==='hako'?540:740)
+}

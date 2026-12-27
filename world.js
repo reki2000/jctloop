@@ -366,8 +366,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(base+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
- block(d,s*5,4,.115,8,.115,0x404b60)
- block(d,s*4.35,8.32,1.54,.095,.13,0x566178,-s*.45)
+ block(d,s*5,4,.19,8,.19,0x404b60)
+ block(d,s*4.35,8.32,1.54,.16,.19,0x566178,-s*.45)
  block(d,s*3.34,8.64,1,.09,.33,0xfff2bf)
  let lamp=glow(track,0,0,0,3.3,2.5,0xffc175);lamp.position.copy(at(d,s*3.34,8.58));lamps.push(lamp)
  }}
@@ -377,8 +377,9 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   if((d+base)%40===0){
    if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x596579)
    else if(y>6)for(let s of [-1,1])block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
-   if(x>10.8||y>0){block(d,x+4.95,y+4,.13,8,.13,0x637287)
-   block(d,x+4,y+8,2,.1,.22,0xffe8bc)}
+   if(x>10.8||y>0){block(d,x+4.95,y+4,.22,8,.22,0x495365)
+   block(d,x+4,y+8,2.15,.19,.3,0x495365)
+   block(d,x+3.68,y+7.87,1.4,.1,.24,0xffe8bc)}
   }
  }
  // Draw the unselected leg from the same samples used for driving.
@@ -513,7 +514,43 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    parts.push([o.matrix.clone(),0xffbc36])
   }
  }
+ // Direction colours on the approach to Hakozaki from Edobashi.
+ if(fork?.section==='hako'&&split>0){
+  for(let m=split-300;m<split-8;m+=8){
+   for(const side of [-1,1]){
+    const color=side<0?0xe54945:0x2496ff
+    block(m,side*2,.037,.26,.025,5,color)
+    if((split-m)%32===12){
+     for(let k=0;k<8;k++)for(const sign of [-1,1])
+      block(m+2-k*.18,side*2+sign*k*.095,.053,.23,.018,.25,color)
+    }
+   }
+  }
+ }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
+  if((j==='江戸橋JCT'||j==='箱崎JCT')&&hint.startsWith('左 6')){
+   const hako=j==='箱崎JCT'
+   for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
+   for(const h of [5.6,7.65])block(pos,0,h,10.7,.14,.35,0x95a7b2)
+   for(const side of [-1,1]){
+    const left=side<0
+    const [code,jp,en]=left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
+     hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
+    plate(pos,side*2.48,6.63,4.87,2.23,c=>{
+     c.fillStyle='#005f39';c.fillRect(0,0,512,192)
+     c.strokeStyle=c.fillStyle='white';c.lineWidth=5;c.strokeRect(5,5,502,182)
+     c.textAlign='center'
+     c.beginPath();c.arc(66,60,39,0,Math.PI*2);c.stroke()
+     c.font='bold 40px Arial';c.fillText(code,66,75)
+     c.font='bold 53px sans-serif';c.fillText(jp,296,72,340)
+     c.font='bold 28px Arial';c.fillText(en,296,110,340)
+     c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
+     c.fillStyle=hako?(left?'#ff7370':'#64c7ff'):'#fff'
+     c.font='bold 78px sans-serif';c.fillText(left?'↑':'↗',66,168)
+    })
+   }
+   continue
+  }
   if(outer&&fork.side<0&&j==='竹橋JCT'&&split-pos<=160){
    // Two direction panels and the central junction name on a common truss.
    const width=10.6+added(pos)
