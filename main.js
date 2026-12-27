@@ -1,3 +1,4 @@
+import {complete} from './ring-planner.js'
 import {paintRings,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
 import {spiralSpeed} from './ohashi.js'
@@ -50,7 +51,17 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
-let tour=null
+let tour=null,ringRecord=0
+try{ringRecord=Number(localStorage.getItem('ring-sectors-v1'))&complete}catch{}
+function advanceTour(){
+ const visit=tour.current.visit
+ tour.advance()
+ if(!tour.index)lap++
+ if(tour.done===null||tour.finished||visit===tour.current.visit)return
+ ringRecord=(ringRecord|tour.visits[visit].mask)&complete
+ if(ringRecord===complete){tour.finished=true;ringRecord=0}
+ try{localStorage.setItem('ring-sectors-v1',String(ringRecord))}catch{}
+}
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 function section(){
@@ -272,6 +283,17 @@ function options(demo=false){
  const launch=(i,r,c,archive=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive)}
  const loops=document.createElement('section')
  loops.innerHTML='<h3>'+t(demo?'連続周回　／　オートデモ':'環状線','C1 · C2 '+(demo?' / Continuous laps':''))+'</h3><div class="loopGrid"></div>'
+ if(demo){
+  const course=ringTour(network,east,choices,true,ringRecord)
+  const b=document.createElement('button')
+  b.className='loopPick';b.id='ringAdaptive'
+  b.innerHTML='C1 ⇄ C2　'+t('未走行優先','Explore gaps')+'<small>'+
+   (ringRecord?t('保存済み ','Saved ')+course.paint.percent(0)+'% · ':'')+
+   course.visits.length+t('回乗り換え',' transfers')+' · '+km(course.length)+'</small>'
+  preview(b,course.path)
+  b.onclick=()=>start(true,false,course)
+  loops.lastChild.append(b)
+ }
  if(demo)for(const full of [true,false]){
   const course=ringTour(network,east,choices,full)
   const b=document.createElement('button');b.className='loopPick';b.id=full?'ringFull':'ringTransfer'
@@ -596,7 +618,7 @@ function loop(now){
   const dx=choice.shared?(link===choice.left?7:0):choice.shift||(choice.section==="bayNine"?7.5:0)
   if(dx){x+=dx;drag.shift(dx)}
   if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
-  if(tour){tour.advance();if(!tour.index)lap++}
+  if(tour)advanceTour()
   rid=link.rid
   reverse=link.rev
   chapter=link.start
@@ -625,8 +647,7 @@ function loop(now){
  topSpeed=Math.max(topSpeed,v)
  if(d>=L&&tour){
   const overshoot=d-L
-  tour.advance()
-  if(!tour.index)lap++
+  advanceTour()
   reset(overshoot,false,true)
  }else if(d>=L&&looping()){
   d-=L;lap++;prev=-Infinity;stamp=''

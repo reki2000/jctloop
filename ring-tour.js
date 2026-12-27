@@ -1,6 +1,8 @@
+import {planRings,sectors} from './ring-planner.js'
 // Keep the route's own 25 m coordinates for scenery, and a continuous
 // distance for preview, progress, speed planning and the next four stops.
-export function ringTour(network,east,choices,full=true){
+export function ringTour(network,east,choices,full=true,done=null){
+ const steps=done===null?null:planRings(network,done)
  const legs=[],path=[],visits=[]
  let rid=network.findIndex(r=>r.code==='C1'),rev=true,entry=full?east.hamaUp.left:east.edoUp.left
  function leg(fork,side,destination,english){
@@ -25,10 +27,11 @@ export function ringTour(network,east,choices,full=true){
   entry=fork?fork[side]:null
   if(entry){rid=entry.rid;rev=entry.rev}
  }
- transfers(network,east,choices,leg,full,visits)
+ transfers(network,east,choices,leg,steps?steps.map(e=>e.arc):full?weave:south,visits)
+ if(steps)visits.forEach((v,i)=>v.mask=steps[i].mask)
  const length=path.length*25
  path.push(path[0])
- return {legs,path,length,full,visits,paint:coverage(network,legs),index:0,get current(){return legs[this.index]},
+ return {legs,path,length,full,visits,done,paint:coverage(network,legs,done),index:0,get current(){return legs[this.index]},
   distance(d){return this.current.base+d-this.current.start},
   advance(){this.index=(this.index+1)%legs.length;return this.current}}
 }
@@ -116,9 +119,9 @@ const weave=['H-V','V+H','H+E','E+V','V+H','H-V','V-T','T-E',
  'E+V','V-E','E-H','H+T','T-E','E-H']
 const south=['E-H','H+E']
 
-function transfers(network,east,choices,leg,full,visits){
+function transfers(network,east,choices,leg,arcs,visits){
  const bay=bayshore(network),take=s=>choices.find(f=>f.section===s)
- const arcs=full?weave:south
+
  for(let i=0;i<arcs.length;i++){
   const [from,direction,to]=arcs[i],ring=i%2===0?'C1':'C2'
   const rev=direction==='-',outer=arcs[(i+1)%arcs.length][1]==='-'
@@ -174,12 +177,22 @@ function transfers(network,east,choices,leg,full,visits){
 
 // Count each directed interval once. The ramp nose and the merge lie on
 // opposite sides of a JCT, so measure progress between junction centres.
-function coverage(network,legs){
+function coverage(network,legs,done){
  const tracks=[]
  for(const road of network.filter(r=>r.code==='C1'||r.code==='C2')){
   const last=road.path.length-1
   for(const rev of [false,true]){
    const when=new Float64Array(last).fill(Infinity)
+   if(done){
+    const bounds=sectors(road,rev)
+    for(let k=0;k<4;k++){
+     const {start,bit}=bounds[k]
+     if(!(done&bit))continue
+     const end=bounds[(k+1)%4].start
+     if(end<start)when.fill(0,start)
+     when.fill(0,end<start?0:start,end)
+    }
+   }
    for(const l of legs){
     if(l.code!==road.code||l.rev!==rev)continue
     const from=l.entry?.spiral?.end??l.start

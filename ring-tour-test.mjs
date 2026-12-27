@@ -9,10 +9,17 @@ import {demoLimit,accelerate} from './navigation.js'
 
 const roads=JSON.parse(readFileSync('public/network.json')).map(r=>({...r,path:smoothRoad(r.path)}))
 const east=eastJunctions(roads),take=approaches(roads)
-for(const full of [false,true]){
- const tour=ringTour(roads,east,take,full)
+let saved=0
+const first=ringTour(roads,east,take,true,0)
+assert.deepEqual(new Set(first.visits.map(v=>v.turns[0][0])),new Set(['谷町JCT','辰巳JCT','竹橋JCT','大橋JCT','江戸橋JCT','有明JCT']))
+const checkpoints=first.visits.map(v=>saved=(saved|v.mask)&65535)
+assert.equal(saved,65535)
+for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==65535))]){
+ const full=done!==false
+ const tour=ringTour(roads,east,take,full,done===false?null:done)
  const {legs,path,length}=tour
- assert.equal(length,full?280700:17000)
+ if(!done)assert.equal(length,!full?17000:done===null?280700:241650)
+ if(done)assert(length<first.length)
  assert.deepEqual(path[0],path.at(-1))
  tour.ahead=tourStops(tour,l=>roads[l.rid].ev.map(([m,j,en])=>[l.rev?(l.points.length-1)*25-m:m,j,en]))
  assert.equal(tour.ahead.at(-4)[0],length+tour.ahead[0][0])
@@ -45,7 +52,7 @@ for(const full of [false,true]){
  }
  assert.equal(total,length)
  assert.equal(tour.index,0)
- assert.equal(tour.paint.percent(0),0)
+ assert.equal(tour.paint.percent(0)>0,!!done)
  if(full){
   assert.equal(tour.paint.percent(length),100)
   for(const t of tour.paint.tracks)assert(t.when.every(Number.isFinite))
@@ -55,7 +62,7 @@ for(const full of [false,true]){
    if(last!==leg.code)transfers++
    last=leg.code
   }
-  assert.equal(transfers,14)
+  assert.equal(transfers,done===null?14:tour.visits.length)
   assert(!legs.some(l=>l.start===0&&l.end===(l.points.length-1)*25))
  }else assert(tour.paint.percent(length)<100)
  for(let i=1;i<path.length;i++){
@@ -74,3 +81,15 @@ for(const full of [false,true]){
   console.log('Ring tour',length,'m',fast?'fast':'normal',Math.round(t),'s')
  }
 }
+const states=new Set([0])
+for(const done of states){
+ const tour=ringTour(roads,east,take,true,done)
+ assert.equal(tour.paint.percent(tour.length),100)
+ let m=done
+ for(const v of tour.visits){
+  m=(m|v.mask)&65535
+  if(m!==65535)states.add(m)
+ }
+ assert.equal(m,65535)
+}
+console.log('Verified reachable ring records',states.size)
