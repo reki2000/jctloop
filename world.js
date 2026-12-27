@@ -499,7 +499,9 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
+ const pa=events.find(e=>e[3]==='rest'&&/^辰巳(第一|第二)PA$/.test(e[1]))
  for(const {from,dir,linked,length} of ramps){
+  const parkingBay=pa&&linked&&Math.abs(from+dir*length-pa[0]-145)<1
   const point=(u,lift,outer)=>{
    const {edge,width,height}=crossSection(u,linked)
    return at(from+dir*u,edge-outer*width,lift+height)
@@ -507,6 +509,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   function band(a,b,y,h,mat,start=0){
    const points=[],uv=[]
    for(let u=start;u<length;u+=4){
+    if(parkingBay&&u>=120&&a>=.89)continue
     const next=Math.min(u+4,length)
     const A=point(u,y,a),B=point(u,h,b),C=point(next,h,b),D=point(next,y,a)
     for(const v of [A,B,C,A,C,D])points.push(v.x,v.y,v.z)
@@ -523,10 +526,32 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   band(0,0,-.42,.88,concrete,68)
   band(.96,1,.88,.88,rail)
   for(let u=12;u<length;u+=12){
+   if(parkingBay&&u>=120)continue
    const p=point(u,.78,1)
    o.position.copy(p);o.scale.set(.18,.16,.21);o.updateMatrix()
    parts.push([o.matrix.clone(),0xffbc36])
   }
+ }
+ if(pa){
+  const mid=pa[0]+145
+  // Parking apron follows the curved deck between the two tapers.
+  for(let i=-72;i<=72;i+=3){
+   const m=mid+i
+   block(m,-21,-1.85,8.1,.37,3.18,0x525760)
+   block(m,-25,-1.19,.28,1,3.15,0xa5acb1)
+   block(m,-20.8,-1.64,5.6,.04,.12,0xf0eee8)
+   if(i%24===0){
+    block(m,-24.6,1.2,.14,5.8,.14,0x79848e)
+    block(m,-24.1,4.1,1.2,.16,.45,0xffefc2)
+   }
+   if(Math.abs(i)===72)block(m,-21,-1.19,8,1,.26,0xa5acb1)
+  }
+  plate(mid+36,-23,1.2,4.3,1.65,c=>{
+   c.fillStyle='#105aa1';c.fillRect(0,0,512,192)
+   c.fillStyle='white';c.textAlign='center';c.font='bold 62px sans-serif'
+   c.fillText('P  '+pa[1],256,85,475)
+   c.font='36px sans-serif';c.fillText(pa[2],256,150)
+  })
  }
  // Direction colours on the approach to Hakozaki from Edobashi.
  if(fork?.section==='hako'&&split>0){
@@ -662,17 +687,29 @@ const incoming=Array.from({length:10},(_,i)=>{
  return r
 })
 for(const car of [...rivals,...incoming])shadeCar(car)
-export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0){
+export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
  const player=ev?model3:vela
  vela.visible=model3.visible=false
  for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
- align(player,d,x,.04,true);player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
+ function paPoint(m,h){
+  const p=parking.point(m+base)
+  return at(m,p.x,p.y+h,false,true)
+ }
+ if(parking){
+  player.position.copy(paPoint(d,.04))
+  player.lookAt(paPoint(d-2,.04))
+ }else align(player,d,x,.04,true)
+ player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.49
  for(const wheel of spinners)wheel.rotation.x=-d/.35
  const back=hood?.3:cam.aspect<.85?10:7.55
  cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
  cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
+ if(parking){
+  cam.position.copy(paPoint(d-back,hood?1.34:2.45))
+  cam.lookAt(paPoint(d+9,hood?1.16:.12))
+ }
  cam.fov=(cam.aspect<.9?68:54)+Math.min(v,95)*.14
  if(shot>=0){
   const portrait=cam.aspect<.95

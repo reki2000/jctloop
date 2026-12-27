@@ -6,6 +6,8 @@ import {eastJunctions,upcoming,activate} from './east-junctions.js'
 import {kandabashi} from './kandabashi.js'
 import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
+import {parkingAccess} from './parking.js'
+let parking
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
 import {tunnels} from './structures.js'
@@ -119,6 +121,7 @@ function reset(start=0,link=false){
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
+ parking=parkingAccess(link?.stop,trips)
  if(link){
   for(const car of traffic){
    car.d+=shift
@@ -341,6 +344,13 @@ function loop(now){
  turn=x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
+ const inside=parking?.active(d)
+ if(inside){
+  const limited=parking.speed(d,v,dt)
+  if(limited<v){gasOn=false;footBrake=!!brake||limited<v-6.1*dt}
+  v=limited
+  turn=0
+ }
  const atGate=!auto&&gates.some(g=>g-d<80&&g-d>-9)
  if(atGate){
   x+=((x<0?-2:2)-x)*Math.min(1,dt*8)
@@ -349,14 +359,19 @@ function loop(now){
  const added=visibleFork?approachWidth(visibleFork,d-visibleFork.at):0
  const left=-3.62-lanes.extra(d)-added
  if(!auto&&turn)drag.cancel()
- const input=auto||atGate?null:drag.steer(x,dt,left+.48,3.14)
+ const input=auto||atGate||inside?null:drag.steer(x,dt,left+.48,3.14)
  steer=input??(steer+(turn-steer)*Math.min(1,dt*7))
- x=clamp(x+steer*dt*5.4,auto?-2:left,auto?2:3.62)
- if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
+ if(!inside)x=clamp(x+steer*dt*5.4,auto?-2:left,auto?2:3.62)
+ if(!inside&&!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
  const before=d
  d+=v*dt
+ if(parking?.enter(before,d,x)||inside){
+  x=parking.point(d).x
+  steer=0
+  if(!inside||!parking.active(d))drag.cancel()
+ }
  const link=follow(choice,before,d,x)
- if(!auto&&!link)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
+ if(!auto&&!link&&!inside)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
   if(choice.section==="bayNine"){x+=7.5;drag.shift(7.5)}
   if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
@@ -405,10 +420,11 @@ function loop(now){
  currentSong=id=manualSong??id
  soundtrack(id,dt)
  let next=guidance.find(a=>a[0]>d)||guidance.at(-1),dist=next[0]-d
- let text=[en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
+ const inPA=parking?.active(d)
+ let text=[inPA,en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
  if(text!==stamp){
  stamp=text;el('title').textContent=names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
- el('station').innerHTML=['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ el('station').innerHTML=inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
@@ -418,7 +434,7 @@ function loop(now){
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*d/L+'%'
  if(Math.abs(prev-d)>(idx===5?160:4)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar)
+ draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar,-1,0,inPA?parking:null)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
