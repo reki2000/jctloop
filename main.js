@@ -49,7 +49,7 @@ let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
-import {city,route,draw,at,landscape} from './world.js'
+import {city,route,draw,at,landscape,localRain} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
@@ -220,7 +220,7 @@ function music(){
 function soundtrack(id,dt){
  let on=mode==='run'&&!muted&&!modal.open
  if(mode==='run'&&!modal.open)drive=transmission(dt,v,gasOn,footBrake)
- motor?.(on,v,drive.rpm,drive.load,footBrake,steer,wet,evCar)
+ motor?.(on,v,drive.rpm,drive.load,footBrake,steer,localRain(d-offset,wet),evCar)
  playMusic(id,dt,on,ctx)
 }
 function start(demo,archive=false,course=null){

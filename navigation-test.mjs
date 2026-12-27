@@ -18,3 +18,29 @@ for(const fast of [false,true])for(let weather=0;weather<3;weather++){
  assert.equal(i,route.length)
 }
 console.log('Demo ETA, wet/dry, normal/fast and direction checks passed')
+
+import {tunnels,exposedRain} from './structures.js'
+for(const reverse of [true,false]){
+ const ranges=tunnels('C2',55000,reverse)
+ const [a,b]=ranges.find(([a,b])=>b-a>10000)
+ for(let m=a;m<=b;m+=10)assert.equal(exposedRain(ranges,m,1),0)
+ assert.equal(exposedRain(ranges,b,1),0)
+}
+assert.equal(exposedRain([[150,450]],120,1),1)
+assert.equal(exposedRain([[150,450]],141,1),.5)
+assert.equal(exposedRain([[150,450]],460,1),0)
+assert.equal(exposedRain([[150,450]],478,1),1)
+let rainy=0
+for(let t=0;t<600;t++){
+ if(rainTarget(0,t)>0)rainy++
+ assert.equal(rainTarget(1,t),0)
+ assert.equal(rainTarget(2,t),1)
+}
+assert(rainy>60&&rainy<90)
+import {rainShelters} from './waterfront.js'
+for(const reverse of [true,false]){
+ const cover=rainShelters('CA',15000,reverse,[])
+ const sample=m=>exposedRain(cover,reverse?15000-m:m,1)
+ assert.equal(sample(4800),0)
+ assert.equal(sample(9500),1)
+}

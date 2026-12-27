@@ -7,6 +7,12 @@ const ice=lit(0xcdffff),lamp=lit(0xffbb45),signal=lit(0x63ffba),violet=lit(0x674
 // [station, main span, tower above sea, deck above sea, form, approach]
 // The sea plane is 12 m below the network datum. Approach lengths are
 // estimates, with a common saddle across Daikoku between the two spans.
+export const aquaBore=[240,9190]
+export function rainShelters(code,total,reverse,ranges){
+ if(code!=='CA')return ranges
+ const [a,b]=aquaBore
+ return [...ranges,reverse?[total-b,total-a]:[a,b]]
+}
 export const bridges={
  B:[[16500,460,172,61,'twin',1650],[19650,510,180,61,'single',1650]],
  '11':[[1500,570,126,62,'suspension',1450]]
@@ -31,7 +37,7 @@ function face(j,e,color='#124e63'){
   c.font='bold 73px Arial';c.fillText(e,512,226,950)
  }
 }
-export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,random,ramps}){
+export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
  const near=(d,pad=0)=>d>=offset-pad&&d<offset+length+pad
  const point=(d,x,y)=>at(d-offset,x,y)
  function gate(d,x,y,full,name,etc=false){
@@ -72,15 +78,15 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   const {edge,width,height}=crossSection(boothAt,linked)
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
- const code=net?.code
+ const code=localRainbow?'11':net?.code
  if(!['CA','B','K5','K3','11'].includes(code))return
- const total=(net.path.length-1)*25
+ const total=localRainbow?length:(net.path.length-1)*25
  const D=m=>reverse?total-m:m
  const X=x=>reverse?-x:x
  const box=(m,x,...args)=>bar(D(m),X(x),...args)
  const P=(m,x,y)=>point(D(m),X(x),y)
  const line=(a,b,w,mat)=>beam(P(...a),P(...b),w,mat)
- if(code==='CA'||code==='B'||code==='K5'||code==='11'){
+ if(!localRainbow&&(code==='CA'||code==='B'||code==='K5'||code==='11')){
   for(let i=0;i<13;i++){
    const d=offset+length*i/12
    if(code==='CA'&&D(d)>15000||code==='B'&&(D(d)<11000||D(d)>29000))continue
@@ -92,7 +98,7 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   }
  }
  if(code==='CA'){
-  for(let m=240;m<9190;m+=12)if(near(D(m),18)){
+  for(let m=aquaBore[0];m<aquaBore[1];m+=12)if(near(D(m),18)){
    box(m,0,10.25,13,.8,12.4,night)
    for(const s of [-1,1]){
     box(m,s*5.44,3.35,.4,7,12.35,steel)
@@ -125,10 +131,11 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
  // The carriageway frame already flips on reverse runs. Keep the pylons
  // outside both shoulders and the single cable plane over the median.
  if(code==='B'||code==='11'){
-  for(const [mid,span,height,deck,kind] of bridges[code]){
+  for(const [station,span,height,deck,kind] of bridges[code]){
+   const mid=localRainbow||station
    const top=height-deck
    if(!near(D(mid),1000))continue
-   for(const side of [-1,1])for(let delta=span/2+85;delta<1450;delta+=85){
+   if(!localRainbow)for(const side of [-1,1])for(let delta=span/2+85;delta<1450;delta+=85){
     const m=mid+side*delta
     if(!near(D(m),90))continue
     const rise=P(m,0,0).y+12

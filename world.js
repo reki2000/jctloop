@@ -8,9 +8,9 @@ import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
-import {interchange,underground,tunnels} from './structures.js'
+import {interchange,underground,tunnels,exposedRain} from './structures.js'
 import {equipment} from './roadside.js'
-import {bridgeElevation,roadside} from './waterfront.js'
+import {bridgeElevation,roadside,rainShelters} from './waterfront.js'
 import {junctions} from './junctions.js'
 import {westDistance} from './routes.js'
 import {surface,tunnelProfile} from './tunnel-depth.js'
@@ -219,7 +219,7 @@ let landmarkGrid='local'
 const signFaces=[]
 let rotaryPlate=null
 let alternatePoint
-let widen=()=>0,ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
+let widen=()=>0,ranges=[],shelters=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
 export function at(d,x=0,y=0,opposite=false,physical=false){
  let t=T.MathUtils.clamp(d/L,0,1),p=long?curve.getPoint(t):curve.getPointAt(t),dir=long?curve.getTangent(t):curve.getTangentAt(t)
  const deck=layout(base+d)
@@ -277,6 +277,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+165,b]:[a,b])
  }
  if(spiral||slope)ranges.sort((a,b)=>a[0]-b[0])
+ shelters=rainShelters(roadCode,total,reverse,ranges)
  const level=(m,h)=>rampHeight(slope,m,spiralHeight(spiral,m,depth(reverse?total-m:m,bridgeElevation(roadCode,reverse?total-m:m,h))))
  curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
   const m=i*spacing+origin
@@ -830,6 +831,7 @@ const incoming=Array.from({length:10},(_,i)=>{
  return r
 })
 for(const car of [...rivals,...incoming])shadeCar(car)
+export const localRain=(d,wet)=>exposedRain(shelters,base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
  const player=ev?model3:vela
  vela.visible=model3.visible=false
@@ -869,15 +871,16 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  }
  cam.updateProjectionMatrix()
  sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.wet.value=wet
- scene.fog.density=.00165+wet*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
+ const precipitation=localRain(d,wet)
+ scene.fog.density=.00165+precipitation*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
  sun.target.position.copy(at(d+9))
  sun.position.copy(sun.target.position).add(new V(-48,22+day*38,25))
  scene.environmentIntensity=.48+day*.84
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet)
- roadMat.specular.setScalar(.08+wet*.75)
+ roadMat.specular.setScalar(.08+precipitation*.75)
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=1-day*.88}
- lines.visible=wet>.01;lines.material.opacity=.39*wet;lines.position.copy(cam.position);lines.position.y-=7
+ lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
@@ -973,7 +976,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  const isMountain=west&&(!net||net.code==='E1')
  if(!isMountain)underground({ranges,offset,length:L,bar,panel,layout,fork,extra:m=>widen(m-offset)})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
- roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})
+ roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
  const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
  if(net&&!isE1){
@@ -1131,7 +1134,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
      for(let j=0;j<16;j++)for(let k=0;k<2;k++)bar(end-2+k*.6,j*.6-4.5,.042,.6,.02,.6,(k+j)%2?white:navy)
    }
  }
- if(bridge&&nearby(bridge,600)){
+ if(west&&bridge&&nearby(bridge,600)){
    for(let z of [-230,230]){
      for(let s of [-1,1])bar(bridge+z,s*7,30,3,99,4,railWhite)
      for(let y of [16,66,76])bar(bridge+z,0,y,15,3,4,railWhite)

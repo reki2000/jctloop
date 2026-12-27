@@ -5,7 +5,14 @@ export function demoLimit(plan,d,v,dt,wet){
  return limit*(1-wet*.18)
 }
 export const accelerate=(plan,v,limit,fast,dt)=>v+Math.min((fast?16:9)*dt,Math.max(-(plan.brake+3)*dt,limit-v))
-export const rainTarget=(weather,run)=>weather===0?Math.min(1,Math.max(0,-Math.cos(run*.082)*1.45)):weather===1?0:1
+// Three showers per ten minutes, with dry gaps between them.
+const showers=[[105,131],[282,316],[513,537]]
+export function rainTarget(weather,run){
+ if(weather!==0)return weather===1?0:1
+ const t=run%600
+ for(const [a,b] of showers)if(t>a&&t<b)return Math.min(1,(t-a)/6,(b-t)/7)
+ return 0
+}
 
 // Predict on the simulation clock, including the same acceleration and weather
 // transitions as the actual demo. Pausing the simulation also freezes the ETA.

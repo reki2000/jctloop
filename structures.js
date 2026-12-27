@@ -5,6 +5,17 @@ import data from './structures.json' with {type:'json'}
 import * as T from 'three'
 const [tubes,segments]=data
 const V=T.Vector3,up=new V(0,1,0)
+// Distances are absolute stations in driving order, including reverse trips.
+// Fade outside portals, keeping both the car and trailing camera sheltered.
+export function exposedRain(ranges,m,wet){
+ if(!wet)return 0
+ let exposure=1
+ for(const [a,b] of ranges){
+  if(m>=a&&m<=b+10)return 0
+  exposure=Math.min(exposure,(m<a?a-m:m-b-10)/18)
+ }
+ return wet*exposure
+}
 export function tunnels(code,total,reverse){
  // Bridge short classification gaps in the continuous Yamate Tunnel.
  const runs=[]
