@@ -533,14 +533,16 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT')&&hint.startsWith('左 ')){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT')&&hint.startsWith('左 ')){
    const inbound=roadCode==='6M'&&reverse
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,0,h,10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
-    const [code,jp,en]=j==='両国JCT'?
+    const [code,jp,en]=j==='辰巳JCT'?
+     (left?['B','千葉　東関東道','Chiba   Higashi-Kanto']:['B','空港中央　横浜','Haneda Airport   Yokohama']):
+     j==='両国JCT'?
      (left?['6','向島　三郷','Mukojima   Misato']:['7','錦糸町　京葉道','Kinshicho   Keiyo']):
      j==='江戸橋JCT 上野分岐'?
      (left?['C1','神田橋','Kandabashi']:['1','上野　本町','Ueno   Honcho']):
@@ -563,7 +565,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      c.font='bold 28px Arial';c.fillText(en,296,110,340)
      c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
      c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     c.font='bold 78px sans-serif';c.fillText((inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
+     c.font='bold 78px sans-serif';c.fillText(j==='辰巳JCT'?(left?'↖':'↗'):(inbound||roadCode==='9')?(left?'↖':'↑'):(left?'↑':'↗'),66,168)
     })
    }
    continue

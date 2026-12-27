@@ -66,5 +66,23 @@ export function cityLinks(network){
  const ryoUp={section:'ryoUp',name:'両国JCT',rid:seven,rev:true,at:(inbound.length-3)*25,
   seam:true,only:true,ja:'6 箱崎・江戸橋方面',en:'6 Hakozaki / Edobashi',
   left:{rid:six,rev:true,section:'ryoUp',only:true,name:'両国JCT',path:towardHako,start:r*25}}
- return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp}
+ // Route 9 ends at a split onto the two directions of the Bayshore.
+ const bay=id('B'),coast=network[bay].path
+ const t=f.length-10,approach9=f.slice(t,t+2)
+ function bayRamp(rev,end,points){
+  const path=rev?coast.slice().reverse():coast.slice()
+  const finish=rev?path.length-1-end:end
+  const start=finish-points.length-2
+  const turn=points.map(([x,z],i)=>[x,z,1+(path[finish][2]-1)*(i+1)/(points.length+1)])
+  path.splice(start-3,finish-start+3,...f.slice(t-3,t),...approach9,...turn)
+  return {rid:bay,rev,path,start:start*25}
+ }
+ const tatsumi=pair('tatsumi','辰巳JCT',nine,false,t*25,
+  '左 B 千葉・東関東道 ／ 右 B 空港中央・横浜','Left B Chiba / Right B Haneda Airport · Yokohama',
+  bayRamp(false,1911,[[5657,3794],[5667,3819],[5681,3842],[5698,3863],
+   [5719,3882],[5741,3897],[5765,3906],[5790,3910],[5815,3909]]),
+  bayRamp(true,1896,[[5653,3794],[5653,3819],[5651,3844],[5647,3869],
+   [5641,3893],[5632,3916],[5621,3938],[5608,3959],[5592,3978],
+   [5574,3995],[5554,4010],[5533,4023],[5511,4034]]))
+ return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp,tatsumi}
 }

@@ -12,6 +12,9 @@ assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
 assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
 assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo])
+assert.deepEqual(upcoming(n,east,k,hako.right.rid,false,hako.right.start),[east.tatsumi])
+assert.equal(east.tatsumi.left.rev,false)
+assert.equal(east.tatsumi.right.rev,true)
 assert.equal(fukagawa.left.rev,true)
 assert.equal(fukagawa.right.rev,false)
 assert(activate(ueno)>48&&activate(ueno)<ueno.at)
@@ -26,6 +29,7 @@ assert(activate(edo)>k.at+300)
 assert(activate(hako)>300)
 for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],[hako,2,'9'],
  [hakoUp,-2,'9'],[hakoUp,2,'6M'],[edoUp,-2,'C1'],[edoUp,2,'C1'],
+ [east.tatsumi,-2,'B'],[east.tatsumi,2,'B'],
  [east.ryo,-2,'6M'],[east.ryo,2,'7'],
  [ginza,-2,'C1'],[ginza,2,'6M'],[ueno,-2,'C1'],[ueno,2,'1U'],
  [fukagawa,-2,'6M'],[fukagawa,2,'6M']]){
