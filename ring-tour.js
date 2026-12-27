@@ -2,10 +2,12 @@ import {roundSeam} from './road-window.js'
 import {planRings,sectors} from './ring-planner.js'
 // Keep the route's own 25 m coordinates for scenery, and a continuous
 // distance for preview, progress, speed planning and the next four stops.
-export function ringTour(network,east,choices,full=true,done=null){
- const steps=done===null?null:planRings(network,done)
+export function ringTour(network,east,choices,full=true,done=null,origin='H-'){
+ const steps=done===null?null:planRings(network,done,origin)
  const legs=[],path=[],visits=[]
- let rid=network.findIndex(r=>r.code==='C1'),rev=true,entry=full?east.hamaUp.left:east.edoUp.left
+ const [key,dir]=steps?origin:full?'H-':'E-'
+ const approach={H:east.hamaUp,E:east.edoUp,V:east.taniUp,T:choices.find(f=>f.section==='up')}[key]
+ let entry=approach[dir==='-'?'left':'right'],rid=entry.rid,rev=entry.rev
  function leg(fork,side,destination,english){
   const road=network[rid],start=entry?.start||0
   const points=entry?entry.path.slice():rev?road.path.slice().reverse():road.path

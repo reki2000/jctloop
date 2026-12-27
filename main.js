@@ -52,7 +52,7 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
-let tour=null,ringRecord=0
+let tour=null,ringRecord=0,ringOrigin='H-'
 try{ringRecord=Number(localStorage.getItem('ring-sectors-v1'))&complete}catch{}
 function advanceTour(){
  const visit=tour.current.visit
@@ -124,7 +124,7 @@ function reset(start=0,link=false,continuing=false){
  if(tour){
   paths[6]=tour.current.points
   const entry=tour.current.entry
-  if(entry&&!link)ev=ev.filter(e=>e[1]!==entry.name)
+  if(entry&&!link)ev=ev.filter(e=>e[1]!==(entry.name||'竹橋JCT'))
  }
  else if(choice?.path)paths[6]=choice.path
  const up=pending.find(f=>f.section==='up')
@@ -292,15 +292,32 @@ function options(demo=false){
  const loops=document.createElement('section')
  loops.innerHTML='<h3>'+t(demo?'連続周回　／　オートデモ':'環状線','C1 · C2 '+(demo?' / Continuous laps':''))+'</h3><div class="loopGrid"></div>'
  if(demo){
-  const course=ringTour(network,east,choices,true,ringRecord)
+  const label=document.createElement('label'),origin=document.createElement('select')
+  label.textContent=t('未走行優先の出発地点','Explore gaps · Start')
+  origin.id='ringOrigin'
+  for(const [key,ja,english] of [['H','浜崎橋','Hamazakibashi'],['V','谷町','Tanimachi'],['T','竹橋','Takebashi'],['E','江戸橋','Edobashi']]){
+   for(const dir of ['-','+']){
+    const direction=dir==='-'?t('外回り','Outer'):t('内回り','Inner')
+    origin.add(new Option(t(ja,english)+' JCT · C1 '+direction,key+dir))
+   }
+  }
+  origin.value=ringOrigin
+  label.append(origin)
+  loops.lastChild.before(label)
   const b=document.createElement('button')
   b.className='loopPick';b.id='ringAdaptive'
-  b.innerHTML='C1 ⇄ C2　'+t('未走行優先','Explore gaps')+'<small>'+
-   (ringRecord?t('保存済み ','Saved ')+course.paint.percent(0)+'% · ':'')+
-   course.visits.length+t('回乗り換え',' transfers')+' · '+km(course.length)+'</small>'
-  preview(b,course.path)
-  b.onclick=()=>start(true,false,course)
   loops.lastChild.append(b)
+  function updateCourse(){
+   ringOrigin=origin.value
+   const course=ringTour(network,east,choices,true,ringRecord,ringOrigin)
+   b.innerHTML='C1 ⇄ C2　'+t('未走行優先','Explore gaps')+'<small>'+
+    (ringRecord?t('保存済み ','Saved ')+course.paint.percent(0)+'% · ':'')+
+    course.visits.length+t('回乗り換え',' transfers')+' · '+km(course.length)+'</small>'
+   preview(b,course.path)
+   b.onclick=()=>start(true,false,course)
+  }
+  origin.onchange=updateCourse
+  updateCourse()
  }
  if(demo)for(const full of [true,false]){
   const course=ringTour(network,east,choices,full)

@@ -36,7 +36,7 @@ function edges(road,ring,rev,from){
 
 // Search in transfer-count order, keeping the shortest ring distance
 // for each identical approach and set of completed sectors.
-export function planRings(network,done=0){
+export function planRings(network,done=0,origin='H-'){
  if(done===complete)done=0
  const graph=orders.map((order,i)=>{
   const road=network.find(r=>r.code==='C'+(i+1))
@@ -44,6 +44,8 @@ export function planRings(network,done=0){
  })
  const target=done?complete:complete|65536
  const endpoints=['H-','H+','E-','E+','T-','T+','V-','V+']
+ const start=endpoints.indexOf(origin)
+ if(start<0)throw Error("Unknown ring origin")
  const states=graph.flatMap(g=>endpoints.map(k=>g[k]))
  for(const [i,list] of states.entries())for(const e of list){
   e.state=endpoints.indexOf(e.next)+(i<8?8:0)
@@ -51,11 +53,11 @@ export function planRings(network,done=0){
  }
  const stride=target+1
  const seen=new Uint8Array(stride*16)
- let layer=[{state:0,mask:done,meters:0}]
+ let layer=[{state:start,mask:done,meters:0}]
  while(layer.length){
   const queue=new Map()
   for(const s of layer){
-   if(s.prev&&!s.state&&s.mask===target){
+   if(s.prev&&s.state===start&&s.mask===target){
     const steps=[]
     for(let p=s;p.prev;p=p.prev)steps.push(p.edge)
     return steps.reverse()

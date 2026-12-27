@@ -137,3 +137,19 @@ for(const side of [1,-1]){
  assert(clear({x:side*3,y:.4,z:60}))
  assert(clear({x:side*8,y:6,z:60}))
 }
+
+// Start from either carriageway, including when the record was earned
+// from a different approach. The closing ramp must rejoin that exact lane.
+for(const [key,name] of Object.entries({H:'浜崎橋',V:'谷町',T:'竹橋',E:'江戸橋'})){
+ for(const dir of ['-','+'])for(const record of [0,checkpoints[4],65534]){
+  const tour=ringTour(roads,east,take,true,record,key+dir)
+  assert.equal(tour.current.rev,dir==='-')
+  assert.equal(tour.current.entry.name||'竹橋JCT',name+'JCT')
+  const last=tour.legs.at(-1).turns.at(-1)
+  assert.equal(last[last.dir],tour.current.entry)
+  assert.equal(tour.paint.percent(tour.length),100)
+  assert.equal(tour.paint.percent(0)>0,!!record)
+  tour.legs.forEach(checkWindow)
+  continuous(tour.path)
+ }
+}
