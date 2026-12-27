@@ -54,3 +54,31 @@ for(const {path,code} of roads){
  }
 }
 console.log(sites,'river crossing checks passed')
+
+const {surface,tunnelProfile}=await import('./tunnel-depth.js')
+const {mountainBores}=await import('./tomei.js')
+let portals=0
+for(const {code,path} of roads){
+ const total=(path.length-1)*25
+ const ranges=tunnels(code,total,false)
+ const level=tunnelProfile(code,total,ranges)
+ for(const [a,b] of ranges){
+  for(const m of [a,(a+b)/2,b]){
+   for(const normal of [0,15,35])assert(level(m,normal)+10.5<surface)
+  }
+  portals+=2
+ }
+}
+assert(portals>50)
+const urban=tunnelProfile('test',5000,[[800,900],[980,1160]])
+assert.equal(urban(0,6),6)
+assert.equal(urban(900,6),urban(980,6))
+assert(urban(940,6)<surface-10.5)
+for(let i=1;i<2000;i++)assert(Math.abs(urban(i,6)-urban(i-1,6))<.08)
+const e1=(roads.find(r=>r.code==='E1').path.length-1)*25
+for(const rev of [false,true]){
+ const bores=mountainBores(e1,rev),height=tunnelProfile('E1',e1,bores)
+ assert.equal(bores.length,8)
+ for(const [a,b] of bores)for(const d of [a,(a+b)/2,b])assert.equal(height(d,38),38)
+}
+console.log(portals,'underground portal checks and Tomei mountain exceptions passed')

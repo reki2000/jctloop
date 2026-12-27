@@ -8,7 +8,8 @@ import {equipment} from './roadside.js'
 import {roadside} from './waterfront.js'
 import {junctions} from './junctions.js'
 import {westDistance} from './routes.js'
-import {tomeiScenery} from './tomei.js'
+import {surface,tunnelProfile} from './tunnel-depth.js'
+import {tomeiScenery,mountainBores} from './tomei.js'
 import {tesla} from './tesla.js'
 import {pins} from './pins.js'
 import {decks} from './carriageways.js'
@@ -61,7 +62,34 @@ const wall=tex(128,512,(c,w,h)=>{
  for(let y of [40,470])for(let x of [30,100])c.fillRect(x,y,3,4)
 })
 const roadMat=new T.MeshPhongMaterial({map:asphalt,side:T.DoubleSide,specular:0x474555,shininess:12})
-const ground=add(new T.PlaneGeometry(17000,17000),flat(0x223447));ground.rotation.x=-PI/2;ground.position.y=-14
+// Cut the ground plane along the active road only. A continuous plane
+// would otherwise pass right through the camera on the descent.
+const ground=add(new T.PlaneGeometry(10000,10000),new T.MeshBasicMaterial({color:0x223447,alphaTest:.5}))
+ground.rotation.x=-PI/2;ground.position.y=surface
+const soil=add(ground.geometry,flat(0x182331))
+soil.rotation.x=-PI/2;soil.position.y=surface-42
+const mask=document.createElement('canvas')
+mask.width=mask.height=1024
+ground.material.alphaMap=new T.CanvasTexture(mask)
+function cutGround(fork){
+ const g=mask.getContext('2d'),mid=at(L/2)
+ ground.position.set(mid.x,surface,mid.z)
+ soil.position.set(mid.x,surface-42,mid.z)
+ g.fillStyle='white';g.fillRect(0,0,1024,1024)
+ g.fillStyle='black'
+ const cut=p=>{
+  if(p.y>surface+4)return
+  const u=512+(p.x-mid.x)*.1024,v=512+(p.z-mid.z)*.1024
+  g.fillRect(u-3.5,v-3.5,7,7)
+ }
+ for(let m=0;m<L+12;m+=12){
+  cut(at(m));cut(at(m,0,0,true))
+ }
+ if(fork&&at(fork.at-base).y<surface+4)for(const [x,z] of fork.path)cut({x,z,y:surface})
+ ground.material.alphaMap.needsUpdate=true
+}
+const cutStone=new T.MeshLambertMaterial({color:0x757f83,side:T.DoubleSide})
+const cutGrass=new T.MeshLambertMaterial({color:0x435d40,side:T.DoubleSide})
 const cube=new T.BoxGeometry()
 function box(group,x,y,z,w,h,d,mat){let o=add(cube,mat,group);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
 const glowTex=tex(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'white');g.addColorStop(.15,'#ffffffe0');g.addColorStop(.38,'#ffffff48');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,128,128)})
@@ -237,14 +265,22 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  if(track){scene.remove(track);track.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose();if(o.geometry&&o.geometry!==cube&&!o.isSprite)o.geometry.dispose();if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}})}
  track=new T.Group();scene.add(track);lamps=[]
  ranges=tunnels(roadCode,total,reverse)
+ const mountain=roadCode==='E1',longDrive=mountain&&spacing===75
+ let profileRanges=ranges
+ if(mountain){
+  ranges=mountainBores(longDrive?0:total,reverse)
+  profileRanges=[]
+  if(longDrive)for(const [m,len] of [[477000,1100],[531000,900],[794000,1900],[904000,1200]]){
+   const a=westDistance(m);ranges.push([a,a+len]);profileRanges.push([a,a+len])
+  }
+ }
+ const depth=tunnelProfile(longDrive?'west':roadCode,total,reverse?profileRanges.map(([a,b])=>[total-b,total-a]):profileRanges)
+ const level=(m,h)=>depth(reverse?total-m:m,h)
  curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
   const m=i*spacing+origin
   let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
-  for(const [a,b] of ranges){
-   const t=Math.min(1,Math.max(0,Math.min(m-a+140,b-m+140)/260))
-   elevation-=t*t*(3-2*t)*6
-  }
   if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
+  elevation=level(m,elevation)
   if(fork)elevation+=grade(fork,m-fork.at,-fork.side)
   if(bayExit&&fork.side>0){
    const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)]
@@ -254,6 +290,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
   return new V(x,elevation,z)
  }));curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
+ cutGround(fork)
  let parts=[]
  const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
  const o=new T.Object3D()
@@ -274,6 +311,48 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
+ // Sweep the retaining walls and shoulders around the excavated road.
+ // Keep the selected fork, side ramps and the second carriageway clear.
+ const faces=[],banks=[],cover=[]
+ function quad(target,a,b,c,d){
+  for(const p of [a,b,c,a,c,d])target.push(p.x,p.y,p.z)
+ }
+ function bankAt(m,s){
+  const deck=layout(origin+m)
+  const x=s<0?-6.4-widen(m):deck.x+6.4+widen(m)
+  const floor=at(m,x,-2,false,true)
+  const top=floor.clone()
+  top.y=Math.max(floor.y+.1,surface+.45)
+  const outer=at(m,x+s*39,0,false,true)
+  outer.y=surface-.2
+  return {floor,top,outer}
+ }
+ for(let m=0;m<L;m+=6){
+  if(at(m).y>surface+1.8)continue
+  if(fork&&m>split-20&&m<split+340)continue
+  const roof=ranges.some(([a,b])=>origin+m>=a&&origin+m+6<=b)
+  const ends=[]
+  for(const s of [-1,1]){
+   const a=bankAt(m,s),b=bankAt(m+6,s)
+   ends.push(a,b)
+   if(s<0&&ramps.some(r=>(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10))continue
+   quad(faces,a.floor,a.top,b.top,b.floor)
+   quad(banks,a.top,a.outer,b.outer,b.top)
+  }
+  if(roof){
+   const points=ends.map(e=>e.top.clone())
+   const y=Math.max(surface+.4,...ends.map(e=>e.floor.y+Math.max(13,13+layout(origin+m).other-layout(origin+m).own)))
+   for(const v of points)v.y=y
+   quad(cover,points[0],points[1],points[3],points[2])
+  }
+ }
+ for(const [vertices,material] of [[faces,cutStone],[banks,cutGrass],[cover,cutGrass]]){
+  if(!vertices.length)continue
+  const mesh=new T.BufferGeometry()
+  mesh.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  mesh.computeVertexNormals()
+  add(mesh,material,track)
+ }
  rampList=ramps
  function edge(m,x,side,count){
   if(m<0||m>=228||side*x<3.3)return x
@@ -398,7 +477,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  // Draw the unselected leg from the same samples used for driving.
  if(fork&&split>=-300&&split<L+50){
   const samples=fork.path.slice(0,13)
-  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,h*.28+grade(fork,i*25,fork.side),z)))
+  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,level(fork.at+i*25,h*.28)+grade(fork,i*25,fork.side),z)))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
    if(bayExit)x+=fork.side<0?offsetNine(d):-3.5
@@ -830,7 +909,8 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
  if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
- underground({ranges,offset,length:L,bar,panel,layout,fork,extra:m=>widen(m-offset)})
+ const isMountain=west&&(!net||net.code==='E1')
+ if(!isMountain)underground({ranges,offset,length:L,bar,panel,layout,fork,extra:m=>widen(m-offset)})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList})
  const isE1=net?.code==='E1'
@@ -914,8 +994,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
      tier(96,10,10,6,navy);tier(101,7,10,4,railWhite)
      for(let j=0;j<5;j++)tier(106+j*5,1,1,5,j%2?railWhite:red)
    }
-   for(let [start,len] of [...tokai.tunnels,[westDistance(477000),1100],[westDistance(531000),900],[westDistance(794000),1900],[westDistance(904000),1200]]){
-     const end=start+len
+   for(const [start,end] of ranges){
      if(start>offset+L||end<offset)continue
      // Swept vault with continuous seams, amber lights and a dark portal.
      const from=Math.max(start,offset),to=Math.min(end,offset+L),vertices=[],colors=[]
@@ -941,10 +1020,33 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
      }
      for(let d of [start,end])if(d>=from&&d<=to){
        band(ring(d,5.45,5.8),ring(d,5.72,6.44),0xa2a8b0)
-       band(ring(d,5.72,6.44),ring(d+1.3,5.72,6.44),0x62667a)
+       const step=d===start?1:-1
+       const arch=ring(d,5.72,6.44)
+       const deck=layout(d),delta=deck.other-deck.own
+       const high=12+Math.max(0,delta)
+       band(arch,arch.map((_,i)=>at(local(d),5.72*cos(PI*i/20),high)),0x939c98)
+       // Close the hillside around both mouths, leaving the actual
+       // opposing bore clear even where the carriageways split vertically.
+       const wall=(a,b,lo,hi)=>{
+        if(b>a)bar(d+step*3.8,(a+b)/2,(lo+hi)/2,b-a,hi-lo,8,slate)
+       }
+       const foot=Math.min(-15,surface-at(local(d)).y-3)
+       wall(-15,-5.72,foot,high)
+       wall(5.72,deck.x-5.48,foot,high)
+       wall(deck.x+5.48,deck.x+14,foot,high)
+       wall(deck.x-5.48,deck.x+5.48,delta+8.3,high)
+       wall(deck.x-5.48,deck.x+5.48,foot,delta-.4)
+       wall(-5.72,5.72,foot,-.6)
+       if(foot< -15||at(local(d)).y>surface+1.8){
+        for(const [x,sign] of [[-14,-1],[deck.x+13,1]]){
+         const edge=(w,y)=>at(local(d+step*1.5),x+sign*w,y,false,true)
+         band([edge(0,foot),edge(16,foot),edge(41,foot)],
+              [edge(0,high),edge(16,high*.68),edge(41,foot)],0x425636)
+         mountain(d+step*22,x+sign*29,93,27,green)
+        }
+       }
        for(let s of [-1,1]){
          bar(d,s*5.51,1.3,.44,4.5,2,railWhite)
-         const step=d===start?1:-1
          const outer=s<0?-21:33
          if(clear(at(local(d),outer+s*8),14))bar(d+4*step,outer+s*8,1,27,20,8,slate)
          const side=s<0?-60:73

@@ -30,16 +30,21 @@ const portal=new T.MeshLambertMaterial({color:0xaaa99f})
 const tile=new T.MeshBasicMaterial({color:0x65676b})
 const fluorescent=new T.MeshBasicMaterial({color:0xffe5ac})
 
-export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel,random}){
-  const total=net?(net.path.length-1)*25:0
-  function station(d){
-    if(!net)return d
+export function tomeiStation(d,total,reverse){
+    if(!total)return d
     let i=1
     while(i<anchors.length-1&&d>anchors[i][0])i++
     const [a,b]=anchors[i-1],[c,e]=anchors[i]
     const s=b+(d-a)*(e-b)/(c-a)
     return reverse?total-s:s
   }
+export function mountainBores(total,reverse){
+  return bores.map(([start,len])=>[tomeiStation(start,total,reverse),tomeiStation(start+len,total,reverse)].sort((a,b)=>a-b))
+}
+
+export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel,random}){
+  const total=net?(net.path.length-1)*25:0
+  const station=d=>tomeiStation(d,total,reverse)
   const end=offset+length
   const near=(d,pad=0)=>d>=offset-pad&&d<=end+pad
   const point=(d,x=0,y=0,other=false)=>at(d-offset,x,y,other)
@@ -54,11 +59,9 @@ export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel
     bar(d+.13,x,y/2,.15,y,.15,girder)
   }
   const spans=[]
-  const tunnels=[]
   for(const [start,len,ja,en] of bores){
     const [a,b]=[station(start),station(start+len)].sort((x,y)=>x-y)
     if(a>end+150||b<offset-150)continue
-    tunnels.push([a,b-a])
     sign(a-52,-8.1,3.3,ja+'トンネル',en+' Tunnel')
     // Opposite bore follows its own vertical profile in the Ashigara hills.
     for(let d=Math.max(a,offset);d<Math.min(b,end);d+=15){
@@ -147,5 +150,5 @@ export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel
       }
     }
   }
-  return {station,tunnels,river:d=>spans.some(([mid,w])=>Math.abs(d-mid)<w/2+90)}
+  return {station,river:d=>spans.some(([mid,w])=>Math.abs(d-mid)<w/2+90)}
 }
