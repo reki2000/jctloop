@@ -167,6 +167,9 @@ npm run dev
 
 ## データ出典
 
+- [首都高 ETC専用入口](https://www.shutoko.jp/ss/etc_only_no_cash/) の供用済み一覧を路線・方向別に照合。小菅はC40で、外回りにETC専用入口、内回りに出口があります。ゲーム内の案内は固定データです。
+- 江北JCTの左右の行先は[首都高JCT案内](https://www.shutoko.jp/use/network/jct/)と[江北ジャンクションの写真](https://ja.wikipedia.org/wiki/江北ジャンクション)を参照。扇大橋付近の練習はC2本線から始まります。扇大橋入口から板橋方面へは進めません。
+
 - [国土交通省 Project PLATEAU](https://www.mlit.go.jp/plateau/) 東京都港区 2025年度、交通（道路）モデル 13103_tran_lod1、建築物モデル 13103_bldg_lod1。都市高速道路のポリゴンを基に中心線を手作業でトレースし補間。建物は平面形状を簡略化し、外壁を独自に作成しました。[データカタログ](https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets)
 - [国土交通省 国土数値情報](https://nlftp.mlit.go.jp/ksj/) 高速道路時系列データ N06-23、および鉄道データ N02-23 を加工。長距離コースは主要区間を接続して約75m間隔に再標本化しています。駅は代表点です。
 - [首都高速道路株式会社 出入口案内](https://www.shutoko.jp/driving/route/entrance-exit/) を参照しました。

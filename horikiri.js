@@ -13,7 +13,7 @@ export function horikiriLinks(network){
  const south=['C2','四つ木　湾岸線','Yotsugi   Bayshore']
  const city=['6','銀座　箱崎','Ginza   Hakozaki']
  function split(section,src,signs,left,right,shared=false){
-  const name=section.startsWith('kosu')?'小菅JCT':'堀切JCT'
+  const name=section.startsWith('koh')?'江北JCT':section.startsWith('kosu')?'小菅JCT':'堀切JCT'
   const {rid,rev,index,path}=src
   const label=(s,i)=>s[0]+' '+s[i]
   const f={name,section,rid,rev,at:index*25,signs,shared,side:shared?-1:right?1:-1,
@@ -25,11 +25,11 @@ export function horikiriLinks(network){
    const [target,via]=dest
    let fit={path,start:f.at}
    if(via){
-    // The destination Route 6 grid starts at the centre of the JCT. Fit
+    // The destination radial grid starts at the centre of the JCT. Fit
     // the longer turn into its first samples without moving later exits.
     const pad=target.rid!==src.rid&&network[target.rid].code!=='C2'?20:0
     const grid=pad?{...target,index:target.index+pad,path:Array(pad).concat(target.path)}:target
-    fit=ramp(path,index,grid,via.map(([x,z])=>[x,z,0]))
+    fit=ramp(path,index,grid,via.map(([x,z,h=0])=>[x,z,h]))
     if(pad){
      const points=target.path.slice(),start=fit.start/25
      for(let k=0;k<target.index;k++){
@@ -51,11 +51,23 @@ export function horikiriLinks(network){
  const misato=['6','三郷　常磐道','Misato   Joban'],west=['C2','江北　東北道','Kohoku   Tohoku']
  const horikiri=['C2','堀切　銀座','Horikiri   Ginza']
  const inner=road('C2',false,521),six=road('6S',false,36)
+ const oji=['C2','大宮　東池袋','Omiya   Higashi-ikebukuro']
+ const kawaguchi=['S1','東北道　川口','Tohoku   Kawaguchi']
+ const kasai=['C2','葛西　湾岸線','Kasai   Bayshore']
+ const s1=road('S1',false,36)
  return {
+  // Ogi-ohashi here is the C2 mainline. The entrance lane only feeds S1.
+  kohInner:split('kohInner',road('C2',false,758),[oji,kawaguchi],null,
+   [s1,[[1196,-9505,2],[1167,-9590,2],[1090,-9778,3],[942,-10036,3]]]),
+  kohOuter:split('kohOuter',road('C2',true,772),[kawaguchi,kasai],
+   [s1,[[1039,-9537,3],[1084,-9592,3],[1102,-9664,3],[1085,-9776,3],[942,-10036,3]]],null),
+  kohUp:split('kohUp',road('S1',true,8),[kasai,oji],
+   [road('C2',true,748),[[1124,-9696,2],[1170,-9574,2],[1236,-9384,2]]],
+   [road('C2',false,780),[[1108,-9700,3],[1102,-9624,3],[1060,-9555,3],[973,-9491,3]]]),
   kosuInner:split('kosuInner',inner,[west,misato],[inner],
    [six,[[6427,-8085],[6430,-8210],[6402,-8360],[6372,-8580]]],true),
   kosuOuter:split('kosuOuter',road('C2',true,538),[misato,horikiri],
-   [six,[[6320,-8228],[6385,-8285],[6391,-8412],[6369,-8620]]],null),
+   [six,[[6320,-8237],[6385,-8285],[6391,-8412],[6369,-8620]]],null),
   kosuUp:split('kosuUp',road('6S',true,9),[horikiri,west],
    [road('C2',true,510),[[6414,-8305],[6422,-8140],[6420,-7940]]],
    [road('C2',false,546),[[6380,-8310],[6323,-8255],[6220,-8229]]]),

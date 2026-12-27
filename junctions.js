@@ -2,10 +2,10 @@
 // across window boundaries, including the advance signs for the next window.
 export function junctions(events,length,rural){
  const ramps=[],boards=[]
- function ramp(pos,merge,toll=false,linked=0,blocked=false){
+ function ramp(pos,merge,toll=false,linked=0,blocked=false,etc=false){
   const dir=merge?-1:1
   const from=pos-48*dir
-  ramps.push({from,dir,toll,blocked,linked:linked>0,length:linked?linked/2+48:188,returnToll:linked===210})
+  ramps.push({from,dir,toll,etc,blocked,linked:linked>0,length:linked?linked/2+48:188,returnToll:linked===210})
  }
  function board(pos,j,e,hint,arrow,badge,town=false,direction=false,signs,turn,shared){
   if(pos<4||pos>length+32)return
@@ -19,7 +19,7 @@ export function junctions(events,length,rural){
   if(code==='town'){board(d,j,e,'','','',true);continue}
   if(code==='toll'||code==='sight'||code==='river'){
    const gate=code==='toll'
-   board(d-(gate?300:code==='river'?site.span/2+35:90),j,e,code==='river'?note:gate?'ETC専用　速度を落としてください':'','↑',gate?'300 m':'◆')
+   board(d-(gate?300:code==='river'?site.span/2+35:90),j,e,code==='river'?note:gate?'料金所　速度を落としてください':'','↑',gate?'300 m':'◆')
    continue
   }
   const rest=code==='rest'||/[SP]A/.test(j)
@@ -27,12 +27,12 @@ export function junctions(events,length,rural){
   const pair=rest||kind==='both'||(!kind&&/出入口|IC/.test(j))
   const enter=kind==='entry'||(!kind&&!pair&&/入口/.test(j))
   const exit=pair||fork||kind==='exit'||(!kind&&/出口/.test(j))
-  const badge=rest?'P':code
-  const hint=fork&&branch?'分岐　'+branch:branch||(fork?(note||'本線を直進'):rest?'休憩施設 ／ 本線は直進':enter?'左から合流':exit?'出口 ／ 本線は直進':'')
+  const badge=site?.number||(rest?'P':code)
+  const hint=site?.etc&&enter?'ETC専用入口　左から合流':fork&&branch?'分岐　'+branch:branch||(fork?(note||'本線を直進'):rest?'休憩施設 ／ 本線は直進':enter?'左から合流':exit?'出口 ／ 本線は直進':'')
   const arrow=enter?'↗':exit?'↖':'↑'
   const link=pair&&!fork?(rest?290:210):0
   if(exit)ramp(d,false,!rest&&!fork&&rural,link,fork)
-  if(enter)ramp(d,true,true)
+  if(enter)ramp(d,true,true,0,false,site?.etc)
   const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
   if(exit||enter){
    const advance=rural?1000:300
@@ -41,8 +41,8 @@ export function junctions(events,length,rural){
   board(d-72,name,e,hint,arrow,badge)
   if(pair){
    const merge=d+(rest?290:210)
-   ramp(merge,true,!rest,link,fork)
-   board(merge-58,rest?j+' 出口合流':j.replace('出入口','').trim()+' 入口',e+' · Merge','左から本線に合流','↗',badge)
+   ramp(merge,true,!rest,link,fork,site?.etc)
+   board(merge-58,rest?j+' 出口合流':j.replace('出入口','').trim()+' 入口',e+' · Merge',site?.etc?'ETC専用入口　左から合流':'左から本線に合流','↗',badge)
   }
  }
  const open=d=>ramps.some(({from,dir})=>(d-from)*dir>=-2&&(d-from)*dir<=68)

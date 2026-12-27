@@ -1,6 +1,7 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ kohInner:{left:1,right:2,nose:66},kohOuter:{left:1,right:2,nose:58},kohUp:{left:2,right:1,nose:62},
  kosuInner:{left:2,right:2,nose:90},kosuOuter:{left:1,right:2,nose:60},kosuUp:{left:2,right:1,nose:64},
  horiDown:{left:1,right:1,nose:58},horiOuter:{left:2,right:2,nose:85},horiInner:{left:1,right:2,nose:62},
  itaIn:{left:2,right:1,nose:65},itaUp:{left:1,right:2,nose:65},
@@ -116,6 +117,10 @@ export function forkDeck(deck,fork,m){
   const clearance=Math.max(10.5*smooth((11.25-deck.x)/2),10.5*cover)
   const separation=Math.max(Math.abs(deck.other-old),clearance)
   deck.other=deck.own+(lower?1:-1)*separation
+  return deck
+ }
+ if(fork.section.startsWith('koh')){
+  deck.other=deck.own+1.25*(deck.other-old)
   return deck
  }
  if(fork.section.startsWith('miyake')&&(old>0||deck.other>3)){

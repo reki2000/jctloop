@@ -29,6 +29,11 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
    if(road.code==='C2')turn(entry.next,'right','C2 外回り・新宿','C2 outer · Shinjuku')
    else turn(entry.next,'right','3号 渋谷・都心環状','Route 3 · Shibuya / C1')
   }
+  const koh=rev?east.kohOuter:east.kohInner
+  if(rid===koh.rid&&start<koh.at&&koh.at<end){
+   if(rev)turn(koh,'right','C2 葛西・湾岸線','C2 · Kasai / Bayshore')
+   else turn(koh,'left','C2 大宮・東池袋','C2 · Omiya / Higashi-ikebukuro')
+  }
   if(fork===east.horiOuter)turn(east.kosuOuter,'right','C2 堀切・銀座','C2 · Horikiri / Ginza')
   if(fork===east.horiDown){
    turn(east.hako,'left','6号 両国','Route 6 · Ryogoku')

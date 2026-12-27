@@ -1,3 +1,4 @@
+import {entranceInfo} from './etc.js'
 import {smoothRoad} from './centerline.js'
 import {drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
@@ -56,14 +57,16 @@ export function prepare(i,rev,paths,names,lessons,stops){
  const kind=rampType(r,j,d,rev,ramps)
  const branch=junction(r,j,network,label)
  const type=branch?'junction':kind
+ const site=entranceInfo(r.code,j,d,rev,type)
  const [jp,en]=branch||({entry:['入口・本線合流','Entry / Merge'],exit:['出口・一般道','Exit / Local road'],both:['出口・入口合流','Exit / Merge'],rest:['休憩施設','Rest area'],link:['路線接続','Road link']}[type])
  if(!r.group&&!branch&&['entry','exit','both'].includes(type)&&!/[出入]口/.test(j)){
   j+=type==='both'?' 出入口':type==='entry'?' 入口':' 出口'
   e+=type==='both'?' Entry/Exit':type==='entry'?' Entry':' Exit'
  }
+ if(site?.number){j=site.number+' '+j;e=site.number+' '+e}
  const info=ramps?'　入口 '+ramps[0]+' / 出口 '+ramps[1]:''
  const tr=v=>v.replaceAll('内回り','inner').replaceAll('外回り','outer').replaceAll('上り','inbound').replaceAll('下り','outbound').replaceAll('東行き','east').replaceAll('西行き','west').replaceAll('北行き','north').replaceAll('南行き','south').replaceAll('、',', ')
- return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):''),jp,en,type]
+ return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):''),site?.etc?(type==='both'?'出入口・入口はETC専用':'ETC専用入口・本線合流'):jp,site?.etc?(type==='both'?'Exit / ETC-only entry':'ETC-only entry · Merge'):en,type,site]
  }).sort((a,b)=>a[0]-b[0])
 }
 
@@ -89,6 +92,9 @@ export function quickRoutes(en,launch,demo=false){
    ['C2','堀切 内回り → 銀座・小菅','Horikiri inner → Ginza / Kosuge','堀切JCT'],
    ['C2','小菅 内回り → 江北・三郷','Kosuge inner → Kohoku / Misato',12200],
    ['6S','小菅 上り → 堀切・江北','Kosuge inbound → Horikiri / Kohoku','小菅JCT',true],
+   ['C2','扇大橋付近 本線 → 江北 → 東池袋・川口','Ogi-ohashi mainline → Kohoku → Higashi-ikebukuro / Kawaguchi',18100],
+   ['C2','江北 外回り → 川口・葛西','Kohoku outer → Kawaguchi / Kasai',36500,true],
+   ['S1','江北 上り → 葛西・東池袋','Kohoku inbound → Kasai / Higashi-ikebukuro',11100,true],
    ['C2','板橋 内回り → 熊野町・大宮','Itabashi inner → Kumanocho / Omiya','板橋JCT'],
    ['C2','熊野町 外回り → 板橋 → 大宮・江北','Kumanocho outer → Omiya / Kohoku','熊野町JCT',true],
    ['5','熊野町 下り → 板橋 → 大宮・江北','Kumanocho outbound → Omiya / Kohoku','熊野町JCT'],
@@ -136,7 +142,7 @@ export function quickRoutes(en,launch,demo=false){
   ['E83','多摩川・新多摩川橋','Tama · Shin-Tamagawa',0],
   ['K1','鶴見川・鶴見大橋','Tsurumi · Tsurumi Ohashi',8300],
   ['E14','江戸川・江戸川大橋','Edo · Edogawa Ohashi',0],
-  ['C2','扇大橋 → 江北','Ogi-ohashi → Kohoku','扇大橋'],['E16B','金沢支線 → 並木','Kanazawa → Namiki']
+  ['E16B','金沢支線 → 並木','Kanazawa → Namiki']
  ]){
   const i=network.findIndex(r=>r.code===code),r=network[i]
   const marker=typeof place==='string'?r.ev.find(e=>e[1]===place)[0]:0

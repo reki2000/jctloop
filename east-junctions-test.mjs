@@ -229,8 +229,8 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
 import {rampHeight} from './nishi-shinjuku.js'
 const {nishiIn,nishiOut,nishiUp}=east
 assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut,east.kosuOuter,east.horiOuter])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter])
 for(const f of [nishiIn,nishiOut,nishiUp]){
  const x=f===nishiUp?-2:2
  assert.equal(follow(f,f.at-3,f.at,-x),undefined)
@@ -303,6 +303,8 @@ for(const f of [itaOut,itaDown,kumaIn,kumaUp]){
 
 // Horikiri. Both sides of C2 can reach the upper Shin-Arakawa deck.
 for(const [f,x,code,rev] of [
+ [east.kohInner,2,'S1',false],[east.kohOuter,-2,'S1',false],
+ [east.kohUp,-2,'C2',true],[east.kohUp,2,'C2',false],
  [east.kosuInner,-6,'C2',false],[east.kosuInner,2,'6S',false],
  [east.kosuUp,-2,'C2',true],[east.kosuUp,2,'C2',false],
  [east.kosuOuter,-2,'6S',false],
@@ -338,3 +340,23 @@ assert.equal(approach.extra(east.kosuUp.at),3.5)
 assert.equal(approach.extra(east.kosuUp.at-800),0)
 assert.equal(toHori.extra(east.kosuUp.left.start),3.5)
 assert.equal(toHori.extra(east.kosuUp.left.start+560),0)
+
+// At 75 m both branches must have diverged in the signed direction.
+// Compare against the left tangent so differing sample lengths cannot
+// disguise a crossing or two nearly coincident carriageways.
+for(const f of Object.values(east).filter(f=>/^(koh|kosu|hori)/.test(f.section))){
+ const src=n[f.rid].path.slice()
+ if(f.rev)src.reverse()
+ const [left,right]=[f.left,f.right].map(l=>l?l.path.slice(l.start/25,l.start/25+5):src.slice(f.at/25,f.at/25+5))
+ for(const i of [2,3,4]){
+  const [x,z]=left[i],dx=x-left[i-1][0],dz=z-left[i-1][1]
+  const width=(dx*(right[i][1]-z)-dz*(right[i][0]-x))/Math.hypot(dx,dz)
+  assert(width>(i===2?0:5),f.section+' lateral clearance at '+i*25+' m')
+ }
+}
+for(const [f,x] of [[east.kohInner,-2],[east.kohOuter,2]]){
+ assert.equal(follow(f,f.at-1,f.at+1,x),undefined)
+ const deck=decks('C2',56550,f.rev,[])(f.at)
+ const g=forkDeck(deck,forkView(f,null),f.at)
+ assert((g.own-g.other)*(f.rev?-1:1)>7)
+}

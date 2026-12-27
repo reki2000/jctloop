@@ -15,7 +15,7 @@ function face(j,e,color='#124e63'){
 export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,random,ramps}){
  const near=(d,pad=0)=>d>=offset-pad&&d<offset+length+pad
  const point=(d,x,y)=>at(d-offset,x,y)
- function gate(d,x,y,full,name){
+ function gate(d,x,y,full,name,etc=false){
   if(!near(d,35))return
   const w=full?10.2:5.35
   bar(d,x,y+5.88,w,.45,7.8,steel)
@@ -33,7 +33,7 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   for(const lane of full?[-2,2]:[0]){
    bar(d,x+lane,y+5.5,.25,.12,6.9,ice)
    bar(d-3.58,x+lane,y+5.34,3.5,1,.5,violet)
-   panel(d-3.86,x+lane,y+5.34,3.45,.95,face('ETC 専用','20 km/h','#5533ab'))
+   panel(d-3.86,x+lane,y+5.34,3.45,.95,face(etc?'ETC 専用':full?'ETC':'料金所',etc||full?'20 km/h':'TOLL',etc||full?'#5533ab':'#126343'))
    bar(d-3.88,x+lane-1.54,y+5.33,.18,.62,.06,signal)
   }
   if(full){
@@ -49,9 +49,9 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   }
  }
  for(const [d,j,,kind] of events)if(kind==='toll')gate(d,0,0,true,j)
- for(const {from,dir,toll,linked} of ramps)if(toll){
+ for(const {from,dir,toll,linked,etc} of ramps)if(toll){
   const {edge,width,height}=crossSection(boothAt,linked)
-  gate(offset+from+dir*boothAt,edge-width/2,height,false)
+  gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
  const code=net?.code
  if(!['CA','B','K5','K3'].includes(code))return
