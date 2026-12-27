@@ -75,7 +75,7 @@ export function eastJunctions(network){
 // Keep the current fork visible until both legs are behind the driver.
 export function upcoming(network,east,kanda,rid,rev,start){
  const list=network[rid].code==='C1'?(rev?[east.hamaOut,east.ichiOut,east.taniOut,east.miyakeOut,kanda,east.edo]:[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,east.ginza]):
-  rid===east.oiIn.rid?(rev?[east.ohashiOut,east.nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter]:[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,east.nishiIn,east.ohashiIn,east.oiIn]):
+  rid===east.oiIn.rid?(rev?[east.ohashiOut,east.nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter,east.komaOuter]:[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,east.nishiIn,east.ohashiIn,east.oiIn]):
   rev&&rid===east.kohUp.rid?[east.kohUp]:
   rev&&rid===east.kosuUp.rid?[east.kosuUp]:
   rid===east.itaUp.rid?(rev?[east.itaUp,east.kumaUp]:[east.itaDown]):
@@ -85,7 +85,7 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rev&&rid===east.ichiUp.rid?[east.ichiUp]:
   rid===east.taniUp.rid?(rev?[east.ohashiUp,east.taniUp]:[east.ohashiDown]):
   rev&&rid===east.miyakeUp.rid?[east.nishiUp,east.miyakeUp]:
-  rev&&rid===east.ryoUp.rid?[east.ryoUp]:
+  rev&&rid===east.ryoUp.rid?[east.komaUp,east.ryoUp]:
   rev&&rid===east.uenoUp.rid?[east.uenoUp]:
   rid===east.bayEast.rid?(rev?[east.bayWest,east.shinonomeWest,east.ariakeWest,east.oiWest]:[east.oiEast,east.ariakeEast,east.shinonomeEast,east.bayEast]):
   rid===east.fukagawa.rid?(rev?[east.fukagawa]:[east.tatsumi]):

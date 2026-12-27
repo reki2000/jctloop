@@ -35,6 +35,9 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
    else turn(koh,'left','C2 大宮・東池袋','C2 · Omiya / Higashi-ikebukuro')
   }
   if(fork===east.horiOuter)turn(east.kosuOuter,'right','C2 堀切・銀座','C2 · Horikiri / Ginza')
+  const koma=east.komaOuter
+  if(rev&&rid===koma.rid&&start<koma.at&&koma.at<end)
+   turn(koma,'right','C2 葛西・湾岸線','C2 · Kasai / Bayshore')
   if(fork===east.horiDown){
    turn(east.hako,'left','6号 両国','Route 6 · Ryogoku')
    turn(east.ryo,'left','6号 向島・堀切','Route 6 · Mukojima / Horikiri')

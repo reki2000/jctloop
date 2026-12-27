@@ -73,7 +73,7 @@ import {junctions} from './junctions.js'
 const {boards}=junctions([[1000,'箱崎JCT','Hakozaki','6M',,,,hakoUp.ja,hakoUp.en,'choice'],[1020,'浜町入口','Hamacho','6M',,,,,,'entry']],1600,false)
 assert.deepEqual(boards.filter(b=>b.direction&&b.j==='箱崎JCT').map(b=>b.pos),[500,850,960])
 for(const only of [east.uenoUp,east.ryoUp]){
-assert.deepEqual(upcoming(n,east,k,only.rid,true,0),[only])
+assert.deepEqual(upcoming(n,east,k,only.rid,true,0),only===east.ryoUp?[east.komaUp,only]:[only])
 assert.equal(forkView(only),null)
 for(const x of [-2,0,2]){
  const out=follow(only,only.at-1,only.at,x)
@@ -230,7 +230,7 @@ import {rampHeight} from './nishi-shinjuku.js'
 const {nishiIn,nishiOut,nishiUp}=east
 assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
 assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn])
-assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter])
+assert.deepEqual(upcoming(n,east,k,nishiIn.rid,true,0),[east.ohashiOut,nishiOut,east.itaOut,east.kohOuter,east.kosuOuter,east.horiOuter,east.komaOuter])
 for(const f of [nishiIn,nishiOut,nishiUp]){
  const x=f===nishiUp?-2:2
  assert.equal(follow(f,f.at-3,f.at,-x),undefined)
@@ -303,6 +303,7 @@ for(const f of [itaOut,itaDown,kumaIn,kumaUp]){
 
 // Horikiri. Both sides of C2 can reach the upper Shin-Arakawa deck.
 for(const [f,x,code,rev] of [
+ [east.komaOuter,-2,'7',false],[east.komaUp,-2,'C2',false],
  [east.kohInner,2,'S1',false],[east.kohOuter,-2,'S1',false],
  [east.kohUp,-2,'C2',true],[east.kohUp,2,'C2',false],
  [east.kosuInner,-6,'C2',false],[east.kosuInner,2,'6S',false],
@@ -344,7 +345,7 @@ assert.equal(toHori.extra(east.kosuUp.left.start+560),0)
 // At 75 m both branches must have diverged in the signed direction.
 // Compare against the left tangent so differing sample lengths cannot
 // disguise a crossing or two nearly coincident carriageways.
-for(const f of Object.values(east).filter(f=>/^(koh|kosu|hori)/.test(f.section))){
+for(const f of Object.values(east).filter(f=>/^(koma|koh|kosu|hori)/.test(f.section))){
  const src=n[f.rid].path.slice()
  if(f.rev)src.reverse()
  const [left,right]=[f.left,f.right].map(l=>l?l.path.slice(l.start/25,l.start/25+5):src.slice(f.at/25,f.at/25+5))
@@ -354,6 +355,12 @@ for(const f of Object.values(east).filter(f=>/^(koh|kosu|hori)/.test(f.section))
   assert(width>(i===2?0:5),f.section+' lateral clearance at '+i*25+' m')
  }
 }
+for(const f of [east.komaUp,east.komaOuter]){
+ assert.equal(follow(f,f.at-1,f.at+1,2),undefined)
+ assert(!upcoming(n,east,k,f.rid,false,0).some(item=>item.name===f.name))
+}
+assert.equal(upcoming(n,east,k,east.komaUp.rid,true,east.komaUp.at+1)[0],east.ryoUp)
+assert.equal(upcoming(n,east,k,east.komaUp.left.rid,false,east.komaUp.left.start)[0],east.horiInner)
 for(const [f,x] of [[east.kohInner,-2],[east.kohOuter,2]]){
  assert.equal(follow(f,f.at-1,f.at+1,x),undefined)
  const deck=decks('C2',56550,f.rev,[])(f.at)

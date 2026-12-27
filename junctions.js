@@ -32,7 +32,10 @@ export function junctions(events,length,rural){
   const arrow=enter?'↗':exit?'↖':'↑'
   const link=pair&&!fork?(rest?290:210):0
   if(exit)ramp(d,false,!rest&&!fork&&rural,link,fork)
-  if(enter)ramp(d,true,true,0,false,site?.etc)
+  if(enter){
+   ramp(d,true,true,0,false,site?.etc)
+   if(badge==='703'||badge==='C45')ramps.at(-1).approach=badge
+  }
   const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
   if(exit||enter){
    const advance=rural?1000:300

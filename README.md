@@ -167,6 +167,8 @@ npm run dev
 
 ## データ出典
 
+- 小松川JCTは[首都高公式の分岐図](https://www.shutoko.jp/use/network/jct/)と[小松川出入口の解説・写真](https://ja.wikipedia.org/wiki/小松川出入口)を参照。C2外回りの左は7号・京葉道路、右は葛西です。7号上りの左はC2・堀切、右は両国です。小松川入口（703・都心方面）の路面は赤、中環小松川入口（C45・堀切方面）は青で表示します。連絡路の座標・高さは推定です。
+
 - [首都高 ETC専用入口](https://www.shutoko.jp/ss/etc_only_no_cash/) の供用済み一覧を路線・方向別に照合。小菅はC40で、外回りにETC専用入口、内回りに出口があります。ゲーム内の案内は固定データです。
 - 江北JCTの左右の行先は[首都高JCT案内](https://www.shutoko.jp/use/network/jct/)と[江北ジャンクションの写真](https://ja.wikipedia.org/wiki/江北ジャンクション)を参照。扇大橋付近の練習はC2本線から始まります。扇大橋入口から板橋方面へは進めません。
 

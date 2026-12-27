@@ -13,7 +13,7 @@ export function horikiriLinks(network){
  const south=['C2','四つ木　湾岸線','Yotsugi   Bayshore']
  const city=['6','銀座　箱崎','Ginza   Hakozaki']
  function split(section,src,signs,left,right,shared=false){
-  const name=section.startsWith('koh')?'江北JCT':section.startsWith('kosu')?'小菅JCT':'堀切JCT'
+  const name=section.startsWith('koma')?'小松川JCT':section.startsWith('koh')?'江北JCT':section.startsWith('kosu')?'小菅JCT':'堀切JCT'
   const {rid,rev,index,path}=src
   const label=(s,i)=>s[0]+' '+s[i]
   const f={name,section,rid,rev,at:index*25,signs,shared,side:shared?-1:right?1:-1,
@@ -27,7 +27,7 @@ export function horikiriLinks(network){
    if(via){
     // The destination radial grid starts at the centre of the JCT. Fit
     // the longer turn into its first samples without moving later exits.
-    const pad=target.rid!==src.rid&&network[target.rid].code!=='C2'?20:0
+    const pad=target.index<40?20:0
     const grid=pad?{...target,index:target.index+pad,path:Array(pad).concat(target.path)}:target
     fit=ramp(path,index,grid,via.map(([x,z,h=0])=>[x,z,h]))
     if(pad){
@@ -56,6 +56,13 @@ export function horikiriLinks(network){
  const kasai=['C2','葛西　湾岸線','Kasai   Bayshore']
  const s1=road('S1',false,36)
  return {
+  // Only the Keiyo and Horikiri arms connect at Komatsugawa.
+  komaOuter:split('komaOuter',road('C2',true,254),
+   [['7','小松川　京葉道路','Komatsugawa   Keiyo'],['C2','葛西　湾岸線','Kasai   Bayshore']],
+   [road('7',false,276),[[9943,-2260],[9963,-2180],[9988,-2130],[10050,-2111],[10172,-2116]]],null),
+  komaUp:split('komaUp',road('7',true,294),
+   [['C2','堀切　東北道','Horikiri   Tohoku'],['7','両国　都心環状','Ryogoku   C1']],
+   [road('C2',false,259),[[10688,-2106],[10582,-2101],[10418,-2100,3],[10260,-2094,9],[10070,-2087,24],[9990,-2090,27],[9940,-2124,23],[9918,-2200,14]]],null),
   // Ogi-ohashi here is the C2 mainline. The entrance lane only feeds S1.
   kohInner:split('kohInner',road('C2',false,758),[oji,kawaguchi],null,
    [s1,[[1196,-9505,2],[1167,-9590,2],[1090,-9778,3],[942,-10036,3]]]),

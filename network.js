@@ -17,6 +17,7 @@ for(const r of network){
 }
 function access(r,row,rev){
  const [d,j]=row
+ if(j==='小松川JCT'&&!rev)return null
  return j.includes('JCT')?'junction':rampType(r,j,d,rev,row[10])
 }
 export function choose(host,en,launch){
@@ -86,6 +87,8 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['C2','小松川 外回り → 京葉道路・葛西','Komatsugawa outer → Keiyo / Kasai',49200,true],
+   ['7','小松川 上り → 堀切・両国','Komatsugawa inbound → Horikiri / Ryogoku',2950,true],
    ['6M','新荒川橋 → 堀切 → 小菅・四つ木','Shin-Arakawa → Horikiri → Kosuge / Yotsugi','堀切JCT'],
    ['C2','小菅 外回り → 堀切・三郷','Kosuge outer → Horikiri / Misato','小菅JCT',true],
    ['C2','堀切 外回り → 四つ木・銀座','Horikiri outer → Yotsugi / Ginza',43400,true],

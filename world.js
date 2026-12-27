@@ -97,6 +97,7 @@ function box(group,x,y,z,w,h,d,mat){let o=add(cube,mat,group);o.position.set(x,y
 const glowTex=tex(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'white');g.addColorStop(.15,'#ffffffe0');g.addColorStop(.38,'#ffffff48');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,128,128)})
 function glow(group,x,y,z,w,h,color){let o=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,blending:T.AdditiveBlending,depthWrite:false}));o.position.set(x,y,z);o.scale.set(w,h,1);group.add(o);return o}
 const metal=(color)=>new T.MeshPhongMaterial({color,shininess:85,specular:0xaabbcc,side:T.DoubleSide})
+const cityEntry=metal(0xa23939),ringEntry=metal(0x225996)
 const black=metal(0x0c1020),red=flat(0xff1425),white=flat(0xfff7dc)
 const brakeLight=flat(0x77101e),spinners=[],lightBloom=[]
 const cityReflection=tex(1024,512,(c,w,h)=>{
@@ -625,7 +626,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  // A taper grows from the shoulder, then drops away from the deck.
  const pa=events.find(e=>e[3]==='rest'&&/^辰巳(第一|第二)PA$/.test(e[1]))
- for(const {from,dir,linked,length} of ramps){
+ for(const {from,dir,linked,length,approach} of ramps){
   const parkingBay=pa&&linked&&Math.abs(from+dir*length-pa[0]-145)<1
   const point=(u,lift,outer)=>{
    const {edge,width,height}=crossSection(u,linked)
@@ -645,6 +646,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const m=add(g,mat,track);m.receiveShadow=true
   }
   band(0,1,-.012,-.012,roadMat)
+  if(approach)band(.13,.87,.003,.003,approach==='703'?cityEntry:ringEntry,68)
   band(.89,.925,.012,.012,white)
   band(.08,.115,.012,.012,white,48)
   band(1,1,-.48,.88,concrete)

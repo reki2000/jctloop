@@ -168,7 +168,14 @@ for(const bay of [false,true])for(const outbound of [true,false]){
  continuous(t.path)
  for(const l of t.legs){
   checkWindow(l)
-  if(l.wrap){assert.equal(t.advance().start,0);continue}
+  if(l.wrap){
+   if(l.rev&&l.start<east.komaOuter.at){
+    const fork=l.turns.find(f=>f.section==='komaOuter')
+    assert.equal(fork.dir,'right')
+    assert.equal(follow(fork,fork.at-1,fork.at+1,tourLane(fork)),undefined)
+   }
+   assert.equal(t.advance().start,0);continue
+  }
   for(const f of l.turns){
    const branch=follow(f,f.at-1,f.at+1,tourLane(f))
    if(f.at===l.end)assert.equal(branch,t.advance().entry)

@@ -35,3 +35,15 @@ assert(!entranceInfo('C1','芝公園',0,false,'exit'))
 const entry=entranceInfo('6M','向島',0,false,'both')
 const pair=junctions([[1200,'向島 出入口','Mukojima','6M',0,'','',null,null,'both',entry]],2500,false)
 assert.deepEqual(pair.ramps.map(r=>r.etc),[false,true])
+for(const [code,name,rev,number] of [['7','小松川',true,'703'],['C2','中環小松川',false,'C45']]){
+ const r=routes.find(r=>r.code===code)
+ const row=r.ev.find(e=>e[1]===name)
+ for(const reverse of [rev,!rev]){
+  const kind=rampType(r,name,row[0],reverse,row[10])
+  if(!kind){assert.equal(number,'C45');assert.notEqual(reverse,rev);continue}
+  const site=entranceInfo(code,name,row[0],reverse,kind)
+  const model=junctions([[1500,name,row[2],code,0,'','',null,null,kind,site]],3000,false)
+  assert.equal(model.boards.at(-1).badge,number)
+  assert.equal(model.ramps[0].approach,reverse===rev?number:undefined)
+ }
+}
