@@ -11,6 +11,8 @@ import {profile} from './limits.js'
 import {demoLimit,accelerate} from './navigation.js'
 
 const roads=JSON.parse(readFileSync('public/network.json')).map(r=>({...r,path:smoothRoad(r.path)}))
+// Course selection must never rewrite the network used by the next demo.
+for(const r of roads)Object.freeze(r.path)
 const east=eastJunctions(roads),take=approaches(roads)
 let saved=0
 const first=ringTour(roads,east,take,true,0)
@@ -112,13 +114,29 @@ for(const r of roads.filter(r=>['C1','C2'].includes(r.code))){
  for(const rev of [false,true]){
   const p=r.path.slice()
   if(rev)p.reverse()
-  roundSeam(p,p)
+  roundSeam(p,p,r.code)
   const view=renderRoad(p,null,p),i=p.length-1
   assert.equal(view.length,p.length+24)
   assert.deepEqual(p[0],p[i])
   continuous(view)
   const heading=k=>Math.atan2(view[k+1][1]-view[k][1],view[k+1][0]-view[k][0])
   assert(Math.cos(heading(i)-heading(i-1))>.96)
+  const back=r.path.slice()
+  if(!rev)back.reverse()
+  roundSeam(back,back,r.code)
+  back.reverse()
+  const spans=[]
+  for(let j=-5;j<=5;j++){
+   const k=j<0?i+j:j
+   const [x,z,h]=view[i+j],other=back[k]
+   assert(Math.hypot(x-other[0],z-other[1],h-other[2])<1e-6)
+   if(r.code==='C2'){
+    const delta=heading(i+j)-heading(i+j-1)
+    assert(Math.cos(delta)>Math.cos(10*Math.PI/180))
+    if(j<5)spans.push(Math.hypot(view[i+j+1][0]-x,view[i+j+1][1]-z))
+   }
+  }
+  if(spans.length)assert(Math.max(...spans)-Math.min(...spans)<2)
  }
 }
 
@@ -212,4 +230,21 @@ for(const key of ['H','E','T','V'])for(const dir of ['-','+']){
  }
  assert.equal(record,complete)
  assert.equal(via.paint.percent(via.length),100)
+}
+
+// Reopening a bay loop after choosing other itineraries must reproduce
+// the very same preview and the same points in the rendering window.
+for(const outbound of [false,true]){
+ const bay=()=>horikiriTour(roads,east,take,outbound,true)
+ const snapshot=t=>t.legs.filter(l=>l.wrap).map(l=>[
+  ...l.points.slice(-6),...l.wrap.slice(1,6)
+ ])
+ const before=bay(),seams=snapshot(before)
+ assert(seams.length)
+ ringTour(roads,east,take,true,0,'H-',null,true)
+ horikiriTour(roads,east,take,!outbound,true)
+ const after=bay()
+ assert.deepEqual(after.path,before.path)
+ assert.deepEqual(snapshot(after),seams)
+ assert.deepEqual(snapshot(before),seams)
 }

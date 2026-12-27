@@ -111,7 +111,7 @@ function reset(start=0,link=false,continuing=false){
  if(idx===6&&rid===east.showaMerge.rid)paths[6]=(reverse?east.tokai:east.showa).left.path
  if(!tour&&looping()){
   paths[6]=paths[6].slice()
-  roundSeam(paths[6],paths[6])
+  roundSeam(paths[6],paths[6],network[rid].code)
  }
  if(link){
   paths[6]=link.path

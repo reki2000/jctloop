@@ -15,7 +15,9 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
  let entry=approach[dir==='-'?'left':'right'],rid=entry.rid,rev=entry.rev
  function leg(fork,side,destination,english){
   const road=network[rid],start=entry?.start||0
-  const points=entry?entry.path.slice():rev?road.path.slice().reverse():road.path
+  // Seam rounding and connector splices must stay local to this leg.
+  const points=(entry?.path??road.path).slice()
+  if(!entry&&rev)points.reverse()
   const end=fork?.at??(points.length-1)*25
   if(end<=start||fork&&(fork.rid!==rid||fork.rev!==rev))throw Error('Invalid ring tour leg: '+road.code)
   if(fork?.path)points.splice(end/25,points.length-end/25,...fork.path.slice(end/25))
@@ -54,7 +56,7 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
  for(let i=1;i<legs.length;i++){
   const a=legs[i-1],b=legs[i]
   if(a.code!=='C2'||b.code!=='C2'||b.entry||a.end!==(a.points.length-1)*25)continue
-  roundSeam(a.points,b.points)
+  roundSeam(a.points,b.points,a.code)
   a.wrap=b.points
   const k=b.base/25
   path.splice(k-4,9,...a.points.slice(-5,-1),...b.points.slice(0,5))
