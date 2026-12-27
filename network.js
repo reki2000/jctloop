@@ -81,6 +81,8 @@ export function quickRoutes(en,launch,demo=false){
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
+   ['6M','両国 → 向島・錦糸町','Ryogoku → Mukojima / Kinshicho','両国JCT'],
+   ['7','小松川線上り → 両国 → 箱崎','Komatsugawa → Ryogoku → Hakozaki','両国JCT',true],
    ['1U','上野線上り → 江戸橋 → 銀座','Ueno inbound → Edobashi → Ginza','江戸橋JCT',true],
    ['9','深川線上り → 箱崎 → 江戸橋・両国','Fukagawa → Hakozaki → Edobashi / Ryogoku','箱崎JCT',true]],
   ['6M','箱崎 → 両国','Hakozaki → Ryogoku','箱崎JCT'],

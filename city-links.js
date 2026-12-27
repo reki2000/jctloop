@@ -51,5 +51,20 @@ export function cityLinks(network){
  const uenoUp={section:'uenoUp',name:'江戸橋JCT',rid:one,rev:true,at:(up.length-3)*25,
   seam:true,only:true,ja:'C1 外回り　銀座・横浜方面',en:'C1 outer · Ginza / Yokohama',
   left:{rid:c,rev:true,section:'uenoUp',only:true,name:'江戸橋JCT',path:outer,start:0}}
- return {ginza,ueno,fukagawa,uenoUp}
+ const seven=id('7'),k=network[seven].path
+ const j=network[six].ev.find(e=>e[1]==='両国JCT')[0]/25-1
+ const through=m.slice(j,j+13)
+ const komatsugawa=connect(k,0,through.slice(0,2),[[3617,-1246,2],[3639,-1261,2]],[-16,13])
+ const ryo={section:'ryo',name:'両国JCT',rid:six,rev:false,at:j*25,side:1,
+  ja:'左 6 向島・三郷 ／ 右 7 錦糸町・京葉道路',en:'Left 6 Mukojima / Right 7 Keiyo Rd',
+  right:{rid:seven,rev:false,section:'ryo',name:'両国JCT',side:-1,path:komatsugawa,alt:through,start:0}}
+ // Inbound 7 joins 6 toward Hakozaki only.
+ const inbound=k.slice().reverse(),r=m.length-1-(j+3)
+ const towardHako=connect(m.slice().reverse(),r,inbound.slice(-3,-1),
+  [[3596,-1231,2],[3579,-1215,2],[3561,-1198,2]],[0,0])
+ towardHako.splice(r-3,3,...inbound.slice(-6,-3))
+ const ryoUp={section:'ryoUp',name:'両国JCT',rid:seven,rev:true,at:(inbound.length-3)*25,
+  seam:true,only:true,ja:'6 箱崎・江戸橋方面',en:'6 Hakozaki / Edobashi',
+  left:{rid:six,rev:true,section:'ryoUp',only:true,name:'両国JCT',path:towardHako,start:r*25}}
+ return {ginza,ueno,fukagawa,uenoUp,ryo,ryoUp}
 }

@@ -533,14 +533,16 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town} of boards){
-  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT')&&hint.startsWith('左 ')){
+  if((j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT')&&hint.startsWith('左 ')){
    const inbound=roadCode==='6M'&&reverse
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,0,h,10.7,.14,.35,0x95a7b2)
    for(const side of [-1,1]){
     const left=side<0
-    const [code,jp,en]=j==='江戸橋JCT 上野分岐'?
+    const [code,jp,en]=j==='両国JCT'?
+     (left?['6','向島　三郷','Mukojima   Misato']:['7','錦糸町　京葉道','Kinshicho   Keiyo']):
+     j==='江戸橋JCT 上野分岐'?
      (left?['C1','神田橋','Kandabashi']:['1','上野　本町','Ueno   Honcho']):
      roadCode==='C1'&&!reverse?
      (left?['C1','神田橋・1 上野','Kandabashi / 1 Ueno']:['6','箱崎　向島','Hakozaki   Mukojima']):

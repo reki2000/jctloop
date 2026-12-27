@@ -1,6 +1,7 @@
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
+ ryo:{left:2,right:2,nose:44},
  ginza:{left:2,right:2,nose:40},
  ueno:{left:1,right:1,nose:44},
  fukagawa:{left:1,right:1,nose:44},

@@ -11,11 +11,11 @@ assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
 assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])
 assert.deepEqual(upcoming(n,east,k,fukagawa.left.rid,true,fukagawa.left.start),[edoUp])
-assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[])
+assert.deepEqual(upcoming(n,east,k,fukagawa.right.rid,false,fukagawa.right.start),[east.ryo])
 assert.equal(fukagawa.left.rev,true)
 assert.equal(fukagawa.right.rev,false)
 assert(activate(ueno)>48&&activate(ueno)<ueno.at)
-assert.deepEqual(upcoming(n,east,k,hako.rid,false,0),[hako])
+assert.deepEqual(upcoming(n,east,k,hako.rid,false,0),[hako,east.ryo])
 assert.deepEqual(upcoming(n,east,k,hako.rid,true,0),[hakoUp,edoUp])
 assert.deepEqual(upcoming(n,east,k,hako.rid,true,hakoUp.at+1),[edoUp])
 assert(activate(edoUp)>hakoUp.at+300)
@@ -26,6 +26,7 @@ assert(activate(edo)>k.at+300)
 assert(activate(hako)>300)
 for(const [f,x,code] of [[edo,-2,'6M'],[edo,0,'C1'],[edo,2,'C1'],[hako,-2,'6M'],[hako,2,'9'],
  [hakoUp,-2,'9'],[hakoUp,2,'6M'],[edoUp,-2,'C1'],[edoUp,2,'C1'],
+ [east.ryo,-2,'6M'],[east.ryo,2,'7'],
  [ginza,-2,'C1'],[ginza,2,'6M'],[ueno,-2,'C1'],[ueno,2,'1U'],
  [fukagawa,-2,'6M'],[fukagawa,2,'6M']]){
  const src=f===ueno?ginza.left.path:n[f.rid].path.slice()
@@ -59,17 +60,18 @@ for(let d=hakoUp.at-400;d<hakoUp.at+400;d++){
 import {junctions} from './junctions.js'
 const {boards}=junctions([[1000,'箱崎JCT','Hakozaki','6M',,,,hakoUp.ja,hakoUp.en,'choice'],[1020,'浜町入口','Hamacho','6M',,,,,,'entry']],1600,false)
 assert.deepEqual(boards.filter(b=>b.direction&&b.j==='箱崎JCT').map(b=>b.pos),[500,850,960])
-const only=east.uenoUp
+for(const only of [east.uenoUp,east.ryoUp]){
 assert.deepEqual(upcoming(n,east,k,only.rid,true,0),[only])
 assert.equal(forkView(only),null)
 for(const x of [-2,0,2]){
  const out=follow(only,only.at-1,only.at,x)
- assert.equal(n[out.rid].code,'C1')
+ assert.equal(n[out.rid].code,only===east.uenoUp?'C1':'6M')
  assert(out.rev)
  assert.equal(forkView(null,out),null)
- assert.deepEqual(out.path.slice(0,2),n[only.rid].path.slice(1,3).reverse())
- for(let i=1;i<21;i++){
+ assert.deepEqual(out.path.slice(out.start/25,out.start/25+2),n[only.rid].path.slice(1,3).reverse())
+ for(let i=out.start/25+1;i<out.start/25+21;i++){
   const ds=Math.hypot(...out.path[i].map((v,j)=>v-out.path[i-1][j]))
   assert(ds>18&&ds<31,ds)
  }
+}
 }

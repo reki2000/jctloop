@@ -1,3 +1,7 @@
+import {dragInput,shoulderSpeed} from './drag.js'
+const drag=dragInput()
+const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
+const dragHint=()=>t('左右にドラッグで操舵、上で加速、下でブレーキ。離すと巡航。','Drag sideways to steer, up to accelerate or down to brake. Release to cruise.')
 import {eastJunctions,upcoming,activate} from './east-junctions.js'
 import {kandabashi} from './kandabashi.js'
 import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
@@ -88,7 +92,7 @@ function reset(start=0,link=false){
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
- plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){keys={};lap=1;manualSong=null}
+ plan=profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75);d=start;if(!link)run=v=x=steer=penalty=0;prev=-Infinity;stamp="";notice='';if(!link){drag.cancel();keys={};lap=1;manualSong=null}
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx===6&&reverse)
  guidance=itinerary([...ev,...features],restStops(idx,network[rid]?.code),length,idx===6&&reverse,idx===5)
@@ -151,7 +155,7 @@ function ui(){
  el('musicToggle').textContent=musicPaused?'▶':'Ⅱ'
  for(const id of ['gear','rev','rpm'])el(id).hidden=evCar
  el('range').textContent='⊕　'+(mapRange?mapRange+' km':t('全体','All'))
- el('touch').style.visibility=auto?'hidden':''
+ if(mode!=='run'||auto)drag.cancel()
  el('lang').textContent=t('EN','日本語')
  el('sound').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'
  el('pause').textContent=mode==='pause'?'▶':mode==='run'?'Ⅱ':'☰'
@@ -159,7 +163,7 @@ function ui(){
  el('returnTitle').textContent=t('タイトルへ戻る','Back to title')
  el('go').textContent=mode==='pause'?t('▶　再開','▶ Resume'):mode==='end'?t('もう一度','Retry'):t('▶　走行開始','▶  Drive')
  el('demo').textContent=t('オートデモ  ›','Auto demo  ›')
- el('hint').textContent=t('↑ 加速　 ↓ ブレーキ　 ← → 操舵　 C 視点　 M 地図','↑ Gas　 ↓ Brake　 ← → Steer　 C View　 M Map')
+ el('hint').textContent=touchDevice?dragHint():t('↑ 加速　 ↓ ブレーキ　 ← → 操舵　 C 視点　 M 地図','↑ Gas　 ↓ Brake　 ← → Steer　 C View　 M Map')
  $('#map span').innerHTML=t('コースマップ','Course map')+' <b>'+km(L)+'　⛶</b>'
  for(let [id,a,b] of [['settings','時間・天候・コース','Time, weather & course'],['sound','音声','Audio'],['pause','メニュー / 一時停止','Menu / pause']])el(id).title=t(a,b)
 }
@@ -167,7 +171,7 @@ function options(demo=false){
  article.innerHTML='<h2>'+t(demo?'オートデモ':'走行設定',demo?'Auto demo':'Drive settings')+'</h2>'+
  (demo?'<label>'+t('デモ速度','Demo speed')+'<select id="fast"><option>'+t('通常','Normal')+'</option><option '+(fast?'selected':'')+'>'+t('高速・上限 1,000 km/h','Fast · up to 1,000 km/h')+'</option></select></label>':[['時間帯' ,'Time',['自動','昼','夕暮れ','夜'],['Auto','Day','Dusk','Night'],time],['天候','Weather',['自動','晴れ','雨'],['Auto','Clear','Rain'],weather],['視点','View',['後方','ドライバー'],['Chase','Driver'],+hood]].map(([j,e,a,b,v],i)=>'<label>'+t(j,e)+'<select id="s'+i+'">'+t(a,b).map((s,k)=>'<option '+(k===v?'selected':'')+'>'+s+'</option>').join('')+'</select></label>').join(''))+
  '<h3>'+t('シナリオを選択','Choose a scenario')+'</h3>'+lessons.slice(0,6).map((a,i)=>'<button class="lesson" data-i="'+i+'"><b>'+['C1','1','2','3','11','EX'][i]+'</b>　'+a[en]+'<small>'+a[2+en]+'</small></button>').join('')+
- '<label>'+t('博多行きの開始地点','Hakata start')+'<select id="chapter"><option value="0">'+t('東京ICから全区間','Full run from Tokyo')+'</option>'+events(5).filter(e=>e[0]>1100).map(e=>'<option value="'+(e[0]-1100)+'">'+e[1+en]+'</option>').join('')+'</select></label><p>'+t('手動走行はアクセルを離すと巡航。カーブは操舵補助付き。','Release throttle to cruise. Steering assist follows the road.')+'</p>'
+ '<label>'+t('博多行きの開始地点','Hakata start')+'<select id="chapter"><option value="0">'+t('東京ICから全区間','Full run from Tokyo')+'</option>'+events(5).filter(e=>e[0]>1100).map(e=>'<option value="'+(e[0]-1100)+'">'+e[1+en]+'</option>').join('')+'</select></label><p>'+(touchDevice&&!demo?dragHint():t('手動走行はアクセルを離すと巡航。カーブは操舵補助付き。','Release throttle to cruise. Steering assist follows the road.'))+'</p>'
  const carPicker=document.createElement('label')
  carPicker.innerHTML=t('自車','My car')+'<select><option>VELA GT</option><option>Tesla Model 3 · EV</option></select>'
  const carSelect=carPicker.querySelector('select');carSelect.selectedIndex=+evCar
@@ -194,7 +198,7 @@ function options(demo=false){
   if(i===5)el('chapter').onchange=()=>drawRoute(+el('chapter').value)
  }
  article.querySelectorAll('.lesson').forEach(b=>b.onclick=()=>{idx=+b.dataset.i;chapter=idx===5?+el('chapter').value:0;start(demo)})
- modal.showModal();modal.scrollTop=0
+ drag.cancel();modal.showModal();modal.scrollTop=0
 }
 function map(c,big=false){
  let g=c.getContext('2d'),w=c.width,h=c.height,p=paths[idx],xx=p.map(a=>a[0]),yy=p.map(a=>a[1]),min=Math.min(...xx),top=Math.min(...yy),rx=Math.max(...xx)-min,ry=Math.max(...yy)-top,scale=Math.min((w-120)/rx,(h-88)/ry)
@@ -227,7 +231,7 @@ function showMap(){
  button.classList.toggle('active',range===mapRange)
  button.onclick=()=>{mapRange=range;prev=-Infinity;ui();map($('article canvas'),true);for(const b of bar.children)b.classList.toggle('active',b===button)}
  bar.append(button)}
- map($('article canvas'),true);modal.showModal();modal.scrollTop=0
+ map($('article canvas'),true);drag.cancel();modal.showModal();modal.scrollTop=0
 }
 el('returnTitle').onclick=()=>el('home').click()
 el('range').onclick=()=>{mapRange=mapRange===0?10:mapRange===10?50:0;prev=-Infinity;ui()}
@@ -279,8 +283,23 @@ window.onkeydown=e=>{if(modal.open||e.repeat||mode==='title')return;keys[e.code]
  if(['Space','Escape','KeyP'].includes(e.code)){e.preventDefault();pauseGame()}
  if((e.code==='ArrowUp'||e.code==='KeyW')&&mode==='ready'){start(false);keys[e.code]=true}}
 window.onkeyup=e=>keys[e.code]=false
-window.onblur=()=>{keys={};if(mode==='run'&&!modal.open)pauseGame()}
-document.querySelectorAll('[data-key]').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.key]=true};b.onlostpointercapture=()=>keys[b.dataset.key]=false})
+window.onblur=()=>{drag.cancel();keys={};if(mode==='run'&&!modal.open)pauseGame()}
+const roadInput=document.documentElement
+roadInput.addEventListener('pointerdown',e=>{
+ if(mode!=='run'||auto||modal.open||e.button!==0||!e.isPrimary)return
+ if(e.target.closest('button,select,input,a,dialog,nav'))return
+ if(drag.begin(e.pointerId,e.clientX,e.clientY,x,innerWidth)){
+  roadInput.setPointerCapture(e.pointerId)
+  e.preventDefault()
+ }
+})
+roadInput.addEventListener('pointermove',e=>drag.move(e.pointerId,e.clientX,e.clientY))
+roadInput.addEventListener('pointerup',e=>drag.end(e.pointerId))
+for(const type of ['pointercancel','lostpointercapture']){
+ roadInput.addEventListener(type,e=>drag.interrupt(e.pointerId))
+}
+window.addEventListener('resize',()=>drag.cancel())
+
 ui()
 const pad=n=>String(Math.floor(n)).padStart(2,'0'),clock=n=>pad(n/60)+':'+pad(n%60)+'.'+pad(n*100%100)
 let last=performance.now()
@@ -305,7 +324,7 @@ function loop(now){
  if(mode==='title'){titleFrame(now,dt);requestAnimationFrame(loop);return}
  if(mode==='run'&&!modal.open){
  run+=dt;penalty-=dt
- let gas=keys.ArrowUp||keys.KeyW,brake=keys.ArrowDown||keys.KeyS,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
+ let gas=keys.ArrowUp||keys.KeyW||drag.pedal===1,brake=keys.ArrowDown||keys.KeyS||drag.pedal===-1,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
  if(auto){
  const limit=demoLimit(plan,d,v,dt,wet)
  gasOn=v<limit-.2;footBrake=v>limit+.5
@@ -313,19 +332,24 @@ function loop(now){
  turn=x<1.98?clamp((2-x)*1.4):0
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
- if(!auto&&gates.some(g=>g-d<80&&g-d>-9)){
+ const atGate=!auto&&gates.some(g=>g-d<80&&g-d>-9)
+ if(atGate){
   x+=((x<0?-2:2)-x)*Math.min(1,dt*8)
   turn=0
  }
  const added=visibleFork?approachWidth(visibleFork,d-visibleFork.at):0
- steer+=(turn-steer)*Math.min(1,dt*7);x=clamp(x+steer*dt*5.4,auto?-2:-3.62-lanes.extra(d)-added,auto?2:3.62)
- if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=Math.max(0,v-dt*34)
+ const left=-3.62-lanes.extra(d)-added
+ if(!auto&&turn)drag.cancel()
+ const input=auto||atGate?null:drag.steer(x,dt,left+.48,3.14)
+ steer=input??(steer+(turn-steer)*Math.min(1,dt*7))
+ x=clamp(x+steer*dt*5.4,auto?-2:left,auto?2:3.62)
+ if(!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
  if(!auto)x=mergeAssist(x,lanes.extra(d),lanes.extra(d+v*dt))
  const before=d
  d+=v*dt
  const link=follow(choice,before,d,x)
  if(link){
-  if(choice.section==="outer")x+=4.5
+  if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
   rid=link.rid
   reverse=link.rev
   chapter=link.start
