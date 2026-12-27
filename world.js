@@ -1,3 +1,5 @@
+import {skyline,sites} from './landmarks.js'
+import {lowerDeck} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
 import {spiralHeight} from './ohashi.js'
 import {noseClearance,forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
@@ -8,7 +10,7 @@ import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
 import {interchange,underground,tunnels} from './structures.js'
 import {equipment} from './roadside.js'
-import {roadside} from './waterfront.js'
+import {bridgeElevation,roadside} from './waterfront.js'
 import {junctions} from './junctions.js'
 import {westDistance} from './routes.js'
 import {surface,tunnelProfile} from './tunnel-depth.js'
@@ -19,7 +21,7 @@ import {decks} from './carriageways.js'
 import {vehicle,dimensions} from './fleet.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math,V=T.Vector3
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,1800),renderer=new T.WebGLRenderer({antialias:true})
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,6000),renderer=new T.WebGLRenderer({antialias:true})
 document.body.append(renderer.domElement)
 const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info'),soft=dbg&&/SwiftShader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
 function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((soft?450000:2200000)/(innerWidth*innerHeight))))}
@@ -210,27 +212,12 @@ function shadeCar(group){
 shadeCar(vela);shadeCar(model3)
 
 const up=new V(0,1,0)
-const tower=new T.Group()
-scene.add(tower)
-tower.position.set(952,-14,1375)
-const vermillion=flat(0xff5b1a),ivory=flat(0xffe3ad)
-function truss(a,b,r,m){
- let bar=box(tower,0,0,0,r,r,a.distanceTo(b),m)
- bar.position.lerpVectors(a,b,.5);bar.lookAt(b)
-}
-for(let k=0;k<4;k++){
- let pos=(h,x)=>new V(x,h,2+42*Math.pow(1-h/270,3)).applyAxisAngle(up,k*PI/2)
- for(let h=0;h<246;h+=6){
- let a=2+42*Math.pow(1-h/270,3),b=2+42*Math.pow(1-(h+6)/270,3),m=h>150&&h<190?ivory:vermillion
- truss(pos(h,-a),pos(h+6,-b),1.22,m);truss(pos(h,-a),pos(h,a),.64,m)
- truss(pos(h,-a),pos(h+6,b),.47,m);truss(pos(h,a),pos(h+6,-b),.47,m)
- }}
-for(let h=246;h<333;h+=6)box(tower,0,h,0,2,6,2,h%24<12?ivory:vermillion)
-for(let h of [145,246]){let w=h===145?30:13;box(tower,0,h,0,w,9,w,ivory);box(tower,0,h,0,w+.3,5,w+.3,black)}
-for(const mat of [vermillion,ivory,black]){const bars=tower.children.filter(o=>o.material===mat),mesh=new T.InstancedMesh(cube,mat,bars.length);bars.forEach((b,i)=>{b.updateMatrix();mesh.setMatrixAt(i,b.matrix);tower.remove(b)});tower.add(mesh)}
-glow(tower,0,333,0,13,13,0xff4422)
+sky.renderOrder=-100
+const ivory=flat(0xffe3ad),updateSkyline=skyline(scene)
+let landmarkGrid='local'
 
 const signFaces=[]
+let rotaryPlate=null
 let alternatePoint
 let widen=()=>0,ranges=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
 export function at(d,x=0,y=0,opposite=false,physical=false){
@@ -290,7 +277,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+165,b]:[a,b])
  }
  if(spiral||slope)ranges.sort((a,b)=>a[0]-b[0])
- const level=(m,h)=>rampHeight(slope,m,spiralHeight(spiral,m,depth(reverse?total-m:m,h)))
+ const level=(m,h)=>rampHeight(slope,m,spiralHeight(spiral,m,depth(reverse?total-m:m,bridgeElevation(roadCode,reverse?total-m:m,h))))
  curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
   const m=i*spacing+origin
   let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
@@ -337,6 +324,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   align(mesh,d-.08,x,y,physical)
   rememberSign(mesh)
  }
+ rotaryPlate=roadCode==='HR'?plate:null
+ if(rotaryPlate){rampList=[];return L}
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
  // Sweep the retaining walls and shoulders around the excavated road.
@@ -893,7 +882,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
   const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
-  r.visible=dist<420&&dist>-20&&z<L
+  r.visible=!rotaryPlate&&dist<420&&dist>-20&&z<L
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))
@@ -901,6 +890,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  })
  rivals.forEach((r,i)=>{
   const t=traffic[i]
+  if(!t){r.visible=false;return}
   r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
   if(!r.visible)return
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
@@ -909,7 +899,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
- tower.visible=!long&&tower.position.distanceToSquared(cam.position)<1600000;
+ updateSkyline(landmarkGrid,cam.position,day)
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.
  if(!soft&&!hood&&performance.now()-lastProbe>420){
@@ -939,6 +929,7 @@ ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
 export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null){
  long=west
+ landmarkGrid=net?'network':west?'west':'local'
  for(let g of cityGroups)g.visible=!west
  const local=d=>d-offset, nearby=(d,r=1300)=>d>offset-r&&d<offset+L+r
  const groups=new Map()
@@ -964,6 +955,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  }
  const random=n=>.5+.5*sin(n*47.682+sin(n*1.31)*509)
  function apartment(x,base,z,w,h,l){
+   if(net&&sites.some(([,,a,b])=>Math.abs(x-a)<w/2+32&&Math.abs(z-b)<l/2+26))return
    const b=model(cube,urban);b.position.set(x,base+h/2,z);b.scale.set(w,h,l)
    if(h>36){
      const trim=model(cube,urban)
@@ -971,6 +963,10 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
      const plant=model(cube,urban)
      plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
    }
+ }
+ if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
+  lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,
+   paint:{pavement:roadMat,white,grey:lining,blue:navy,amber:ivory,dark:slate}})
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
  if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
@@ -993,6 +989,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    }
    let count=0
    for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
+    if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
     if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
     apartment(x,-14,z,w,h,l);count++
    }

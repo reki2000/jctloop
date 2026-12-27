@@ -25,7 +25,9 @@ const entries={
 }
 export function entranceInfo(code,name,station,reverse,kind){
  if(!['entry','exit','both'].includes(kind))return
- const number=code==='C2'&&name==='小菅'?'C40':
+ const number=code==='6M'&&name==='浜町'?'604':code==='6M'&&name==='清洲橋'?'603':
+  code==='6M'&&name==='箱崎'?(kind==='entry'?'601':kind==='exit'?'602':'601/602'):
+  code==='C2'&&name==='小菅'?'C40':
   code==='C2'&&name==='中環小松川'?'C45':code==='7'&&name==='小松川'?'703':''
  if(code==='C2'&&station>46125)code='B'
  const list=entries[code]?.[+reverse]?.split(' ')

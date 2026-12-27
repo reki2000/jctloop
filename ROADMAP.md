@@ -80,7 +80,10 @@
 - [x] **6号上りの連続分岐**　[箱崎上り写真](https://commons.wikimedia.org/wiki/File:Metropolitan_Expressway_Hakozaki_Junction_No._6_Mukojima_line_up_side_1.jpg)と[江戸橋上り写真](https://commons.wikimedia.org/wiki/File:Metropolitan_Expressway_Edobashi_JCT_No._6_Mukojima_line_up_side_1.jpg)の方面を照合。箱崎で9号または6号、江戸橋でC1の内外回りへ。上段の桁下と標識の余裕を自動検査。高さは実測値ではない。
 - [x] **銀座・上野・深川からの接続試作**　[江戸橋内回りの写真](https://commons.wikimedia.org/wiki/File:Metropolitan_Expressway_Edobashi_JCT_city_center_loop_line_inner_loop_side.jpg)と公式図を照合。銀座からの二段階分岐、上野線上りから銀座への接続、深川線上りから箱崎で6号上下線への分岐を実装。上野線と6号の直結は設けない。
 - [ ] **現地との追加照合**　銀座側の3車線の進路配分と路面色、1号・9号上りの同方向写真、上野分岐までの実距離、合流先の車線継続を確認する。現在は銀座側の行き先を2回の左右操作で選ぶ。
-- [ ] **江戸橋・箱崎の残り**　階層別の車線配分、箱崎ロータリーとPA、ランプの実寸を検証・実装する。オートデモへの反映も残る。
+- [x] **箱崎下層の一周練習**　HRに右回り、方向案内、PA前、6号の上層を追加。手動とオートで走行可能。[照合記録](LANDMARKS.md)。
+- [ ] **江戸橋・箱崎の残り**　6号上下と9号から下層への出入り、PAの駐車・復帰、階層別の車線配分と緩衝帯、各ランプの幅員・縦断・橋脚の位置を検証し接続する。
+- [x] **共通ランドマーク**　建物5件とネットワーク上の橋3件を配置。拡大地図に建物名を表示。
+- [ ] 御殿山の対象棟と外壁、コクーンタワーの見通し、橋の下層道路・側径間・縦断を追加照合。旧芝浦コースの橋も共通化する。
 
 ## 最優先 2　JCTごとに満たす完成条件
 

@@ -22,7 +22,8 @@ let trips=[]
 import {laneProfile,mergeAssist} from './lanes.js'
 let lanes
 import {nav,gestures,nextJunction,exits} from './map-view.js'
-import {drawHighways} from './map-roads.js'
+import {sites} from './landmarks.js'
+import {convert,drawHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
@@ -146,6 +147,7 @@ function reset(start=0,link=false,continuing=false){
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
+ if(idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
  if(spiral&&!tour){
   const from=Math.floor((spiral.end-1125)/plan.step),to=Math.ceil((spiral.end+80)/plan.step)
   for(let i=from;i<=to;i++)plan.speed[i]=Math.min(plan.speed[i],40/3.6)
@@ -208,7 +210,7 @@ function reset(start=0,link=false,continuing=false){
   }
   return
  }
- traffic=populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
+ traffic=code==="HR"?[]:populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
 }
 reset()
 function music(){
@@ -286,7 +288,7 @@ function options(demo=false){
  const carSelect=carPicker.querySelector('select');carSelect.selectedIndex=+evCar
  carSelect.onchange=()=>{evCar=!!carSelect.selectedIndex;ui()}
  article.querySelector('h3').before(carPicker)
- const btn=document.createElement('button');btn.id='openRoads';btn.textContent=t('首都高・首都圏 '+network.length+' 路線から選ぶ　›','Explore '+network.length+' routes　›')
+ const btn=document.createElement('button');btn.id='openRoads';btn.textContent=t('首都高・首都圏 '+(network.length-1)+' 路線から選ぶ　›','Explore '+(network.length-1)+' routes　›')
  const launch=(i,r,c,archive=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive)}
  const loops=document.createElement('section')
  loops.innerHTML='<h3>'+t(demo?'連続周回　／　オートデモ':'環状線','C1 · C2 '+(demo?' / Continuous laps':''))+'</h3><div class="loopGrid"></div>'
@@ -416,11 +418,16 @@ function map(c,big=false,view=nav){
    break
   }
  }
+ if(big&&idx!==5)for(const [ja,english,x,z] of sites){
+  const [a,b]=project(...convert(x,z,idx<5?'local':'network'))
+  if(!available(a-9,b-9,a+9,b+9))continue
+  dot(a,b,8,'#ff94be');label(a,b,t(ja,english),'#ffb3d4')
+ }
  if(idx!==5){
  let ids=idx===6?ev.filter((e,i)=>i%Math.ceil(ev.length/4)===0).map(e=>e[4]):[[0,2,3,5],[0,2,3,6],[0,2,7,8],[9,2,3,5],[0,2,3,6]][idx]
  if(big)ids=[...new Set(ev.map(e=>e[4]).filter(i=>i!=null))]
  if(big)for(let [i,e] of ev.entries()){let v=idx===6?{x:p[Math.round(e[0]/25)][0],z:p[Math.round(e[0]/25)][1]}:at(e[0]);const [a,b]=project(v.x,v.z);if(!available(a-15,b-15,a+15,b+15))continue;dot(a,b,14,'#d4ff36');g.textAlign='center';g.font='bold 18px Arial';g.fillStyle='#071728';g.fillText(i+1,a,b+6)}
- for(let i of ids){let [x,y,j,e]=stops[i],[a,b]=project(3*x,3*y);if(b<8||b>h-10||a<0||a>w)continue;dot(a,b,8,'#ffd670');label(a,b,t(j+'駅',e),'#ffe0a1')}
+ for(let i of ids){if(i==null)continue;let [x,y,j,e]=stops[i],[a,b]=project(3*x,3*y);if(b<8||b>h-10||a<0||a>w)continue;dot(a,b,8,'#ffd670');label(a,b,t(j+'駅',e),'#ffe0a1')}
 
  }else for(let [z,j,e] of [[0,'東京','Tokyo'],[346000,'小牧','Komaki'],[514725,'吹田','Suita'],[westDistance(1059000),'関門','Kanmon'],[L,'博多','Hakata']]){let [x,y]=p[Math.min(p.length-1,Math.floor(z/75))];dot(...project(x,y),7,'white');label(...project(x,y),t(j,e),'white')}
  g.save();g.translate(ox,oy);g.rotate(bearing+angle)
@@ -440,7 +447,7 @@ function toggleHeading(){
  prev=-Infinity
 }
 function showMap(){
- article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅です。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways and yellow stations.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅、ピンクはランドマークです。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways, yellow stations and pink landmarks.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
  if(tour){
   article.querySelector('h2').textContent=t('C1 ⇄ C2　走行記録','C1 ⇄ C2 · Coverage')
   const m=lap>1?tour.length:tour.distance(d)
@@ -634,6 +641,7 @@ function loop(now){
   const limited=spiralSpeed(spiral,d,v,dt)
   if(limited<v){gasOn=false;footBrake=v>limited+7*dt;v=limited}
  }
+ if(idx===6&&network[rid].code==="HR")v=Math.min(v,30/3.6)
  const inside=parking?.active(d)
  if(inside){
   const limited=parking.speed(d,v,dt)

@@ -19,7 +19,7 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse}){
  for(const [d,j,,,,,,,,,{span,polys}] of sites){
   if(j.includes('トンネル'))continue
   const min=d-span/2,max=d+span/2
-  const level=Math.min(P(min,0,0).y,P(d,0,0).y,P(max,0,0).y)-10
+  const level=j==='鶴見つばさ橋'?-12:Math.min(P(min,0,0).y,P(d,0,0).y,P(max,0,0).y)-10
   for(const polygon of polys){
    const g=new T.ShapeGeometry(new T.Shape(polygon.map(([x,z])=>new T.Vector2(x,-z))))
    const river=new T.Mesh(g,water)
@@ -51,7 +51,7 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse}){
     }
     continue
    }
-   if((m-min)%60===0&&(!arched||Math.abs(m-d)>145)){
+   if(j!=='鶴見つばさ橋'&&(m-min)%60===0&&(!arched||Math.abs(m-d)>145)){
     for(const x of arched?[0]:[0,11.25]){
      bar(m,x,-2.1,10.6,1.36,3,concrete)
      bar(m,x,-10,2.6,16,2.7,concrete)

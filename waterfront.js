@@ -4,6 +4,25 @@ const paint=c=>new T.MeshLambertMaterial({color:c}),lit=c=>new T.MeshBasicMateri
 const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074),water=paint(0x14526a)
 const ice=lit(0xcdffff),lamp=lit(0xffbb45),signal=lit(0x63ffba),violet=lit(0x6747d3),beacon=lit(0xff3322)
 
+// [station, main span, tower above sea, deck above sea, form, approach]
+// The sea plane is 12 m below the network datum. Approach lengths are
+// estimates, with a common saddle across Daikoku between the two spans.
+export const bridges={
+ B:[[16500,460,172,61,'twin',1650],[19650,510,180,61,'single',1650]],
+ '11':[[1500,570,126,62,'suspension',1450]]
+}
+export function bridgeElevation(code,m,h){
+ const list=bridges[code]
+ if(!list)return h
+ let total=0,target=0
+ for(const [mid,span,,deck,,run] of list){
+  const t=Math.max(0,Math.min(1,(run-Math.abs(mid-m))/(run-span/2)))
+  const w=t*t*(3-2*t)
+  total+=w;target+=w*(deck-12)
+ }
+ return h*(1-total)+target
+}
+
 function face(j,e,color='#124e63'){
  return c=>{
   c.fillStyle=color;c.fillRect(0,0,1024,256)
@@ -54,14 +73,14 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
  const code=net?.code
- if(!['CA','B','K5','K3'].includes(code))return
+ if(!['CA','B','K5','K3','11'].includes(code))return
  const total=(net.path.length-1)*25
  const D=m=>reverse?total-m:m
  const X=x=>reverse?-x:x
  const box=(m,x,...args)=>bar(D(m),X(x),...args)
  const P=(m,x,y)=>point(D(m),X(x),y)
  const line=(a,b,w,mat)=>beam(P(...a),P(...b),w,mat)
- if(code==='CA'||code==='B'||code==='K5'){
+ if(code==='CA'||code==='B'||code==='K5'||code==='11'){
   for(let i=0;i<13;i++){
    const d=offset+length*i/12
    if(code==='CA'&&D(d)>15000||code==='B'&&(D(d)<11000||D(d)>29000))continue
@@ -103,19 +122,49 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
   }
   for(let m=9800;m<14100;m+=95)if(near(D(m)))box(m,0,-7,7,12,4,steel)
  }
- if(code==='B'){
-  for(const [mid,span,top] of [[15900,460,118],[19650,510,130]]){
+ // The carriageway frame already flips on reverse runs. Keep the pylons
+ // outside both shoulders and the single cable plane over the median.
+ if(code==='B'||code==='11'){
+  for(const [mid,span,height,deck,kind] of bridges[code]){
+   const top=height-deck
    if(!near(D(mid),1000))continue
+   for(const side of [-1,1])for(let delta=span/2+85;delta<1450;delta+=85){
+    const m=mid+side*delta
+    if(!near(D(m),90))continue
+    const rise=P(m,0,0).y+12
+    if(rise<15)continue
+    for(const x of [0,X(11)]){
+     box(m,x,-rise/2,3.8,rise,4,steel)
+     box(m,x,-2,11,1.8,4,silver)
+    }
+   }
+   const left=X(-8),right=X(19),center=X(5.5)
    for(const tower of [mid-span/2,mid+span/2]){
-    for(const x of [X(-8),X(19)]){
-     box(tower,x,top*.46,3.2,top*1.1,5,silver)
-     box(tower,x,top+1,.85,.85,.85,beacon)
+    for(const x of [left,right]){
+     const h=kind==='single'?12:top
+     box(tower,x,(h-deck)/2,3.2,h+deck,5,silver)
+     if(kind==='single')line([tower,x,h],[tower,center,58],3.5,silver)
+     else box(tower,x,top+.5,.85,1,.85,beacon)
+    }
+    if(kind==='single'){
+     box(tower,center,(top+57)/2,3,top-57,4,silver)
+     box(tower,center,top+.5,1,1,1,beacon)
+    }else{
+     for(const y of [18,top-5])line([tower,left,y],[tower,right,y],3.4,silver)
+     line([tower,left,top-7],[tower,right,top-7],.52,ice)
+    }
+    if(kind!=='suspension')for(const x of kind==='single'?[center]:[left,right]){
      for(const side of [-1,1])for(let i=1;i<=15;i++){
-      line([tower,x,top-i*2],[tower+side*i*span/31,x,.1],.24,silver)
+      line([tower,x,top-i*2],[tower+side*i*span/31,x,.1],.28,silver)
      }
     }
-    for(const y of [18,top-7])box(tower,X(5.5),y,29,3.4,5,silver)
-    box(tower,X(5.5),top-9,28,.4,5.2,ice)
+   }
+   if(kind==='suspension')for(const x of [left,right]){
+    const cable=i=>[mid+i*span/40,x,8+(top-8)*(Math.min(Math.abs(i),40-Math.abs(i))/20)**2]
+    for(let i=-30;i<30;i++){
+     line(cable(i),cable(i+1),.85,silver)
+     line(cable(i),[cable(i)[0],x,0],.2,steel)
+    }
    }
   }
  }
