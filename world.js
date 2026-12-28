@@ -1,3 +1,4 @@
+import {contactShadows,wetTraffic} from './wet-traffic.js'
 import {finish} from './auto-finish.js'
 import {roadSurfaces} from './road-surfaces.js'
 import {curvePanels,curveWall} from './curve-panels.js'
@@ -179,11 +180,12 @@ function car(){
  }
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
  }
- let shadow=add(new T.PlaneGeometry(4,7),new T.MeshBasicMaterial({color:0x000007,map:glowTex,transparent:true,opacity:1,depthWrite:false}),group);shadow.rotation.x=-PI/2;shadow.position.y=.035
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
  return group
 }
 const vela=car(),model3=tesla()
+const footprint=contactShadows(tex)
+footprint(vela,2,4.6);footprint(model3,1.85,4.72)
 scene.add(model3)
 const teslaBrakes=[]
 model3.traverse(o=>{if(o.name==='brake')teslaBrakes.push(o)})
@@ -926,17 +928,18 @@ rain.setAttribute('position',new T.BufferAttribute(drops,3))
 const lines=new T.LineSegments(rain,new T.LineBasicMaterial({transparent:true,color:0xc3daff}));scene.add(lines)
 const rivals=Array.from({length:12},(_,i)=>{
  const group=vehicle(i),[w,l]=dimensions[i%6];scene.add(group)
- const shadow=add(new T.PlaneGeometry(w*1.74,l*1.42),new T.MeshBasicMaterial({color:0x010208,map:glowTex,transparent:true,depthWrite:false}),group)
- shadow.rotation.x=-PI/2;shadow.position.y=.044
+ footprint(group,w,l)
  group.userData.indicators=[-1,1].map(side=>glow(group,side*w*.42,l>6?.78:.7,l/2+.09,.65,.48,0xff9d07))
  group.userData.lights=[-1,1].map(side=>glow(group,side*w*.36,l>6?.78:.7,l/2+.06,.82,.45,0xff2211))
  return group})
 const incoming=Array.from({length:10},(_,i)=>{
  const r=vehicle(i+2);scene.add(r)
  const [w,l]=dimensions[(i+2)%6]
+ footprint(r,w,l)
  for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
  return r
 })
+const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
 for(const car of [...rivals,...incoming])shadeCar(car)
 export const localRain=(d,wet)=>exposedRain(shelters,base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
@@ -980,6 +983,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.wet.value=wet
  const precipitation=localRain(d,wet)
  scene.fog.density=.00165+precipitation*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
+ sun.shadow.intensity=(.42+.58*day)*(1-.65*wet)
  sun.target.position.copy(at(d+9))
  sun.position.copy(sun.target.position).add(new V(-48,22+day*38,25))
  sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
@@ -990,6 +994,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
+ spray.begin()
+ spray.vehicle(player,ev?1.85:2,ev?4.72:4.6,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
   const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
@@ -997,6 +1003,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))
+   const [w,l]=dimensions[(i+2)%dimensions.length]
+   spray.vehicle(r,w,l,25,false,z,-1,wet,day,elapsed,cam,localRain,i+1)
   }
  })
  rivals.forEach((r,i)=>{
@@ -1007,9 +1015,12 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
   r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
   r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
+  const [w,l]=dimensions[i%dimensions.length]
+  spray.vehicle(r,w,l,t.v,t.stop,t.d,1,wet,day,elapsed,cam,localRain,incoming.length+i+1)
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
+ spray.end()
  updateSkyline(landmarkGrid,cam.position,day)
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.
