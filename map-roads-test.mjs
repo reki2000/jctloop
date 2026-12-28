@@ -35,7 +35,7 @@ console.log('Background projection and 10 km / 50 km / full extent checks passed
 import {changeView,exits,nextJunction} from './map-view.js'
 import {approaches} from './takebashi.js'
 import {eastJunctions} from './east-junctions.js'
-import {kandabashi} from './kandabashi.js'
+import {kandabashi} from './junction-build.js'
 const view={x:0,y:0,span:4200}
 changeView(view,2,{x:.2,y:.1},{x:.2,y:.1})
 assert.deepEqual(view,{span:2100,x:-420,y:-210})

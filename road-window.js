@@ -56,7 +56,7 @@ export function handoffStation(link,nextFork,length){
  if(length<=link.start+300)return null
  const handoff=Math.min(link.start+180,nextFork)
  // A lane-offset branch needs its full transition back to the base path.
- if(handoff<link.start+180&&(link.shared||link.shift||link.section==='bayNine'))return null
+ if(handoff<link.start+180&&(link.shared||link.shift))return null
  return handoff>link.start?handoff:null
 }
 

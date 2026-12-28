@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {kandabashi} from './kandabashi.js'
+import {kandabashi} from './junction-build.js'
 import {approaches,follow} from './takebashi.js'
 import {forkView,constrain,onOtherLeg} from './fork-width.js'
 import {junctions} from './junctions.js'

@@ -1,14 +1,14 @@
 import {contactShadows,wetTraffic} from './wet-traffic.js'
 import {finish} from './auto-finish.js'
 import {roadSurfaces} from './road-surfaces.js'
-import {curvePanels,curveWall} from './curve-panels.js'
+import {curveWall} from './curve-panels.js'
 import {parapetBatch} from './parapet.js'
 import {hasParkingLane} from './rest.js'
-import {advanceSign,directionSign,exitSign,takebashi,parkingSign,hakoPanel,hakoInbound,edoPanel,edoInbound,edoRingPanel,leftCurveWarning} from './guide-signs.js'
+import {advanceSign,directionSign,exitSign,parkingSign,hakoPanel,edoPanel,edoRingPanel,leftCurveWarning} from './guide-signs.js'
 import {skyline,sites} from './landmarks.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
-import {rampHeight} from './nishi-shinjuku.js'
-import {spiralHeight} from './ohashi.js'
+import {sections} from './junction-data.js'
+import {rampHeight,spiralHeight} from './ohashi.js'
 import {noseClearance,forkDeck,extent,grade,approachWidth,branchLaneShift,onOtherLeg} from './fork-width.js'
 import {cell} from './city-map.js'
 import {crossSection} from './ramp-traffic.js'
@@ -535,8 +535,9 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  base=origin
  layout=decks(roadCode,total,reverse,spiral?allEvents.filter(e=>e[1]!=='大橋JCT'):allEvents)
  const split=(fork?.at??-10000)-origin
- const bayExit=fork?.shared||fork?.shift||fork?.section==='bayNine'
- const offsetNine=m=>-(fork?.shared?7:fork?.shift||7.5)*(1-Math.min(1,Math.max(0,m/180)))**2
+ const junctionTraits=sections[fork?.section]||{}
+ const outerExit=fork?.shared||fork?.shift
+ const exitOffset=m=>-(fork?.shared?2*laneWidth:fork?.shift)*(1-Math.min(1,Math.max(0,m/180)))**2
  const added=d=>approachWidth(fork,d-split)
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
  if(fork){
@@ -574,9 +575,9 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
   elevation=level(m,elevation)
   if(fork)elevation+=grade(fork,m-fork.at,-fork.side)
-  if(bayExit&&fork.side>0){
+  if(outerExit&&fork.side>0){
    const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)]
-   const delta=offsetNine(m-fork.at)/Math.hypot(b[0]-a[0],b[1]-a[1])
+   const delta=exitOffset(m-fork.at)/Math.hypot(b[0]-a[0],b[1]-a[1])
    x-=(b[1]-a[1])*delta
    z+=(b[0]-a[0])*delta
   }
@@ -873,7 +874,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)
   if((d+base)%40===0){
    if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x596579)
-   else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(fork?.section==="hakoUp"&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
+   else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(junctionTraits.stack==='cover'&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
    if(x>10.8||y>0){block(d,x+4.95,y+4,.22,8,.22,0x495365)
    block(d,x+4,y+8,2.15,.19,.3,0x495365)
    block(d,x+3.68,y+7.87,1.4,.1,.24,0xffe8bc)}
@@ -887,7 +888,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    let y=level(station,h*.28)+correction(station)+grade(fork,m,fork.side)
    // The sampled height of an unused connector is provisional. Keep both
    // edges of the painted gore level until the decks actually separate.
-   if(fork.section.startsWith('ohashi')){
+   if(junctionTraits.level){
     const shared=at(split+m).y
     const t=T.MathUtils.clamp((m-fork.nose-25)/150,0,1)
     y=shared+(y-shared)*t*t*(3-2*t)
@@ -896,7 +897,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   }))
   function point(d,x,y,physical=false,centerline=false){
    if(!physical)x=edge(d,x,-fork.side,fork.other)
-   if(bayExit&&!centerline)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
+   if(outerExit&&!centerline)x+=fork.side<0?exitOffset(d):fork.shared?0:fork.shift===4?-1.75:-3.5
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
@@ -1017,7 +1018,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    }
    const g=geometry(points,uv);g.computeVertexNormals();add(g,lanePaint,track)
   }
-  const screen=curvePanels[fork.section]
+  const {screen}=junctionTraits
   if(screen){
    const sample=(m,depth,y)=>{
     const x=-screen.turn*(4.86+depth)
@@ -1139,11 +1140,12 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    c.font='36px sans-serif';c.fillText(pa[2],256,150)
   })
  }
- // Direction colours on the approach to Hakozaki from Edobashi.
- if(fork?.section==='hako'&&split>0){
+ // Direction colours on the approach, such as Hakozaki from Edobashi.
+ const {laneColours}=junctionTraits
+ if(laneColours&&split>0){
   for(let m=split-300;m<split-8;m+=8){
    for(const side of [-1,1]){
-    const color=side<0?0xe54945:0x2496ff
+    const color=laneColours[side<0?0:1][0]
     block(m,side*laneX,.037,.26,.025,5,color)
     if((split-m)%32===12){
      for(let k=0;k<8;k++)for(const sign of [-1,1])
@@ -1152,66 +1154,24 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    }
   }
  }
- for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared,direction,exitNumber} of boards){
+ for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared,exitNumber,section} of boards){
   yield
-  if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
-   const inbound=roadCode==='6M'&&reverse
-   const misato=roadCode==='6S'&&reverse&&j==='小菅JCT'
-   const fromBay=shared||(!!signs||j==='辰巳JCT')&&(roadCode==='B'||roadCode==='C2'&&['有明JCT','東雲JCT','辰巳JCT'].includes(j))
-   const hako=j==='箱崎JCT'
-   const edo=inbound&&j.startsWith("江戸橋JCT")
-   const ringEdo=roadCode==='C1'&&j==='江戸橋JCT'
+  const {panel,centrePlate,curveWarning,gantry,laneColours}=sections[section]||{}
+  if(signs&&!centrePlate){
+   const three=gantry==='threeLanes'
+   const outer=shared||sections[section].shift
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
-   for(const h of [5.6,7.65])block(pos,misato?-1.75:fromBay?-3.5:0,h,misato?14.2:fromBay?17.7:10.7,.14,.35,0x95a7b2)
-   const rows=edo?edoInbound:hako&&inbound?hakoInbound:[-1,1].map(side=>{
-    const left=side<0
-    const kasumi=['C1','霞が関　羽田','Kasumigaseki   Haneda']
-    const take=['C1','竹橋　池袋','Takebashi   Ikebukuro']
-    const west=['4','新宿　中央道','Shinjuku   Chuo']
-    const northC1=['C1','霞が関　北池袋','Kasumigaseki   Kita-ikebukuro']
-    const southC1=['C1','芝公園　湾岸線','Shibakoen   Bayshore']
-    const tomei=['3','渋谷　東名','Shibuya   Tomei']
-    const towardMeguro=['2','目黒　戸越','Meguro   Togoshi']
-    return signs?signs[left?0:1]:j==='一ノ橋JCT'?
-     (roadCode==='2'?(left?['C1','北池袋　新宿','Kita-ikebukuro   Shinjuku']:['C1','湾岸線　銀座','Bayshore   Ginza']):
-      reverse?(left?towardMeguro:['C1','渋谷　新宿','Shibuya   Shinjuku']):(left?southC1:towardMeguro)):
-     j==='谷町JCT'?
-     (roadCode==='3'?(left?northC1:southC1):reverse?(left?tomei:northC1):(left?southC1:tomei)):
-     j==='三宅坂JCT'?
-     (roadCode==='4'?(left?take:kasumi):reverse?(left?west:take):(left?kasumi:west)):
-     fromBay?
-     (left?['9',reverse?'箱崎　辰巳第二PA':'箱崎　辰巳第一PA',reverse?'Hakozaki   P2':'Hakozaki   P1']:
-      reverse?['B','空港中央　横浜','Haneda Airport   Yokohama']:['B','千葉　東関東道','Chiba   Higashi-Kanto']):
-     j==='辰巳JCT'?
-     (left?['B','千葉　東関東道','Chiba   Higashi-Kanto']:['B','空港中央　横浜','Haneda Airport   Yokohama']):
-     j==='両国JCT'?
-     (left?['6','向島　三郷','Mukojima   Misato']:['7','錦糸町　京葉道','Kinshicho   Keiyo']):
-     j==='江戸橋JCT 上野分岐'?
-     (left?['C1','神田橋','Kandabashi']:['1','上野　本町','Ueno   Honcho']):
-     roadCode==='C1'&&!reverse?
-     (left?['C1','神田橋・1 上野','Kandabashi / 1 Ueno']:['6','箱崎　向島','Hakozaki   Mukojima']):
-     roadCode==='9'?
-     (left?['6','江戸橋　都心環状','Edobashi   C1']:['6','両国　向島','Ryogoku   Mukojima']):
-     inbound?
-     (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro']):
-     left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
-     hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
-   })
-   const splitArrows=ringEdo||j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
-    j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
-   const leftExit=fromBay||inbound||roadCode==='9'||
-    (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
-   const branch=signs?turn:splitArrows?0:leftExit?-1:1
+   for(const h of [5.6,7.65])block(pos,three?-1.75:outer?-3.5:0,h,three?14.2:outer?17.7:10.7,.14,.35,0x95a7b2)
    if(badge==='500 m'){
-    plate(pos-.5,misato?-1.75:fromBay?-3.5:0,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
+    plate(pos-.5,three?-1.75:outer?-3.5:0,6.55,8.15,2.7,c=>advanceSign(c,signs,turn,badge),true)
     continue
    }
-   if((ringEdo||edo||hako&&inbound)&&badge==='150 m'){
-    plate(pos-.5,0,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
+   if(panel&&badge==='150 m'){
+    plate(pos-.5,0,6.55,8.15,2.7,c=>advanceSign(c,signs,turn,badge),true)
     continue
    }
-   if((ringEdo||edo||hako&&inbound)&&badge==='40 m'){
-    if(hako)for(const m of [pos-8,pos+21]){
+   if(panel&&badge==='40 m'){
+    if(curveWarning)for(const m of [pos-8,pos+21]){
      if(m<0||m>=L)continue
      block(m+.35,-5,1.81,.12,3.62,.13,0x899398)
      plate(m,-4.8,4.25,1.37,1.37,leftCurveWarning)
@@ -1220,42 +1180,37 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
      }
     }
     for(const side of [-1,0,1]){
-     plate(pos-.5,side*3.12,6.6,side?4.28:1.83,side?2.15:1.8,c=>ringEdo?edoRingPanel(c,side,reverse):(edo?edoPanel:hakoPanel)(c,side))
+     plate(pos-.5,side*3.12,6.6,side?4.28:1.83,side?2.15:1.8,c=>panel==='edoRing'?edoRingPanel(c,side,reverse):(panel==='edoUp'?edoPanel:hakoPanel)(c,side))
     }
     continue
    }
    for(const side of [-1,1]){
     const left=side<0
-    const signX=misato&&left?-4.1:shared?(left?-7.25:0):fromBay?(left?-3.38:0):side*2.48
-    plate(pos-.5,signX,6.63,shared||misato&&left?6.4:4.87,2.23,c=>{
-     const color=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     directionSign(c,rows[left?0:1],side,!branch||branch===side,color,badge==='150 m'?badge:'')
-    },shared||misato)
+    const signX=three&&left?-4.1:shared?(left?-7.25:0):outer?(left?-3.38:0):side*2.48
+    plate(pos-.5,signX,6.63,shared||three&&left?6.4:4.87,2.23,c=>{
+     const color=laneColours?.[left?0:1][1]||'#fff'
+     directionSign(c,signs[left?0:1],side,!turn||turn===side,color,badge==='150 m'?badge:'')
+    },shared||three)
    }
    continue
   }
-  if(j==='竹橋JCT'&&direction){
-   const fromFive=roadCode==='5'
-   const kasumi=['C1','霞が関　新宿','Kasumigaseki   Shinjuku']
-   const rows=fromFive?[['C1','神田橋　銀座','Kandabashi   Ginza'],kasumi]:
-    reverse?takebashi:[['C1','霞が関','Kasumigaseki'],takebashi[0]]
-   const branch=fromFive?0:reverse?-1:1
+  if(signs){
    const extra=added(pos),center=-extra/2
    for(const x of [-5.2-extra,5.2])block(pos,x,3.95,.18,7.9,.24,0xabb4bf)
    for(const y of [5.8,7.95])block(pos,center,y,10.6+extra,.14,.28,0xc2cbd0)
    if(badge==='500 m'){
-    plate(pos-.5,center,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
+    plate(pos-.5,center,6.55,8.15,2.7,c=>advanceSign(c,signs,turn,badge),true)
    }else{
     const width=(10.6+extra-2.3)/2
     for(const side of [-1,1]){
      plate(pos-.5,center+side*(1.15+width/2),6.85,width,2.32,
-      c=>directionSign(c,rows[side<0?0:1],side,!branch||side===branch),true)
+      c=>directionSign(c,signs[side<0?0:1],side,!turn||side===turn),true)
     }
     plate(pos-.5,center,6.85,2.12,2.32,c=>{
      c.fillStyle='white';c.fillRect(0,0,512,192)
      c.strokeStyle=c.fillStyle='#00793b';c.lineWidth=7;c.strokeRect(8,5,496,182)
      c.textAlign='center';c.font='bold 61px sans-serif'
-     c.fillText('竹 橋',256,69);c.font='bold 45px Arial';c.fillText('Takebashi',256,118)
+     c.fillText(centrePlate[0],256,69);c.font='bold 45px Arial';c.fillText(centrePlate[1],256,118)
      c.fillText(badge==='150 m'?'JCT 150 m':'JCT',256,168)
     },true)
    }

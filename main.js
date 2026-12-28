@@ -1,18 +1,17 @@
 import {paceMerge} from './merge-practice.js'
 import {rotaryParking,addRotaryEntry} from './hakozaki.js'
-import {kosugeLanes} from './horikiri.js'
 import {drivePath,coastalExits} from './road-map.js'
 import {stream,rollover} from './stream.js'
 import {roadOrigin,renderRoad,handoffStation,junctionHandoffDeadline} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
-import {sharedLanes} from './itabashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
 const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
 const dragHint=()=>t('左右にドラッグで操舵、上で加速、下でブレーキ。離すと巡航。','Drag sideways to steer, up to accelerate or down to brake. Release to cruise.')
 import {eastJunctions,manualForks,connectorFork,activate} from './east-junctions.js'
-import {kandabashi} from './kandabashi.js'
+import {kandabashi} from './junction-build.js'
+import {sections} from './junction-data.js'
 import {forkView,constrain,approachWidth,branchLaneShift,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
 import {parkingAccess} from './parking.js'
@@ -21,7 +20,7 @@ import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
 import {tunnels} from './structures.js'
 let trips=[]
-import {laneProfile,mergeAssist} from './lanes.js'
+import {laneProfile,mergeAssist,sharedLanes,kosugeLanes} from './lanes.js'
 let lanes
 import {nav,gestures,nextJunction,exits} from './map-view.js'
 import {sites} from './landmarks.js'
@@ -189,7 +188,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(tour)pending=tour.current.turns.slice()
  else if(idx===6&&auto)pending=coastalExits(network,east,rid,reverse)
  if(tour||auto){
-  const next=connectorFork(east,link)
+  const next=connectorFork(link)
   if(next&&next!==link.next)pending.unshift(next)
  }
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
@@ -200,7 +199,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(idx===6){
   const airport=rid===east.showaMerge.rid?(reverse?east.tokai:east.showa).left:null
-  const exit=choice?.path?choice:pending.find(f=>f.section==='up')
+  const exit=choice?.path?choice:pending.find(f=>f.path)
   paths[6]=tour?tour.current.points:drivePath(network[rid],reverse,link||airport,exit,looping())
  }
  if(link){
@@ -208,10 +207,10 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   if(connector)ev=ev.filter(e=>e[1]===link.name||e[0]>connector.end)
   const name=link.name||'竹橋JCT'
   if(![choice,...pending].some(f=>f?.name===name))ev=ev.filter(e=>e[1]!==name)
-  if(link===east.ginza.left){
+  if(link.onward?.nameEn){
    const branch=ev.find(e=>e[1]===name).slice()
-   branch[1]=east.ueno.name
-   branch[2]='Edobashi · Ueno'
+   branch[1]=link.onward.name
+   branch[2]=link.onward.nameEn
    ev.push(branch)
   }
  }
@@ -225,8 +224,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   fork[7]=item.ja
   fork[8]=item.en
   fork[9]='choice'
-  const split=item.left&&item.right||['nishiFork','ohashiExit','oiLink'].includes(item.section)
-  fork[10]={shared:item.shared,signs:item.signs,turn:split?0:item.side,closed:!!item.closed,only:!!item.only}
+  fork[10]={shared:item.shared,signs:item.signs,turn:sections[item.section]?.arrow??(item.left&&item.right?0:item.side),section:item.section,closed:!!item.closed,only:!!item.only}
  }
  ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
@@ -256,7 +254,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   }
  }
  const shared=[choice,...pending].find(f=>f?.shared)
- if(shared||link?.shared||link===east.itaIn.right||link===east.itaUp.left)sharedLanes(lanes,shared,link)
+ if(shared||link?.shared||link?.fourLanes)sharedLanes(lanes,shared,link)
  if(idx===6)kosugeLanes(lanes,network[rid].code,reverse,length,link)
  const stopsHere=restStops(idx,network[rid]?.code)
  guidance=itinerary([...ev,...features],stopsHere,length,idx===6&&reverse,idx===5)

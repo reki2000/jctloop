@@ -2,9 +2,9 @@ import assert from 'node:assert/strict'
 import {parkingAccess} from './parking.js'
 import {junctions} from './junctions.js'
 import {itineraries} from './ramp-traffic.js'
-import {cityLinks} from './city-links.js'
+import {eastJunctions} from './junction-build.js'
 import {readFileSync} from 'node:fs'
-const east=cityLinks(JSON.parse(readFileSync('public/network.json')))
+const east=eastJunctions(JSON.parse(readFileSync('public/network.json')))
 for(const {left:{stop}} of [east.bayEast,east.bayWest]){
  const trips=itineraries(junctions([stop],5350,false).ramps)
  const pa=parkingAccess(stop,trips)

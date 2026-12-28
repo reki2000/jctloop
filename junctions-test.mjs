@@ -76,7 +76,8 @@ exitSign(ctx,'西神田 出口','Nishikanda Exit','501','300 m')
 assert.deepEqual(labels,['西神田','Nishikanda','出口  501','300 m'])
 
 import {hakoPanel,hakoInbound} from './guide-signs.js'
-import {curvePanels,curveWall} from './curve-panels.js'
+import {curveWall} from './curve-panels.js'
+import {sections} from './junction-data.js'
 for(const side of [-1,0,1]){
  labels.length=0
  hakoPanel(ctx,side)
@@ -86,7 +87,9 @@ for(const side of [-1,0,1]){
 labels.length=0
 advanceSign(ctx,hakoInbound,-1,'500 m')
 assert(labels.every(s=>!String(s).includes('undefined')))
-for(const [section,spec] of Object.entries(curvePanels)){
+const screens=Object.entries(sections).filter(([,s])=>s.screen)
+assert.equal(screens.length,2)
+for(const [section,{screen:spec}] of screens){
  let bars=0
  curveWall(spec,(m,x,y)=>({m,x,y}),(p,q,w,h,l,color,angle)=>{
   assert(q.m>p.m&&p.y-h/2>=.75)

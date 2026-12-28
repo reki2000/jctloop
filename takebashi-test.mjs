@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {takebashi,approaches,follow} from './takebashi.js'
+import {approaches,follow} from './takebashi.js'
 import {junctions} from './junctions.js'
 const network=JSON.parse(readFileSync('public/network.json'))
 const original=JSON.stringify(network)
-const {target,branch,straight,at}=takebashi(network)
+const {at,right:{rid:target,path:branch,alt:straight}}=approaches(network)[0]
 assert.equal(network[target].code,'5')
 assert.deepEqual(branch.slice(0,2),straight.slice(0,2))
 assert.deepEqual(branch.slice(13),network[target].path.slice(13))
