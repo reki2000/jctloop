@@ -44,6 +44,7 @@ import {dimensions} from './fleet.js'
 import {powertrain,populate,advance,recycle} from './driving.js'
 import {createEngine} from './engine.js'
 let transmission=powertrain(),motor,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
+import {canSwitch} from './hakozaki-links.js'
 import {roadCount,hakoLinks,network,buildings,choose,prepare,quickRoutes} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
@@ -81,15 +82,15 @@ function section(){
  const renderPath=west?renderRoad(p,choice,wrap,from,from+4800/spacing+1):p
  let len=route(renderPath,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork,hakoApproach?.access)
+ landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork,hakoApproach?.access,d)
 }
-function reset(start=0,link=false,continuing=false){
+function reset(start=0,link=false,continuing=false,rerouting=false){
  // Sample the outgoing surface before replacing the scene.
- joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
+ if(!rerouting)joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
  entryRoad=link?.rotaryLink?null:link||tour?.current.entry||null
  hakoApproach=idx===6&&!auto&&hakoLinks.find(({access:{src}})=>src.rid===rid&&src.rev===reverse&&src.start>start)
  const shift=start-d
- joined=!!link
+ if(!rerouting)joined=!!link
  spiral=link?.spiral||null
  slope=link?.slope||null
  choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
@@ -191,12 +192,17 @@ function reset(start=0,link=false,continuing=false){
  section()
  guidance.at(-1)[0]=L
  if(choice?.path||[choice,...pending].some(f=>f?.seam))guidance.pop() // Both directions continue beyond this course boundary.
+ if(idx===6&&network[rid].access){
+  const {merge,target}=network[rid].access
+  guidance.splice(-1,1,[merge,'本線合流','Merge','sight',null,...target])
+ }
  if(looping())guidance.splice(-1,1,[L,'周回ライン','Lap line','lap'])
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
  const pa=code.startsWith('HR')&&guidance.find(e=>e[1]==='箱崎PA')
- parking=pa?rotaryParking(pa,auto):parkingAccess(link?.stop,trips)
+ if(rerouting&&pa&&parking?.stop[0]===pa[0])parking.stop=pa
+ else parking=pa?rotaryParking(pa,auto):parkingAccess(link?.stop,trips)
  if(pa)plan.parking=parking
  if(tour){
   const {start,end,base}=tour.current
@@ -579,7 +585,42 @@ function titleFrame(now,dt){
  draw(pos,1.55,23,0,light,rain,traffic.map((a,i)=>({...a,d:pos+22+i*48+f*(a.v-21)*5})),false,false,elapsed,false,false,en,evCar,shot,f)
 }
 el('go').onclick=()=>mode==='pause'?pauseGame():start(mode==='end'&&auto);el('demo').onclick=()=>options(true);el('settings').onclick=()=>options();el('pause').onclick=pauseGame;el('close').onclick=()=>modal.close();el('map').onclick=showMap;el('lang').onclick=()=>{en=1-en;ui()};el('sound').onclick=()=>{muted=!muted;ui()}
+const returns=el('returns')
+function selectReturn(i){
+ if(mode!=='run'||modal.open||idx!==6)return
+ const current=network[rid],next=current.access?.options[i]
+ if(!canSwitch(current,next,d))return
+ rid=network.indexOf(next)
+ reset(d,false,true,true)
+ updateReturns()
+}
+const returnButtons=['向島','江戸橋','深川'].map((ja,i)=>{
+ const b=document.createElement('button')
+ b.onclick=()=>selectReturn(i)
+ returns.append(b)
+ return {b,ja,english:['Mukojima','Edobashi','Fukagawa'][i]}
+})
+let lastReturn=''
+function updateReturns(){
+ const current=idx===6&&network[rid],options=current?.access?.options
+ if(!options&&!lastReturn)return
+ const available=options?.map(next=>canSwitch(current,next,d))
+ const key=options?[rid,en,...available].join():''
+ if(lastReturn===key)return
+ lastReturn=key
+ returns.hidden=!available?.some(Boolean)
+ if(returns.hidden)return
+ returns.setAttribute('aria-label',t('箱崎・復帰先を選択','Hakozaki · Select return route'))
+ returnButtons.forEach(({b,ja,english},i)=>{
+  b.textContent=t(ja,english)
+  b.setAttribute('aria-label',options[i].access.target[en])
+  b.setAttribute('aria-pressed',String(current===options[i]))
+  b.disabled=!available[i]
+  b.title=(i+1)+' · '+options[i].access.target[en]
+ })
+}
 window.onkeydown=e=>{if(modal.open||e.repeat||mode==='title')return;keys[e.code]=true
+ if(/^Digit[123]$/.test(e.code))selectReturn(Number(e.code.at(-1))-1)
  if(e.code==='KeyN'&&mode==='run')nextTrack()
  if(e.code==='KeyC')hood=!hood
  if(e.code==='KeyM')showMap()
@@ -679,6 +720,7 @@ function loop(now){
   if(!inside||!parking.active(d))drag.cancel()
  }
  const transit=idx===6&&network[rid].access
+ if(transit&&before<transit.swap&&d>=transit.swap)section()
  const gate=hakoApproach?.access?.src.start
  const entering=before<gate&&d>=gate&&x<=-2.75
  const merging=transit&&before<transit.merge&&d>=transit.merge
@@ -737,6 +779,7 @@ function loop(now){
  if(!auto&&!joined&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
  ui()}
  }
+ updateReturns()
  let shift=idx===3?1925:0
  road=idx===6?11:idx===5?5+cuts.filter(z=>z<=d).length-1:idx===3&&d<2500?3:idx===2&&d>1830?2:idx===4&&d>4620?4:(idx===1||idx===4)&&d>3970?1:0
  let target=[.49-.49*Math.sin(run*.047),1,.49,0][time],rain=rainTarget(weather,run)

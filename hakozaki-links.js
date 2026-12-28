@@ -25,7 +25,14 @@ export function hakozakiLinks(roads){
    return [x,z,a[2]+(b[2]-a[2])*t*t*(3-2*t)]
   })
  }
- function connect(code,ja,en,src,dest,first,last,down,up){
+ function connect({code,ja,en,src,first,down},exit){
+  const {code:id,dest,station,up}=exit
+  const last=station%800+(station%800<first?800:0)
+  if(id!==code){
+   code+='-'+id
+   ja=ja.split(' → ')[0]+' → 箱崎 → '+exit.ja.split(' → ').at(-1)
+   en=en.split(' → ')[0]+' → Hakozaki → '+exit.en.split(' → ').at(-1)
+  }
   const path=Array.from({length:13},(_,i)=>src.point(i-11))
   path.push(...ramp(path.at(-1),rotaryPoint(first),down).slice(1))
   const enter=(path.length-1)*25,shift=enter-first
@@ -42,14 +49,34 @@ export function hakozakiLinks(roads){
   signs.push([275,'箱崎ロータリーへ','Hakozaki rotary','sight',null,'下層へ','Lower deck'],
    [leave,...target,'sight',null,'本線へ合流','Return to mainline'])
   signs.sort((a,b)=>a[0]-b[0])
-  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target}}
+  // The two carriageways share a survey axis. For a return on that
+  // axis, replace the inbound ramp with the outbound one halfway round.
+  // Route 9 also meets the Edobashi exit at the same lower-deck throat.
+  const swap=src.rid===dest.rid||first===625&&dest.rev?(enter+leave)/2:Infinity
+  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target,swap}}
  }
- return [
-  connect('HR6','6号下り → 箱崎PA → 9号深川線','Route 6 outbound → PA → Route 9',arm('6M',false,28),arm('9',false,20),150,575,
+ function approach(code,ja,en,src,dest,first,station,down,up){
+  return {code,ja,en,src,dest,first,station,down,up}
+ }
+ const arms=[
+  approach('HR6','6号下り → 箱崎PA → 9号深川線','Route 6 outbound → PA → Route 9',arm('6M',false,28),arm('9',false,20),150,575,
    [local(-215,-61),local(-105,-49),local(-35,-40)], [local(-84,49),local(-113,101),local(-114,225)]),
-  connect('HRC','6号上り → 箱崎PA → 江戸橋','Route 6 inbound → PA → Edobashi',arm('6M',true,66),arm('6M',true,28),400,550,
+  approach('HRC','6号上り → 箱崎PA → 江戸橋','Route 6 inbound → PA → Edobashi',arm('6M',true,66),arm('6M',true,28),400,550,
    [local(335,-50),local(278,12),local(205,40)], [local(-110,42),local(-232,23),local(-330,-13)]),
-  connect('HR9','9号上り → 箱崎ロータリー → 向島','Route 9 inbound → Rotary → Mukojima',arm('9',true,20),arm('6M',false,66),625,1050,
+  approach('HR9','9号上り → 箱崎ロータリー → 向島','Route 9 inbound → Rotary → Mukojima',arm('9',true,20),arm('6M',false,66),625,1050,
    [local(-61,276),local(-48,139),local(-53,60)], [local(207,-54),local(320,-80)])
  ]
+ const exits=[arms[2],arms[1],arms[0]]
+ return arms.map(arm=>{
+  const options=exits.map(exit=>connect(arm,exit))
+  for(const r of options)Object.defineProperty(r.access,'options',{value:options})
+  return options[exits.indexOf(arm)]
+ })
+}
+
+// Keep a full interpolation segment and a camera look-ahead on the
+// common pavement. Never snap back to an exit that has already passed.
+export function canSwitch(current,next,d){
+ return !!current?.access&&current!==next&&current.access.src===next?.access?.src&&
+  d+40<Math.min(current.access.leave,next.access.leave)
 }

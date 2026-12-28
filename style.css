@@ -159,3 +159,9 @@ dialog{overflow-y:auto;overscroll-behavior:contain}
  label:has(#ringOrigin,#ringVia){display:block}
  #ringOrigin,#ringVia{display:block;width:100%;max-width:none;margin-top:6px}
 }
+
+#returns:not([hidden]){display:flex;gap:3px;width:min(100%,340px);margin:5px auto 0;pointer-events:auto}
+#returns button{flex:1;min-width:0;padding:0 2px;height:38px;font-size:clamp(11px,1.1vw,15px);background:#0b2238ed;touch-action:manipulation;border-radius:8px}
+#returns button:disabled{color:#8291a0}
+#returns button[aria-pressed=true]{background:#d4ff36;color:#091727;font-weight:bold}
+@media(max-width:500px){#returns button{font-size:10px;letter-spacing:-.3px}}

@@ -41,13 +41,13 @@ for(const [code,spans] of Object.entries(bridges)){
  for(let m=0;m<22000;m+=25)assert(Math.abs(bridgeElevation(code,m,0)-bridgeElevation(code,m+25,0))<1.7)
 }
 
-import {hakozakiLinks} from './hakozaki-links.js'
+import {hakozakiLinks,canSwitch} from './hakozaki-links.js'
 import {buildRoadMap} from './road-map.js'
 import {rotaryParking} from './hakozaki.js'
 const network=buildRoadMap(roads)
 const links=hakozakiLinks(network)
 assert.equal(links.length,3)
-for(const {path,access} of links){
+for(const {path,access} of links.flatMap(r=>r.access.options)){
  const {src,dest,enter,leave,merge,shift,signs}=access
  for(const [station,road] of [[275,src],[merge,dest]]){
   for(const delta of [-1,0,1])assert.deepEqual(path[station/25+delta],road.point(delta))
@@ -62,9 +62,21 @@ for(const {path,access} of links){
  const stop=signs.find(e=>e[1]==='箱崎PA')
  if(stop){
   const parking=rotaryParking(stop,true)
-  assert(parking.enter(402+shift,403+shift,-2))
+  assert(parking.enter(stop[0]-38,stop[0]-37,-2))
   assert.equal(parking.point(stop[0]).x,-13)
-  assert.equal(parking.point(475+shift).x,-2)
+  assert.equal(parking.point(stop[0]+35).x,-2)
  }
 }
 console.log('Hakozaki mainline tangents, ramp grades and lower deck continuity passed')
+for(const approach of links){
+ const {options}=approach.access
+ assert.equal(new Set(options.map(r=>r.access.dest)).size,3)
+ for(const a of options)for(const b of options){
+  const split=Math.min(a.access.leave,b.access.leave)
+  assert.equal(canSwitch(a,b,split-41),a!==b)
+  assert(!canSwitch(a,b,split-40))
+  assert(!canSwitch(a,b,split+1))
+  assert.deepEqual(a.path.slice(0,1+split/25),b.path.slice(0,1+split/25))
+ }
+}
+assert(!canSwitch(links[0],links[1],0))

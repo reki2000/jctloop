@@ -21,7 +21,7 @@ for(const r of network){
 }
 export const roadCount=network.length
 export const hakoLinks=hakozakiLinks(network)
-network.push(rotary,...hakoLinks)
+network.push(rotary,...hakoLinks.flatMap(r=>r.access.options))
 function access(r,row,rev){
  const [d,j]=row
  if(j==='小松川JCT'&&!rev)return null
