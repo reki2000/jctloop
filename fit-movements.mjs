@@ -1,9 +1,11 @@
-// npm run junctions:fit : choose where every generated ramp leaves and joins,
+// npm run junctions:fit [-- id ...] : for all or the given junctions, choose where every generated ramp leaves and joins,
 // and its radius. The choices are stored so the game only draws them.
 import {readFileSync,writeFileSync} from 'node:fs'
+import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 import {buildRoadMap} from './road-map.js'
 import {tunnels} from './structures.js'
 import {buildMovements} from './movements.js'
+import {interchanges,continuations} from './movements-data.js'
 import {search,clears} from './sweep.js'
 const network=buildRoadMap(JSON.parse(readFileSync('data/network.json')))
 const range=(a,b,step=1)=>Array.from({length:Math.max(0,Math.floor((b-a)/step)+1)},(_,i)=>a+i*step)
@@ -48,8 +50,18 @@ function fit({id,src,a,b,ending,off,over,straight},radii){
  if(!best)return null
  return {cost:best.cost,second:best.r?.cost||0,fits:{[id]:entry(best.l),...best.r&&{[id+'/']:entry(best.r)}}}
 }
-const fits={}
-try{buildMovements(network,fits,plan)}finally{
+// Junctions are independent of each other, so share them among threads.
+const threads=3,only=process.argv.slice(2),chosen=site=>!only.length||only.includes(site.id||site.at.join('-'))
+if(isMainThread){
+ const parts=await Promise.all(Array.from({length:threads},(_,shard)=>new Promise((resolve,reject)=>
+  new Worker(new URL(import.meta.url),{workerData:shard,argv:only}).on('message',resolve).on('error',reject))))
+ const found=Object.assign({},only.length?(await import('./movement-fits.js')).fits:{},...parts),fits={}
+ // Keep the order of the movement lists.
+ try{buildMovements(network,found,({id})=>{for(const key of [id,id+'/'])if(found[key])fits[key]=found[key];return {}})}catch(error){console.log(error.message)}
  writeFileSync('movement-fits.js','// Written by npm run junctions:fit. [leaving sample, joining sample, radius, flyover]\nexport const fits={\n'+Object.entries(fits).map(e=>' '+JSON.stringify(e[0])+':'+JSON.stringify(e[1])).join(',\n')+'\n}\n')
+ console.log(Object.keys(fits).length,'ramps fitted')
+}else{
+ const fits={},mine=(_,i)=>i%threads===workerData
+ try{buildMovements(network,fits,plan,interchanges.filter(chosen).filter(mine),continuations.filter(chosen).filter(mine))}catch(error){console.log(error.message)}
+ parentPort.postMessage(fits)
 }
-console.log(Object.keys(fits).length,'ramps fitted')

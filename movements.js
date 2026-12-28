@@ -16,7 +16,7 @@ export const movementSections={
 const leaving=(site,key)=>key[0]!=='B'&&key!=='C2+'?'exit':site.wide?'wideExit':'bayExit'
 // Expand the movement lists into the same fork objects as the fitted
 // records. Roads keep their own names for the shared junction.
-export function buildMovements(network,fits,plan){
+export function buildMovements(network,fits,plan,sites=interchanges,ends=continuations){
  const forks={},paths=new Map(),missing=[]
  const directed=key=>{
   if(!paths.has(key)){
@@ -37,6 +37,8 @@ export function buildMovements(network,fits,plan){
    const anchor=other?[other.path[0],other.path.at(-1)]:[site.centre]
    const gap=p=>Math.min(...anchor.map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])))
    stored=gap(road.path[0])<gap(road.path.at(-1))?0:road.path.length-1
+   // Or it passes the junction without mentioning it.
+   if(site.id&&gap(road.path[stored])>300)stored=road.path.reduce((a,p,i)=>gap(p)<gap(road.path[a])?i:a,0)
   }
   // A ring starts and ends at the same place.
   if(Math.hypot(road.path[0][0]-road.path.at(-1)[0],road.path[0][1]-road.path.at(-1)[1])<60&&(stored<20||stored>road.path.length-20))
@@ -64,7 +66,7 @@ export function buildMovements(network,fits,plan){
   if(!made)missing.push(id)
   return made
  }
- for(const site of interchanges){
+ for(const site of sites){
   const {panels}=site,off=site.wide?{split:-1,merge:-1,aside:16}:{split:-1,merge:-1},first=Object.keys(panels)[0]
   const here={...site,centre:directed(first).path[locate(first,{...site,centre:[0,0]}).node]}
   const tasks=[...Object.entries(site.exits||{}).map(e=>[...e,false]),...Object.entries(site.ends||{}).map(e=>[...e,true])]
@@ -98,7 +100,7 @@ export function buildMovements(network,fits,plan){
   }
  }
  // Straight on under another number.
- for(const site of [...interchanges,...continuations])for(const [key,to] of site.joins||[]){
+ for(const site of [...sites,...ends])for(const [key,to] of site.joins||[]){
   const here={...site,centre:directed(key).path.at(-1)}
   const src=locate(key,here),dest=locate(to,here,true),panel=site.panels[to]
   const id=(site.id||site.at.join('-'))+key+'>'

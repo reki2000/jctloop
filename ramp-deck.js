@@ -48,10 +48,12 @@ export function* rampDecks({track,origin,L,at,ranges,ramps,events,roadCode,o,pie
   if(approach)band(.13,.87,.003,.003,approach==='703'?cityEntry:ringEntry,68)
   band(.89,.925,.012,.012,lanePaint)
   band(.08,.115,.012,.012,lanePaint,48)
+  // The wall of the main road stops on its own four-metre grid. Reach it.
+  const post=dir<0?Math.floor(from/4)*4+4:Math.ceil(from/4)*4-4
   for(const outside of [true,false]){
    const end=outside&&parkingBay?120:length
-   yield* walls.stages(outside?0:68,end,(u,x,h)=>{
-    const section=crossSection(u,linked)
+   yield* walls.stages(outside?-Math.abs(post-from):68,end,(u,x,h)=>{
+    const section=crossSection(Math.max(0,u),linked)
     const lateral=section.edge+(outside?-section.width-x:x)
     return at(from+dir*u,lateral,section.height+h)
    },.88,-.48)

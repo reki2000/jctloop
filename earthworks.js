@@ -3,6 +3,7 @@ import {add,geometry} from './kit.js'
 import {surface} from './tunnel-depth.js'
 import {headwall} from './tunnel-lining.js'
 import {cutStone,cutGrass} from './surfaces.js'
+import {crossSection} from './ramp-traffic.js'
 
 // Retaining walls, slopes and covers where the road runs below ground.
 export function* earthworks({track,origin,L,at,layout,widen,ranges,ramps,fork,split,spiral}){
@@ -12,10 +13,24 @@ export function* earthworks({track,origin,L,at,layout,widen,ranges,ramps,fork,sp
  function quad(target,a,b,c,d){
   for(const p of [a,b,c,a,c,d])target.push(p.x,p.y,p.z)
  }
+ // In the open the left wall steps out around a side ramp. A ramp that meets
+ // a tunnel keeps its own opening instead.
+ const beside=(m,r)=>(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10
+ const covered=r=>{
+  const [a,b]=[r.from,r.from+r.dir*r.length].sort((a,b)=>a-b)
+  return r.portal||ranges.some(([c,d])=>origin+b+12>=c&&origin+a-12<=d)
+ }
+ const holes=ramps.filter(covered),bays=ramps.filter(r=>!covered(r))
+ const reach=m=>Math.max(0,...bays.map(r=>{
+  const u=(m-r.from)*r.dir
+  if(u<0||u>r.length)return 0
+  const {edge,width}=crossSection(u,r.linked)
+  return width-edge-4.66
+ }))
  function bankAt(m,s){
-  const deck=layout(origin+m)
-  const x=s<0?-6.4-widen(m):deck.x+6.4+widen(m)
-  const floor=at(m,x,-2,false,true)
+  const deck=layout(origin+m),out=s<0?reach(m):0
+  const x=s<0?-6.4-widen(m)-out:deck.x+6.4+widen(m)
+  const floor=at(m,x,out?-7:-2,false,true)
   const top=floor.clone()
   top.y=Math.max(floor.y+.1,surface+.45)
   const outer=at(m,x+s*39,0,false,true)
@@ -32,7 +47,7 @@ export function* earthworks({track,origin,L,at,layout,widen,ranges,ramps,fork,sp
   for(const s of [-1,1]){
    const a=bankAt(m,s),b=bankAt(m+6,s)
    ends.push(a,b)
-   if(s<0&&ramps.some(r=>(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10))continue
+   if(s<0&&holes.some(r=>beside(m,r)))continue
    quad(faces,a.floor,a.top,b.top,b.floor)
    quad(banks,a.top,a.outer,b.outer,b.top)
   }

@@ -150,7 +150,12 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     const p=at(d,side*(42+random(d)*39))
     if(grid.get(key(p.x,p.z))?.some(v=>v.distanceTo(p)<31))continue
     if(net.code==='CA'||net.code==='B')continue
-    if(net.group&&p.y>12){mountain(offset+d,side*100,55+random(d)*35,65,green);continue}
+    if(net.group&&p.y>12){
+     // A bend or a ramp may bring the road back towards the slope.
+     const foot=at(d,side*100),off=v=>Math.hypot((v.x??v[0])-foot.x,(v.z??v[1])-foot.z)<78
+     if(!grid.get(key(foot.x,foot.z))?.some(off)&&!fork?.path.some(off))mountain(offset+d,side*100,55+random(d)*35,65,green)
+     continue
+    }
     apartment(p.x,p.y-15,p.z,23,22+random(d+side)*45,24)
    }
  }
