@@ -419,3 +419,21 @@ for(const [fork,merge,target,lane] of [
   }
  }
 }
+
+// Route 3 from Shibuya shares its tangent with the C2 ramp. Check the
+// through-road parapet against the ramp lane over the full split.
+import {CatmullRomCurve3,Vector3} from 'three'
+import {extent} from './fork-width.js'
+{
+ const link=east.ohashiDown.left,view=forkView(null,link)
+ const curve=rows=>new CatmullRomCurve3(rows.map(([x,z])=>new Vector3(x,0,z)))
+ const ramp=curve(link.path.slice(link.start/25,link.start/25+13))
+ const through=curve(link.alt),up=new Vector3(0,1,0)
+ const sample=(c,m,x)=>c.getPoint(m/300).addScaledVector(c.getTangent(m/300).cross(up),x)
+ const lane=Array.from({length:281},(_,m)=>sample(ramp,m,-2))
+ for(let m=view.nose;m<230;m++){
+  const wall=sample(through,m,-extent(m,view.other,view))
+  assert(lane.every(p=>p.distanceTo(wall)>1.6),'Ohashi wall at '+m)
+ }
+ assert(link.spiral.portal>view.nose)
+}

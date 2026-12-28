@@ -1,3 +1,6 @@
+export function playbackRate(plan,d,fast){
+ return fast?plan?.playback?.[Math.floor(d/plan.step)]??1:1
+}
 export function demoLimit(plan,d,v,dt,wet){
  const from=Math.floor(d/plan.step),to=Math.ceil((d+v*(dt+.18))/plan.step)
  let limit=Infinity
@@ -18,15 +21,18 @@ export function rainTarget(weather,run){
 // transitions as the actual demo. Pausing the simulation also freezes the ETA.
 export function arrivals(events,plan,d,v,run,wet,weather,fast){
  let t=0
- const dt=.05,parkingSpeed=plan.parking?.predict(d)
+ let rate=1
+ const parkingSpeed=plan.parking?.predict(d)
  return events.map(([goal])=>{
   while(d<goal&&t<86400){
+   rate=playbackRate(plan,d,fast)
+   const dt=.05*rate
    v=accelerate(plan,v,demoLimit(plan,d,v,dt,wet),fast,dt)
    if(parkingSpeed)v=parkingSpeed(d,v,dt)
-   d+=v*dt;t+=dt
-   wet+=(rainTarget(weather,run+t)-wet)*dt*1.25
+   d+=v*dt;t+=.05
+   wet+=(rainTarget(weather,run+t)-wet)*.05*1.25
   }
-  return t-(d-goal)/Math.max(.1,v)
+  return t-(d-goal)/Math.max(.1,v*rate)
  })
 }
 export function itinerary(ev,extra,L,reverse,west){

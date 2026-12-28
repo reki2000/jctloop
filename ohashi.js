@@ -39,7 +39,7 @@ export function ohashiLinks(network){
    if(delta<best){best=delta;split=k}
    if(best<16&&delta>70)break
   }
-  const section=side<0?'ohashiLeft':'ohashiRight'
+  const section=key==='ohashiDown'?'ohashiDown':side<0?'ohashiLeft':'ohashiRight'
   const leg={...dest,...connection,name,section,side:-side,coastal:true,alt:path.slice(i,i+13)}
   const second=up?road('3',false,212):road('C2',false,1504)
   const other=ramp(p,split,second,up?[[-5668,3168],[-5770,3198]]:
@@ -52,7 +52,7 @@ export function ohashiLinks(network){
    left.path[k]=[x,z,h*t+dest.path[dest.index][2]*(1-t)]
   }
   leg.next=fork('ohashiExit',{...dest,index:split},up?[tomei,shibuya]:[bay,shinjuku],left)
-  leg.spiral={up,start:j*25,end:split*25,high:up?dest.path[dest.index][2]*.28:path[i][2]*.28}
+  leg.spiral={up,portal:key==='ohashiDown'?150:70,start:j*25,end:split*25,high:up?dest.path[dest.index][2]*.28:path[i][2]*.28}
   result[key]=fork(section,src,signs,side<0?leg:undefined,side>0?leg:undefined)
  }
  build('ohashiIn',road('C2',false,1460),1,[bay,loop3],
@@ -82,6 +82,12 @@ export function spiralHeight(spiral,m,normal){
 const spiralLimit=50/3.6
 export function limitSpiral(plan,exit){
  const {speed,step}=plan
+ // Playback uses the tour station, which can differ from the local ramp.
+ const rates=plan.playback??=new Float32Array(speed.length).fill(1)
+ for(let i=Math.max(0,Math.ceil((exit-1125)/step));i*step<exit&&i<rates.length;i++){
+  const m=exit-i*step,t=Math.min(1,m/75,(1125-m)/75)
+  rates[i]=1+t*t*(3-2*t)
+ }
  const from=Math.max(0,Math.floor((exit-1125)/step))
  const to=Math.min(speed.length-1,Math.ceil((exit+80)/step))
  for(let i=from;i<=to;i++)speed[i]=Math.min(speed[i],spiralLimit)

@@ -9,6 +9,8 @@ export const sections={
  itaIn:{left:2,right:1,nose:65},itaUp:{left:1,right:2,nose:65},
  itaSplit:{left:2,right:2,nose:80},kumaSplit:{left:2,right:2,nose:80},
  nishiIn:{left:2,right:1,nose:68},nishiOut:{left:2,right:1,nose:70},nishiUp:{left:1,right:2,nose:72},nishiFork:{left:1,right:1,nose:66},
+ // The inbound ramp from Shibuya follows the main deck for the first 75 m.
+ ohashiDown:{left:1,right:2,nose:120},
  ohashiLeft:{left:1,right:2,nose:70},ohashiRight:{left:2,right:1,nose:70},ohashiExit:{left:1,right:1,nose:65},
  oiIn:{left:1,right:1,nose:70},oiLink:{left:1,right:1,nose:58},oiEast:{left:1,right:2,nose:75},oiWest:{left:1,right:2,nose:70},
  ...Object.fromEntries(['ariakeEast','ariakeWest','shinonomeEast','shinonomeWest'].map(key=>[key,{left:1,right:2,nose:68}])),
@@ -49,6 +51,7 @@ export function forkView(choice,link){
 // Width available beyond the original centre line, toward the gore.
 export function extent(m,count,fork){
  if((fork?.shared||fork?.shift||fork?.section==='bayNine')&&count===2)return 5
+ if(fork?.section==='ohashiDown'&&count===2)return 5*smooth((m-78)/44)
  if(fork?.closed&&count===2)return 5
  if(fork?.section==="outer"&&count===2)return 4.5+.5*smooth((m-26)/42)
  const t=Math.max(0,Math.min(1,count===1?(m-152)/76:(m-26)/42))

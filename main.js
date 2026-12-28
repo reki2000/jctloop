@@ -30,7 +30,7 @@ import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
 let gates=[]
-import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
+import {playbackRate,demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
 import {restStops,hasParkingLane} from './rest.js'
 let guidance=[],evCar=false,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 import {municipalities} from './municipalities.js'
@@ -302,7 +302,7 @@ function ui(){
 }
 function options(demo=false){
  article.innerHTML='<h2>'+t(demo?'オートデモ':'走行設定',demo?'Auto demo':'Drive settings')+'</h2>'+
- (demo?'<label>'+t('デモ速度','Demo speed')+'<select id="fast"><option>'+t('通常','Normal')+'</option><option '+(fast?'selected':'')+'>'+t('高速・上限 1,000 km/h','Fast · up to 1,000 km/h')+'</option></select></label>':[['時間帯' ,'Time',['自動','昼','夕暮れ','夜'],['Auto','Day','Dusk','Night'],time],['天候','Weather',['自動','晴れ','雨'],['Auto','Clear','Rain'],weather],['視点','View',['後方','ドライバー'],['Chase','Driver'],+hood]].map(([j,e,a,b,v],i)=>'<label>'+t(j,e)+'<select id="s'+i+'">'+t(a,b).map((s,k)=>'<option '+(k===v?'selected':'')+'>'+s+'</option>').join('')+'</select></label>').join(''))+
+ (demo?'<label>'+t('デモ速度','Demo speed')+'<select id="fast"><option>'+t('通常','Normal')+'</option><option '+(fast?'selected':'')+'>'+t('高速・上限 1,000 km/h（大橋ループ最大2倍速）','Fast · up to 1,000 km/h (Ohashi up to 2×)')+'</option></select></label>':[['時間帯' ,'Time',['自動','昼','夕暮れ','夜'],['Auto','Day','Dusk','Night'],time],['天候','Weather',['自動','晴れ','雨'],['Auto','Clear','Rain'],weather],['視点','View',['後方','ドライバー'],['Chase','Driver'],+hood]].map(([j,e,a,b,v],i)=>'<label>'+t(j,e)+'<select id="s'+i+'">'+t(a,b).map((s,k)=>'<option '+(k===v?'selected':'')+'>'+s+'</option>').join('')+'</select></label>').join(''))+
  '<h3>'+t('シナリオを選択','Choose a scenario')+'</h3>'+lessons.slice(0,6).map((a,i)=>'<button class="lesson" data-i="'+i+'"><b>'+['C1','1','2','3','11','EX'][i]+'</b>　'+a[en]+'<small>'+a[2+en]+'</small></button>').join('')+
  '<label>'+t('博多行きの開始地点','Hakata start')+'<select id="chapter"><option value="0">'+t('東京ICから全区間','Full run from Tokyo')+'</option>'+events(5).filter(e=>e[0]>1100).map(e=>'<option value="'+(e[0]-1100)+'">'+e[1+en]+'</option>').join('')+'</select></label><p>'+(touchDevice&&!demo?dragHint():t('手動走行はアクセルを離すと巡航。カーブは操舵補助付き。','Release throttle to cruise. Steering assist follows the road.'))+'</p>'
  const carPicker=document.createElement('label')
@@ -678,11 +678,8 @@ function trafficPose(a,i,m=a.d){
  if(visibleFork)p.x=approachCar(visibleFork,m-visibleFork.at,p.x,i)
  return p
 }
-function loop(now){
- let dt=clamp((now-last)/1000,0,.13);last=now
- if(mode==='title'){titleFrame(now,dt);requestAnimationFrame(loop);return}
- if(mode==='run'&&!modal.open){
- run+=dt;penalty-=dt
+function driveStep(dt){
+ penalty-=dt
  let gas=keys.ArrowUp||keys.KeyW||drag.pedal===1,brake=keys.ArrowDown||keys.KeyS||drag.pedal===-1,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
  if(auto){
  const limit=demoLimit(plan,tour?tour.distance(d):d,v,dt,wet)
@@ -794,6 +791,19 @@ function loop(now){
  if(!auto&&!joined&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
  ui()}
  }
+function loop(now){
+ const elapsed=(now-last)/1000
+ const dt=clamp(elapsed,0,auto&&spiral&&d<spiral.end ? .5 : .13)
+ last=now
+ if(mode==='title'){titleFrame(now,dt);requestAnimationFrame(loop);return}
+ const rate=auto?playbackRate(plan,tour?tour.distance(d):d,fast):1
+ if(mode==='run'&&!modal.open){
+  // Keep music, weather and the timer on real time. Integrate the cars
+  // in short steps so slower frames cannot skip a fork or a merge.
+  run+=dt
+  const steps=Math.max(1,Math.ceil(dt*rate/.13))
+  for(let i=0;i<steps&&mode==='run';i++)driveStep(dt*rate/steps)
+ }
  updateReturns()
  let shift=idx===3?1925:0
  road=idx===6?11:idx===5?5+cuts.filter(z=>z<=d).length-1:idx===3&&d<2500?3:idx===2&&d>1830?2:idx===4&&d>4620?4:(idx===1||idx===4)&&d>3970?1:0
@@ -832,6 +842,8 @@ function loop(now){
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
+ const watermark=rate>1?'AUTO DEMO ×'+rate.toFixed(1):'AUTO DEMO'
+ if(el('watermark').textContent!==watermark)el('watermark').textContent=watermark
  el('watermark').hidden=!(auto&&mode==='run')
  if(tour)showAhead(tour.ahead,plan,tour.distance(d),v,run,wet,weather,fast,en,true)
  else showAhead(guidance,plan,d,v,run,wet,weather,fast,en,auto)

@@ -270,7 +270,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  if(spiral){
   const {start,end,up}=spiral
   if(up)ranges.push([start-50,end-35])
-  else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+70,b]:[a,b])
+  else ranges=ranges.map(([a,b])=>a<=end&&b>=end?[start+spiral.portal,b]:[a,b])
  }
  if(slope){
   const {start,end,up}=slope
