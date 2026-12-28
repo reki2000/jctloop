@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 import {speedCap,stream} from './ramp-traffic.js'
 const ratios=[4.2,2.93,2.14,1.64,1.32,1.08,.9]
 export function powertrain(){
@@ -26,7 +27,7 @@ export function populate(d,auto,sizes){
  return Array.from({length:12},(_,i)=>{
   const [width,length]=sizes[lineup[i]]
   const cruise=[25,21,23,27,20,31,29,22,24,26,21,32][i]
-  return {width,length,cruise,x:auto||i%2===0?-2:2,v:cruise,d:d+23+i*(auto?59:45),stop:false}
+  return {width,length,cruise,x:auto||i%2===0?-carriageway.lane:carriageway.lane,v:cruise,d:d+23+i*(auto?59:45),stop:false}
  })
 }
 export function recycle(a,cars,d){
@@ -77,7 +78,7 @@ export function advance(cars,d,dt,gates=[],player=null){
 export function rotaryTraffic(d,auto,sizes){
  const speed=(auto?35:40)/3.6
  return populate(d,auto,sizes).slice(0,2).map((car,i)=>({
-  ...car,d:d+30+46*i,x:-2,cruise:i?speed:speed*1.08,v:speed
+  ...car,d:d+30+46*i,x:-carriageway.lane,cruise:i?speed:speed*1.08,v:speed
  }))
 }
 export function mergeRotaryTraffic(cars,shift,d,auto,sizes){

@@ -1,7 +1,8 @@
+import {carriageway} from './cross-section.js'
 // Lane choice and following speed for the auto demo.
 // Vehicles carry their drawn lateral position x and distance d.
 export const playerCar={width:2,length:4.7}
-const lanes=[2,-2],steering=5.4
+const {lane:centre}=carriageway,lanes=[centre,-centre],steering=5.4
 
 const overlaps=(car,x)=>Math.abs(car.x-x)<(car.width+playerCar.width)/2+.3
 const bumper=(car,d)=>Math.abs(car.d-d)-(car.length+playerCar.length)/2
@@ -21,7 +22,7 @@ export function createAvoidance(){
  let lane=null
  // want: lane required by the route. hold: stay in it, near a junction.
  // must: the fork is imminent, so take the wanted lane regardless.
- return ({d,x,v,limit,brake,want=2,hold=false,must=false,cars})=>{
+ return ({d,x,v,limit,brake,want=centre,hold=false,must=false,cars})=>{
   const free=target=>Math.min(limit,follow(cars,d,c=>overlaps(c,target),brake))
   // Everything beside or closing from behind must leave room to move across.
   const clear=target=>cars.every(c=>{

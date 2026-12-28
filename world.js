@@ -12,7 +12,8 @@ import {spiralHeight} from './ohashi.js'
 import {noseClearance,forkDeck,extent,grade,approachWidth,branchLaneShift,onOtherLeg} from './fork-width.js'
 import {cell} from './city-map.js'
 import {crossSection} from './ramp-traffic.js'
-import {laneWidth} from './lanes.js'
+import {carriageway,extraLine,outerLane} from './cross-section.js'
+const {laneWidth,lane:laneX,line:edgeLine,lineWidth,half}=carriageway
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
 import {tunnelStages,tunnels,exposedRain} from './structures.js'
@@ -346,7 +347,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  spray.vehicle(player,playerWidth,playerLength,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
-  const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
+  const z=d+dist,side=i%2?laneX+Math.min(widen(z),laneWidth*(i%3)):-laneX
   r.visible=!rotaryPlate&&dist<420&&dist>-20&&z<L
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
@@ -715,7 +716,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  rampList=ramps
  function edge(m,x,side,count){
   if(m<0||m>=228||side*x<3.3)return x
-  return x-side*(5-extent(m,count,fork))
+  return x-side*(half-extent(m,count,fork))
  }
  function* strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
@@ -725,14 +726,14 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   if(dashed&&extent(d-split,fork.own,fork)<4.5)continue
   if(x*X>0&&gap(d,Math.sign(x)))continue
  }
- if(!opp&&x<=-4&&X<0&&open(d+2)){
+ if(!opp&&x<=-edgeLine&&X<0&&open(d+2)){
   if(x<-4.5||d%8)continue
  }
  if(dashed&&d%12)continue
  const pos=(m,u,h)=>{
   if(!opp&&fork){
    if(d>=split)u=edge(m-split,u,fork.side,fork.own)
-   else if(u<=-4)u-=added(Math.min(m,split-.01))
+   else if(u<=-edgeLine)u-=added(Math.min(m,split-.01))
   }
   return at(m,u,h,opp)
  }
@@ -740,7 +741,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  const station=origin+d;let k=station/period,l=(station+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
  let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat||mat===lanePaint;ribbon.castShadow=mat===roadMat||mat===wall}
- yield* strip(-5,0,5,0,roadMat,18)
+ yield* strip(-half,0,half,0,roadMat,18)
  if(spiral){
   for(const pos of [spiral.start+155,spiral.end-775,spiral.end-350]){
    if(pos<origin||pos>origin+L)continue
@@ -754,7 +755,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   for(const side of [-1,1]){
    const color=side<0?0x176ba1:0xb74337
    for(let m=Math.max(origin,spiral.start+195);m<Math.min(origin+L,spiral.end);m+=5){
-    block(m-origin,side*2,.018,2.95,.022,5.15,color)
+    block(m-origin,side*laneX,.018,2.95,.022,5.15,color)
    }
   }
  }
@@ -774,10 +775,10 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  })
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
- yield* strip(s*4,.02,s*4.16,.02,lanePaint)
+ yield* strip(s*edgeLine,.02,s*(edgeLine+lineWidth),.02,lanePaint)
  // End each solid at an opening instead of bridging across the ramp.
  const face=(m,x,h)=>{
-  let u=s*(4.73+x)
+  let u=s*(carriageway.wall+x)
   if(fork&&m>=split)u=edge(m-split,u,fork.side,fork.own)
   else if(s<0)u-=added(m)
   return at(m,u,h)
@@ -790,9 +791,9 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  }
  yield
  yield* walls.stages(begin,L+64,face,.86,-.43,true)
- yield* strip(s*4.79,.23,s*4.82,.33,flat(0x3c485c))
+ yield* strip(s*carriageway.trim,.23,s*(carriageway.trim+.03),.33,flat(0x3c485c))
  }
- yield* strip(-5,0,5,0,roadMat,18,false,true)
+ yield* strip(-half,0,half,0,roadMat,18,false,true)
  yield* strip(-.08,.026,.08,.026,lanePaint,1,true,true)
  // Additional lane separators and tapered hatch marks on both carriageways.
  for(const opposite of [false,true]){
@@ -807,7 +808,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  if((d+48)%1200===0)yield
    const extra=widen(d)+(opposite?0:added(d))
    for(let n=0;n<(added(d)?1:2);n++){
-    const extent=extra-n*laneWidth,x=4+n*laneWidth
+    const extent=extra-n*laneWidth,x=extraLine(n)
     if(extent<.28)continue
     if((origin+d)%12===0)paint(d,x-.08,d+4,x-.08,.16)
     if(extent<2.65&&(origin+d)%8===0)paint(d,x+.08,d+2,x+extent-.18,.21)
@@ -828,7 +829,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   }
   const lost=Math.round((widen(d)-widen(end-origin))/laneWidth)
   for(let lane=0;lane<lost;lane++)for(const back of [340,270,204]){
-   const m=end-origin-back-(lost-1-lane)*115,edge=4+widen(d)-laneWidth*(lane+.5)
+   const m=end-origin-back-(lost-1-lane)*115,edge=outerLane(widen(d),lane)
    if(m<0||m>L)continue
    for(let k=0;k<20;k++){
     const x=-edge+k*.065
@@ -847,21 +848,21 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  }
  const joist=flat(0x384257)
  for(const side of [-1,1]){
-  yield* strip(side*4,.025,side*4.15,.025,lanePaint,1,false,true)
-  yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(4.8+x),h,true),1.05,-.45)
-  yield* strip(side*4.55,-.4,side*4.55,-1.15,joist,1,false,true)
+  yield* strip(side*edgeLine,.025,side*(edgeLine+carriageway.far.lineWidth),.025,lanePaint,1,false,true)
+  yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(carriageway.far.wall+x),h,true),1.05,-.45)
+  yield* strip(side*carriageway.far.girder,-.4,side*carriageway.far.girder,-1.15,joist,1,false,true)
  }
- yield* strip(-5,-.42,5,-.42,joist,1,false,true)
+ yield* strip(-half,-.42,half,-.42,joist,1,false,true)
  yield* strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
  if(s<0&&(d+40)%400===0)yield
  if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
- block(d,s*5,1.05,.11,.55,.14,0x48505d)
- if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
+ block(d,s*half,1.05,.11,.55,.14,0x48505d)
+ if(d%12===0)block(d,s*carriageway.delineator,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(base+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
- block(d,s*5,4,.19,8,.19,0x404b60)
+ block(d,s*half,4,.19,8,.19,0x404b60)
  block(d,s*4.35,8.32,1.54,.16,.19,0x566178,-s*.45)
  block(d,s*3.34,8.64,1,.09,.33,0xfff2bf)
  lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
@@ -1028,12 +1029,12 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
     parts.push([o.matrix.clone(),color])
    })
   }
-  ribbon(-5,0,5,0,roadMat,0)
+  ribbon(-half,0,half,0,roadMat,0)
   ribbon(-.08,.04,.08,.04,lanePaint,60,true)
   for(const s of [-1,1]){
    const start=s===fork.side?0:fork.nose
-   ribbon(s*4,.04,s*4.16,.04,lanePaint,start)
-   yield* walls.stages(start,300,(m,x,h)=>point(m,s*(4.8+x),h),1,-.6)
+   ribbon(s*edgeLine,.04,s*(edgeLine+lineWidth),.04,lanePaint,start)
+   yield* walls.stages(start,300,(m,x,h)=>point(m,s*(carriageway.far.wall+x),h),1,-.6)
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
@@ -1143,7 +1144,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   for(let m=split-300;m<split-8;m+=8){
    for(const side of [-1,1]){
     const color=side<0?0xe54945:0x2496ff
-    block(m,side*2,.037,.26,.025,5,color)
+    block(m,side*laneX,.037,.26,.025,5,color)
     if((split-m)%32===12){
      for(let k=0;k<8;k++)for(const sign of [-1,1])
       block(m+2-k*.18,side*2+sign*k*.095,.053,.23,.018,.25,color)
@@ -1375,9 +1376,9 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null
    if(m>=enter&&m<leave-2)continue
    if(m&&m%64===0)yield
    const d=Math.min(m+1,L)
-   bar(d,0,-.41,10.8,.8,2.45,roadMat)
+   bar(d,0,-.41,carriageway.access.width,.8,2.45,roadMat)
    for(const side of [-1,1]){
-    bar(d,side*4.55,.026,.14,.03,2.4,lanePaint)
+    bar(d,side*carriageway.access.line,.026,.14,.03,2.4,lanePaint)
     bar(d,side*5.16,.45,.35,.96,2.4,lining)
    }
    if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)

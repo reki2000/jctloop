@@ -1,5 +1,7 @@
+import {carriageway} from './cross-section.js'
 import {pose} from './ramp-traffic.js'
 
+const {lane}=carriageway
 // Use the same wheel path as ramp traffic, including the lowered deck.
 export function parkingAccess(stop,trips){
  if(!stop)return null
@@ -7,13 +9,13 @@ export function parkingAccess(stop,trips){
  if(!trip)return null
  // Reserve the short single lane for the player.
  trip.used=true
- const car={x:-2,trip}
+ const car={x:-lane,trip}
  const point=d=>pose(car,0,()=>0,d)
- let selected=false,entry=-2
+ let selected=false,entry=-lane
  return {
   stop,point(d){
    const p=point(d)
-   p.x+=(entry+2)*Math.max(0,Math.min(1,1-(d-trip.a)/45))
+   p.x+=(entry+lane)*Math.max(0,Math.min(1,1-(d-trip.a)/45))
    return p
   },
   enter(before,after,x){

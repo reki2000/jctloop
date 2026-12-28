@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 import {trafficX} from './lanes.js'
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 export const boothAt=118
@@ -31,7 +32,7 @@ export function pose(car,index,extra,d=car.d){
  const back=path.b===null?Infinity:path.b-d
  const u=Math.min(out,back)
  const {edge,width,height}=crossSection(u,path.a!==null&&path.b!==null)
- const outside=-2-extra(d)
+ const outside=-carriageway.lane-extra(d)
  const approach=ease((u+120)/110)
  const base=lane+(outside-lane)*approach
  const blend=ease((u-1)/52)
@@ -53,7 +54,7 @@ export function dispatch(paths,cars,d,v){
    for(let k=0;k<=120;k+=5){
     const m=target+(k%10===0?k:-k)
     if(m<p.start+12||m>p.end-65||m<d+25)continue
-    car.x=-2;car.reserved=false;car.d=m;car.v=p.gates.length?5:13;car.trip=p;p.used=true;break
+    car.x=-carriageway.lane;car.reserved=false;car.d=m;car.v=p.gates.length?5:13;car.trip=p;p.used=true;break
    }
   }else{
    const arrival=p.start+55-(p.start+20-d)*16/Math.max(16,v)

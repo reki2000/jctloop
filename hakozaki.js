@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 // Lower deck based on the posted rotary plan, PA photographs and the
 // 6M axis. Dimensions are fitted to the game's 25 m grid.
 const R=125/Math.PI,A=137.5,theta=.535
@@ -42,7 +43,7 @@ export function* lowerDeck({model,cube,paint,practice,plate,access}){
   if(d&&d%80===0)yield
   const [x,z]=local(d),[u,v]=local(d+2),a=Math.atan2(v-z,u-x)
   const strip=(offset,y,width,height,mat,len=2.5)=>block((x+u)/2-offset*Math.sin(a),y,(z+v)/2+offset*Math.cos(a),len,height,width,mat,a)
-  strip(0,-.42,10.8,.8,pavement)
+  strip(0,-.42,carriageway.access.width,.8,pavement)
   for(const s of [-1,1]){
    if(s===-1&&practice&&(!access||access.leave-access.shift>985)&&d>=90&&d<=162)continue
    if(access){
@@ -51,7 +52,7 @@ export function* lowerDeck({model,cube,paint,practice,plate,access}){
     if(fromEntry>680||pastExit<120)continue
    }
    if(s===-1&&d>=406&&d<478)continue
-   strip(4.55*s,.025,.14,.025,white)
+   strip(carriageway.access.line*s,.025,.14,.025,white)
    strip(5.15*s,.42,.36,.92,grey)
    if(!(d%10))strip(4.93*s,.73,.1,.18,amber,.28)
   }

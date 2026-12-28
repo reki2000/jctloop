@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 import {crossSection} from './ramp-traffic.js'
 
 // Entries sharing a portal or tunnel in the game network. The direction
@@ -19,6 +20,6 @@ export function entryEnvelope(entries,m){
   const u=r.from-m
   if(u<0||u>r.length+4)continue
   const {edge,width,height}=crossSection(Math.min(u,r.length),false)
-  return {outer:Math.min(-5.57,edge-width-.91),inner:edge,height,u}
+  return {outer:Math.min(-carriageway.lining,edge-width-.91),inner:edge,height,u}
  }
 }

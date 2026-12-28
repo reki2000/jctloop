@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 // Scenic props only. Spacings are anchored to route metres across streamed sections.
 export function equipment({widen,origin,length,at,block,events,boards,ramps,layout,plate,code,tubes}){
  const bays=[]
@@ -20,8 +21,8 @@ export function equipment({widen,origin,length,at,block,events,boards,ramps,layo
   for(let u=-44;u<=44;u+=2){
    const w=Math.min(3.8,(46-Math.abs(u))*.19)
    block(d+u,-4.64-w/2,-.16,w+.38,.31,2.3,0x474e56)
-   block(d+u,-4.8-w,.4,.28,.84,2.28,0x949fa6)
-   block(d+u,-4.8-w,.88,.32,.13,2.27,0xc5cfd1)
+   block(d+u,-carriageway.far.wall-w,.4,.28,.84,2.28,0x949fa6)
+   block(d+u,-carriageway.far.wall-w,.88,.32,.13,2.27,0xc5cfd1)
    block(d+u,-4.39-w,.025,.14,.03,2.28,0xfffbe5)
    if(u%4===0&&Math.abs(u)>26)block(d+u,-4.5-w/2,.03,w,.03,.21,0xfffbe5)
   }
@@ -41,10 +42,10 @@ export function equipment({widen,origin,length,at,block,events,boards,ramps,layo
   post(d-165,-5.75,3.3,4.7,1.55,'速度自動取締機','#196496')
   for(const s of [-1,1]){
    block(d,s*5.23,3.1,.26,6.2,.28,0xadbac1)
-   block(d,s*2,5.68,.94,.76,1.3,0xbec9d4)
-   block(d-.67,s*2,5.62,.71,.53,.07,0x142839)
-   block(d-.72,s*2+.19,5.66,.19,.19,.07,0xd94932)
-   block(d-.72,s*2-.15,5.65,.22,.22,.07,0x466b79)
+   block(d,s*carriageway.lane,5.68,.94,.76,1.3,0xbec9d4)
+   block(d-.67,s*carriageway.lane,5.62,.71,.53,.07,0x142839)
+   block(d-.72,s*carriageway.lane+.19,5.66,.19,.19,.07,0xd94932)
+   block(d-.72,s*carriageway.lane-.15,5.65,.22,.22,.07,0x466b79)
   }
   for(const y of [6.1,6.95])block(d,-widen(d)/2,y,10.8+widen(d),.16,.52,0xa6afb9)
   for(let i=-5;i<=5;i++)block(d,i,6.5,.09,1.33,.12,0xbec6d6,(i%2?.82:-.82))

@@ -1,3 +1,5 @@
+import {carriageway} from './cross-section.js'
+const {laneWidth,lane}=carriageway
 // MLIT R3 census, column 122. Metres refer to the game's forward centreline.
 // Rows add one or more lanes outside the two through lanes. Keep just three
 // per direction on the seven-lane Ariake–Shinonome section pending a split.
@@ -9,7 +11,6 @@ const intervals={
  local0:[[3970,5310]],local3:[[5895,7235]]
 }
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
-export const laneWidth=3.5
 export function laneProfile(code,total,reverse=false){
  const spans=[],warnings=new Set(),ring=code==='C1'||code==='C2'
  for(const [start,end,count=1] of intervals[code]||[]){
@@ -31,9 +32,9 @@ export function laneProfile(code,total,reverse=false){
 // Cars move inwards before the shoulder reaches their lane.
 export function trafficX(car,extra,i){
  if(car.x>0)return car.x
- return -2.0-Math.min((i%3)*laneWidth,extra)
+ return -lane-Math.min((i%3)*laneWidth,extra)
 }
 export function mergeAssist(x,before,after){
- if(after>=before||x>=-2)return x
- return Math.min(-2,x+Math.max(0,Math.min(before,-2-x)-after))
+ if(after>=before||x>=-lane)return x
+ return Math.min(-lane,x+Math.max(0,Math.min(before,-lane-x)-after))
 }
