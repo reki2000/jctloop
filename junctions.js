@@ -8,9 +8,9 @@ export function junctions(events,length,rural){
   const from=pos-48*dir
   ramps.push({from,dir,toll,etc,blocked,linked:linked>0,length:linked?linked/2+48:188,returnToll:linked===210})
  }
- function board(pos,j,e,hint,arrow,badge,town=false,direction=false,signs,turn,shared){
+ function board(pos,j,e,hint,arrow,badge,town=false,direction=false,signs,turn,shared,exitNumber){
   if(pos<4||pos>length+32)return
-  boards.push({pos,j,e,hint,arrow,badge,town,direction,signs,turn,shared})
+  boards.push({pos,j,e,hint,arrow,badge,town,direction,signs,turn,shared,exitNumber})
  }
  for(const [d,j,e,code,,note,,branch,english,kind,site] of events){
   if(kind==='choice'){
@@ -39,11 +39,12 @@ export function junctions(events,length,rural){
    if(badge==='703'||badge==='C45')ramps.at(-1).approach=badge
   }
   const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
+  const exitNumber=exit&&!fork&&!rest&&!rural?(site?.exitNumber||site?.number?.split('/').at(-1)||'EXIT'):null
   if(exit||enter){
    const advance=rural?1000:300
-   board(d-advance,name,e,hint,arrow,advance===1000?'1 km':'300 m')
+   board(d-advance,name,e,hint,arrow,advance===1000?'1 km':'300 m',false,false,null,null,false,exitNumber)
   }
-  board(d-72,name,e,hint,arrow,badge)
+  board(d-72,name,e,hint,arrow,badge,false,false,null,null,false,exitNumber)
   if(pair){
    const merge=d+(rest?290:210)
    ramp(merge,true,!rest,link,fork,site?.etc)

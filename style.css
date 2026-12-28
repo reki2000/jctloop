@@ -168,3 +168,4 @@ dialog{overflow-y:auto;overscroll-behavior:contain}
 .merges{margin-bottom:12px;background:#0f253c;border:1px solid #7aa9c150;border-radius:12px;padding:0 10px}
 .merges summary{cursor:pointer;padding:12px 2px;color:#a7edff;font-weight:700}
 .merges button{padding:8px 3px;font-size:14px}
+.merges button small{display:block;margin-top:4px;color:#a6d4e6;font-size:.85em}

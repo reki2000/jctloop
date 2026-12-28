@@ -47,3 +47,30 @@ for(const [code,name,rev,number] of [['7','小松川',true,'703'],['C2','中環�
   assert.equal(model.ramps[0].approach,reverse===rev?number:undefined)
  }
 }
+
+// Exit numbers stay on advance signs even when the distance replaces the badge.
+for(const [code,name,reverse,id] of [['C1','神田橋',true,'29'],['5','西神田',false,'501'],['5','早稲田',false,'503']]){
+ const info=entranceInfo(code,name,0,reverse,'exit')
+ const {boards}=junctions([[500,name+' 出口',name,code,,,,,,'exit',info]],900,false)
+ assert.deepEqual(boards.map(b=>b.exitNumber),[id,id])
+ assert.equal(boards[0].badge,'300 m')
+}
+
+import {advanceSign,directionSign,exitSign,takebashi} from './guide-signs.js'
+const labels=[],angles=[]
+const ctx=new Proxy({
+ fillText(label){labels.push(label)},
+ rotate(angle){angles.push(angle)}
+},{get:(target,key)=>target[key]??(()=>{})})
+advanceSign(ctx,takebashi,-1,'500 m')
+assert.deepEqual(angles.map(Math.sign),[-1,0])
+for(const label of ['北池袋','神田橋','C1','5','500 m'])assert(labels.includes(label))
+labels.length=0
+directionSign(ctx,takebashi[0],-1,true)
+assert(labels.includes('E17')&&labels.includes('関越道')&&!labels.includes('箱崎'))
+labels.length=0
+directionSign(ctx,takebashi[1],1,false)
+assert(labels.includes('6')&&labels.includes('箱崎')&&!labels.includes('関越道'))
+labels.length=0
+exitSign(ctx,'西神田 出口','Nishikanda Exit','501','300 m')
+assert.deepEqual(labels,['西神田','Nishikanda','出口  501','300 m'])

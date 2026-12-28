@@ -32,5 +32,7 @@ export function entranceInfo(code,name,station,reverse,kind){
  if(code==='C2'&&station>46125)code='B'
  const list=entries[code]?.[+reverse]?.split(' ')
  const etc=kind!=='exit'&&name.split('/').some(n=>list?.includes(n))
+ if(reverse&&code==='C1'&&name==='神田橋')return {etc,number,exitNumber:'29'}
+ if(!reverse&&code==='5'&&['西神田','早稲田'].includes(name))return {etc,number,exitNumber:name==='西神田'?'501':'503'}
  if(etc||number)return {etc,number}
 }

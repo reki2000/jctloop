@@ -1,3 +1,4 @@
+import {advanceSign,directionSign,exitSign,takebashi} from './guide-signs.js'
 import {skyline,sites} from './landmarks.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
@@ -245,7 +246,6 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  const split=(fork?.at??-10000)-origin
  const bayExit=fork?.shared||fork?.shift||fork?.section==='bayNine'
  const offsetNine=m=>-(fork?.shared?7:fork?.shift||7.5)*(1-Math.min(1,Math.max(0,m/180)))**2
- const outer=fork?.section==='outer'
  const added=d=>approachWidth(fork,d-split)
  const gap=(d,s)=>fork&&s===fork.side&&d>=split-4&&d<split+fork.nose
  if(fork){
@@ -702,7 +702,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
   }
  }
- for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared} of boards){
+ for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared,direction,exitNumber} of boards){
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const misato=roadCode==='6S'&&reverse&&j==='小菅JCT'
@@ -710,7 +710,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,misato?-1.75:fromBay?-3.5:0,h,misato?14.2:fromBay?17.7:10.7,.14,.35,0x95a7b2)
-   for(const side of [-1,1]){
+   const rows=[-1,1].map(side=>{
     const left=side<0
     const kasumi=['C1','霞が関　羽田','Kasumigaseki   Haneda']
     const take=['C1','竹橋　池袋','Takebashi   Ikebukuro']
@@ -719,7 +719,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     const southC1=['C1','芝公園　湾岸線','Shibakoen   Bayshore']
     const tomei=['3','渋谷　東名','Shibuya   Tomei']
     const towardMeguro=['2','目黒　戸越','Meguro   Togoshi']
-    const [code,jp,en]=signs?signs[left?0:1]:j==='一ノ橋JCT'?
+    return signs?signs[left?0:1]:j==='一ノ橋JCT'?
      (roadCode==='2'?(left?['C1','北池袋　新宿','Kita-ikebukuro   Shinjuku']:['C1','湾岸線　銀座','Bayshore   Ginza']):
       reverse?(left?towardMeguro:['C1','渋谷　新宿','Shibuya   Shinjuku']):(left?southC1:towardMeguro)):
      j==='谷町JCT'?
@@ -744,57 +744,51 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
       (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
+   })
+   const splitArrows=j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
+    j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
+   const leftExit=fromBay||inbound||roadCode==='9'||
+    (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
+   const branch=signs?turn:splitArrows?0:leftExit?-1:1
+   if(badge==='500 m'){
+    plate(pos-.5,misato?-1.75:fromBay?-3.5:0,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
+    continue
+   }
+   for(const side of [-1,1]){
+    const left=side<0
     const signX=misato&&left?-4.1:shared?(left?-7.25:0):fromBay?(left?-3.38:0):side*2.48
-    plate(pos,signX,6.63,shared||misato&&left?6.4:4.87,2.23,c=>{
-     c.fillStyle='#005f39';c.fillRect(0,0,512,192)
-     c.strokeStyle=c.fillStyle='white';c.lineWidth=5;c.strokeRect(5,5,502,182)
-     c.textAlign='center'
-     c.beginPath();c.arc(66,60,39,0,Math.PI*2);c.stroke()
-     c.font='bold 40px Arial';c.fillText(code,66,75)
-     c.font='bold 53px sans-serif';c.fillText(jp,296,72,340)
-     c.font='bold 28px Arial';c.fillText(en,296,110,340)
-     c.font='bold 32px sans-serif';c.fillText(j+'  '+badge,296,161,344)
-     c.fillStyle=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
-     const splitArrows=j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
-      j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
-     const leftExit=fromBay||inbound||roadCode==='9'||
-      (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
-     // Draw arrowheads directly, including on devices without diagonal glyphs.
-     const diagonal=signs?(!turn||turn===side):splitArrows||left===leftExit
-     const angle=diagonal?side*PI/4:0
-     c.save();c.translate(66,142);c.rotate(angle)
-     c.beginPath();c.moveTo(0,-31);c.lineTo(23,-4);c.lineTo(7,-4)
-     c.lineTo(7,30);c.lineTo(-7,30);c.lineTo(-7,-4);c.lineTo(-23,-4)
-     c.closePath();c.fill();c.restore()
+    plate(pos-.5,signX,6.63,shared||misato&&left?6.4:4.87,2.23,c=>{
+     const color=hako&&roadCode==='6M'&&!inbound?(left?'#ff7370':'#64c7ff'):'#fff'
+     directionSign(c,rows[left?0:1],side,!branch||branch===side,color,badge==='150 m'?badge:'')
     },shared||misato)
    }
    continue
   }
-  if(outer&&fork.side<0&&j==='竹橋JCT'&&split-pos<=160){
-   // Two direction panels and the central junction name on a common truss.
-   const width=10.6+added(pos)
-   for(const x of [-5.2-added(pos),5.2])block(pos,x,3.95,.18,7.9,.24,0xabb4bf)
-   for(const y of [5.8,7.95])block(pos,-added(pos)/2,y,width,.14,.28,0xc2cbd0)
-   for(const left of [true,false]){
-    const x=left?-3.25-added(pos):2
-    plate(pos,x,6.85,5.7,2.32,c=>{
-     c.fillStyle='#00613c';c.fillRect(0,0,512,192)
-     c.strokeStyle=c.fillStyle='white';c.lineWidth=4;c.strokeRect(5,5,502,182)
-     c.textAlign='center'
-     c.beginPath();c.arc(left?444:68,53,35,0,Math.PI*2);c.stroke()
-     c.font='bold 39px Arial';c.fillText(left?'5':'C1',left?444:68,67)
-     c.font='bold 52px sans-serif';c.fillText(left?'大宮　池袋':'神田橋　銀座',256,74,273)
-     c.font='bold 26px Arial';c.fillText(left?'Omiya   Ikebukuro':'Kandabashi   Ginza',256,113,274)
-     c.font='bold 33px sans-serif';c.fillText(left?'左端車線':'右 2 車線　箱崎',256,162)
-     c.font='bold 104px sans-serif';c.fillText(left?'↖':'↑',left?58:452,132,88)
-    })
+  if(j==='竹橋JCT'&&direction){
+   const fromFive=roadCode==='5'
+   const kasumi=['C1','霞が関　新宿','Kasumigaseki   Shinjuku']
+   const rows=fromFive?[['C1','神田橋　銀座','Kandabashi   Ginza'],kasumi]:
+    reverse?takebashi:[['C1','霞が関','Kasumigaseki'],takebashi[0]]
+   const branch=fromFive?0:reverse?-1:1
+   const extra=added(pos),center=-extra/2
+   for(const x of [-5.2-extra,5.2])block(pos,x,3.95,.18,7.9,.24,0xabb4bf)
+   for(const y of [5.8,7.95])block(pos,center,y,10.6+extra,.14,.28,0xc2cbd0)
+   if(badge==='500 m'){
+    plate(pos-.5,center,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
+   }else{
+    const width=(10.6+extra-2.3)/2
+    for(const side of [-1,1]){
+     plate(pos-.5,center+side*(1.15+width/2),6.85,width,2.32,
+      c=>directionSign(c,rows[side<0?0:1],side,!branch||side===branch),true)
+    }
+    plate(pos-.5,center,6.85,2.12,2.32,c=>{
+     c.fillStyle='white';c.fillRect(0,0,512,192)
+     c.strokeStyle=c.fillStyle='#00793b';c.lineWidth=7;c.strokeRect(8,5,496,182)
+     c.textAlign='center';c.font='bold 61px sans-serif'
+     c.fillText('竹 橋',256,69);c.font='bold 45px Arial';c.fillText('Takebashi',256,118)
+     c.fillText(badge==='150 m'?'JCT 150 m':'JCT',256,168)
+    },true)
    }
-   plate(pos,-.63-added(pos)/2,6.85,2.55,1.74,c=>{
-    c.fillStyle='#e7ecea';c.fillRect(0,0,512,192)
-    c.textAlign='center';c.fillStyle='#154638';c.font='bold 81px sans-serif'
-    c.fillText('竹橋 JCT',256,91);c.font='bold 42px Arial';c.fillText('Takebashi',256,141)
-    c.fillText(badge,256,184)
-   })
    continue
   }
   const overhead=layout(base+pos)
@@ -809,6 +803,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    for(const h of [6.1,7.6])block(pos,center,h,10.7+widen(pos)-inset,.15,.32,0x8497ae)
   }
   const t=tex(1024,256,c=>{
+   if(exitNumber&&!j.includes('・'))return exitSign(c,j,e,exitNumber,badge.endsWith(' m')?badge:'')
    c.fillStyle=town?'#164a95':'#006846';c.fillRect(0,0,1024,256)
    c.strokeStyle=c.fillStyle='white';c.lineWidth=6;c.strokeRect(7,7,1010,242)
    if(town){
