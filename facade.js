@@ -158,6 +158,34 @@ export function facadeMaterial(){
       // At long range blend unresolved rooms to average light instead of scintillating.
       float distant=smoothstep(.30,1.,max(length(dx),length(dy))*16.);
       vec3 inside=mix(color*lit*room.b,vec3(.56,.48,.39)*threshold,distant);
+      // Intersect the eye ray with an open-front box in each window bay.
+      // The exterior atlas (frames, blinds and railings) stays on the glass.
+      float detail=(1.-distant)*(1.-smoothstep(65.,175.,length(vEye)));
+      if(detail>.001 && masks.g>.06 && abs(vFacing.y)<.5){
+        vec2 bay=span/bays;
+        vec3 tangent=vec3(-vFacing.z,0.,vFacing.x);
+        vec3 ray=vec3(-dot(view,tangent),-view.y,max(.001,abs(dot(view,vFacing))));
+        vec2 start=fract(coords)*bay;
+        vec2 sideDist=mix(start,bay-start,step(vec2(0.),ray.xy))/max(abs(ray.xy),vec2(.0001));
+        float depth=2.1+room.a*2.7;
+        float back=depth/ray.z;
+        float hit=min(min(sideDist.x,sideDist.y),back);
+        vec3 q=vec3(start,0.)+ray*hit;
+        float shade=.79;
+        if(hit==sideDist.x)shade=.45+.16*room.g;
+        else if(hit==sideDist.y){
+          shade=.26;
+          if(ray.y>0.){
+            vec2 lamp=abs(vec2(q.x/bay.x-.5,q.z/depth-.49));
+            shade=.88+1.12*(1.-smoothstep(.23,.29,lamp.x))*(1.-smoothstep(.045,.08,lamp.y));
+          }
+        }else{
+          vec2 panel=abs(q.xy/bay-vec2(.33+.31*room.g,.51));
+          shade-=.37*(1.-smoothstep(.13,.16,max(panel.x,panel.y)));
+        }
+        shade*=.78+.22*q.z/depth;
+        inside=mix(inside,inside*shade+vec3(.05,.042,.034)*day*shade,detail);
+      }
       vec3 surface=steel*exposure*masks.r+glass*masks.g;
       surface+=inside*masks.b*(.13+1.74*night+.59*dusk);
       vec2 edge=min(p,span-p),aa=max(fwidth(p),vec2(.008));

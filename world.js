@@ -1,3 +1,4 @@
+import {finish} from './auto-finish.js'
 import {roadSurfaces} from './road-surfaces.js'
 import {curvePanels,curveWall} from './curve-panels.js'
 import {parapetBatch} from './parapet.js'
@@ -108,8 +109,7 @@ const cityReflection=tex(1024,512,(c,w,h)=>{
 cityReflection.mapping=T.EquirectangularReflectionMapping
 function car(){
  let group=new T.Group();scene.add(group)
- let body=metal(0xc5d4ed),glass=metal(0x101c31)
- for(const m of [body,glass]){m.envMap=cityReflection;m.combine=T.MixOperation;m.reflectivity=m===body?.25:.38}
+ const body=finish(false,0xc5d4ed),glass=finish(true,0x101c31)
  const alloy=metal(0xbcc8d8),rubber=flat(0x080a10)
  const grille=tex(128,64,c=>{
   c.fillStyle='#07090f';c.fillRect(0,0,128,64);c.strokeStyle='#303640'
@@ -153,7 +153,12 @@ function car(){
  box(group,side*.921,.902,1.643,.151,.115,.95,body).rotation.x=.032
  box(group,side*.772,.994,-.2,.046,.624,.073,body).rotation.x=.85
  box(group,side*1.035,.977,-.295,.182,.065,.05,alloy)
- box(group,side*.71,.535,-2.268,.364,.045,.054,white)
+ box(group,side*.71,.515,-2.268,.39,.093,.054,black)
+ box(group,side*.71,.547,-2.299,.366,.013,.012,white)
+ for(let i=0;i<3;i++){
+  box(group,side*(.61+i*.1),.504,-2.298,.081,.046,.009,alloy)
+  box(group,side*(.61+i*.1),.504,-2.304,.062,.028,.008,white)
+ }
  for(let i=0;i<3;i++)box(group,side*.955,.52+i*.08,.65,.078,.036,.39,black).rotation.x=-.28
  box(group,side*1.02,.98,-.38,.22,.09,.15,black)
  box(group,side*.81,1.075,1.03,.09,.08,1.22,body).rotation.x=.34
@@ -948,7 +953,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  }else align(player,d,x,.04,true)
  player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
- for(const l of lightBloom)l.material.opacity=brake?1:.49
+ for(const l of lightBloom)l.material.opacity=brake?1:.21+.35*(1-day)
  for(const wheel of spinners)wheel.rotation.x=-d/.35
  const back=hood?.3:cam.aspect<.85?10:7.55
  cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
@@ -977,6 +982,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  scene.fog.density=.00165+precipitation*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
  sun.target.position.copy(at(d+9))
  sun.position.copy(sun.target.position).add(new V(-48,22+day*38,25))
+ sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
  scene.environmentIntensity=.48+day*.84
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet)
@@ -1001,13 +1007,13 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
   r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
   r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
-  for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.28
+  for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
  updateSkyline(landmarkGrid,cam.position,day)
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.
- if(!soft&&!hood&&performance.now()-lastProbe>420){
+ if(!soft&&!hood&&performance.now()-lastProbe>(innerWidth<800?420:250)){
   player.visible=false
   probe.position.copy(player.position);probe.position.y+=1.3
   renderer.shadowMap.autoUpdate=false
@@ -1016,7 +1022,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   player.visible=true;lastProbe=performance.now()
   player.traverse(m=>{
    if(!m.isMesh||m.material.envMap===reflections.texture)return
-   if(m.material.envMap===cityReflection||m.name==='paint'||m.name==='glass'){
+   if(m.material.name==="paint"||m.material.name==="glass"||m.name==='paint'||m.name==='glass'){
     m.material.envMap=reflections.texture
     m.material.needsUpdate=true
    }

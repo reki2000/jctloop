@@ -1,3 +1,4 @@
+import {finish} from './auto-finish.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
@@ -7,8 +8,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 export function tesla(){
   const car=new T.Group(), batches=new Map(), V=T.Vector3
   car.name='Model 3'
-  const paint=new T.MeshPhysicalMaterial({color:0xc32236,metalness:.54,roughness:.23,clearcoat:1,clearcoatRoughness:.13})
-  const glass=new T.MeshPhysicalMaterial({color:0x122235,metalness:.32,roughness:.13,clearcoat:1})
+  const paint=finish(false,0xc32236),glass=finish(true,0x122235)
   const trim=new T.MeshStandardMaterial({color:0x0c1018,roughness:.32,metalness:.47})
   const rubber=new T.MeshStandardMaterial({color:0x111216,roughness:.93})
   const silver=new T.MeshStandardMaterial({color:0xb6c2d1,roughness:.19,metalness:.78})

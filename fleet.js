@@ -1,3 +1,4 @@
+import {finish} from './auto-finish.js'
 import * as T from 'three'
 
 // Width (without mirrors) and overall length in metres. The rear faces +Z.
@@ -7,13 +8,13 @@ const finishes = [0x182943,0xbcded0,0x2b6393,0xe5e8ef,0x20827d,0xa42236]
 const graphite=0x181d28, tyre=0x0d1016, chrome=0xabb6c7, glass=0x203647
 const red=0xff182d, amber=0xffb335, headlamp=0xf3f6ff
 const bodyMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.28,roughness:.35,side:T.DoubleSide})
-const windowMat=new T.MeshStandardMaterial({vertexColors:true,metalness:.58,roughness:.12,side:T.DoubleSide})
+const windowMat=finish(true),paintMat=finish()
 const lampMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const block=new T.BoxGeometry()
 const axle=new T.CylinderGeometry(1,1,1,24).rotateZ(Math.PI/2)
 const templates=[]
 
-// Compile the painted surfaces and self-lit details into two draws per vehicle.
+// Compile the painted surfaces and self-lit details into four shared batches per vehicle.
 // Repeated traffic shares immutable meshes, with independent transforms.
 export function vehicle(i){
   const k=i%dimensions.length
@@ -26,10 +27,10 @@ function build(k){
   group.name=names[k]
   const [width,length]=dimensions[k],w=width/2,l=length/2
   const paint=finishes[k],truck=k===2||k===4, taxi=k===0,kei=k===1,sport=k===5
-  const bins=Array.from({length:3},()=>({p:[],c:[]}))
+  const bins=Array.from({length:4},()=>({p:[],c:[]}))
   const color=new T.Color()
   function vertex(x,y,z,c,lit=false){
-    const {p,c:colors}=bins[lit?1:c===glass?2:0]
+    const {p,c:colors}=bins[lit?1:c===glass?2:c===paint?3:0]
     p.push(x,y,z)
     color.set(c)
     colors.push(color.r,color.g,color.b)
@@ -125,7 +126,11 @@ function build(k){
       part(s*(w+.04),belt+.059,front+.15,.205,.116,.187,paint)
       part(s*(w+.048),belt+.071,front+.245,.151,.076,.016,chrome)
       for(let z of [-.164,.76])part(s*(w-.017),belt-.125,z,.044,.034,.157,chrome)
-      part(s*(w-.27),belt-.264,-l+.02,.365,.092,.083,headlamp,true)
+      const lampX=s*(w-.27),lampY=belt-.264
+      part(lampX,lampY,-l+.02,.39,.118,.083,graphite)
+      part(lampX,lampY+.04,-l-.024,.362,.014,.009,headlamp,true)
+      for(const dx of [-.09,.01,.11])
+        part(lampX+dx*s,lampY-.01,-l-.025,.073,.043,.011,headlamp,true)
       if(sport){
         part(s*(w-.356),.713,l-.013,.6,.101,.045,graphite)
         part(s*(w-.365),.715,l+.013,.56,.043,.021,red,true)
@@ -133,7 +138,7 @@ function build(k){
         part(s*(w-.26),.265,l+.032,.158,.066,.008,tyre)
       }else{
         part(s*(w-.184),.784,l-.027,.183,.371,.073,graphite)
-        part(s*(w-.185),.814,l+.014,.135,.251,.016,red,true)
+        for(let j=0;j<5;j++)part(s*(w-.185),.714+j*.05,l+.014,.135,.038,.016,red,true)
         part(s*(w-.185),.648,l+.014,.135,.048,.016,amber,true)
         part(s*(w-.311),.908,l,.291,.055,.046,red,true)
       }
@@ -169,7 +174,7 @@ function build(k){
     g.setAttribute('position',new T.Float32BufferAttribute(p,3))
     g.setAttribute('color',new T.Float32BufferAttribute(c,3))
     if(i!==1)g.computeVertexNormals()
-    group.add(new T.Mesh(g,i===2?windowMat:i?lampMat:bodyMat))
+    group.add(new T.Mesh(g,[bodyMat,lampMat,windowMat,paintMat][i]))
   })
   return group
 }
