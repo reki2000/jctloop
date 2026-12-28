@@ -19,9 +19,12 @@ export function powertrain(){
   return {gear:v>.05?gear+1:0,load,rpm}
  }
 }
+// Vehicle kinds of the twelve cars in the pool. Trucks cannot use the ramps,
+// so their places are fixed to leave a compact car near every entrance.
+export const lineup=[0,1,2,3,4,5,0,6,2,3,4,5]
 export function populate(d,auto,sizes){
  return Array.from({length:12},(_,i)=>{
-  const [width,length]=sizes[i%6]
+  const [width,length]=sizes[lineup[i]]
   const cruise=[25,21,23,27,20,31,29,22,24,26,21,32][i]
   return {width,length,cruise,x:auto||i%2===0?-2:2,v:cruise,d:d+23+i*(auto?59:45),stop:false}
  })

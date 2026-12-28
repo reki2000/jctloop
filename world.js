@@ -28,7 +28,9 @@ import {setWater} from './water.js'
 import {dressTunnels,headwall,wallLining,vault} from './tunnel-lining.js'
 import {pins} from './pins.js'
 import {decks} from './carriageways.js'
-import {vehicle,dimensions,wheels} from './fleet.js'
+import {lineup} from './driving.js'
+import {vehicle,playerVehicle,dimensions,wheels} from './fleet.js'
+import {coach} from './coach.js'
 import {spokeGeometry,blurDisc,rollPlayer,trafficWheels} from './wheels.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math,V=T.Vector3
@@ -109,24 +111,39 @@ function car(){
  const trim=tex(512,256,c=>{c.fillStyle='#f0f2ea';c.fillRect(0,0,512,256);c.fillStyle='#17402e';c.textAlign='center';c.font='bold 62px sans-serif';c.fillText('品川  ３３０',256,78);c.font='bold 137px Arial';c.fillText('20-26',278,218);c.font='bold 56px sans-serif';c.fillText('わ',49,189)})
  const number=add(new T.PlaneGeometry(.365,.174),flat(0xffffff,trim),group);number.position.set(0,.465,2.298)
  box(group,0,.465,2.26,.4,.194,.064,black)
- box(group,0,.77,.8,1.9,.026,1.96,black)
- box(group,0,1.314,.53,1.42,.045,.13,black)
- box(group,0,1.295,.606,.78,.024,.02,brakeLight)
- for(let i=0;i<10;i++)box(group,0,1.265-i*.032,.67+i*.087,1.24+.018*i,.006,.01,black)
- for(let i=0;i<6;i++)box(group,0,.947,1.56+i*.074,1.24,.012,.046,black).rotation.x=-.14
-
- function shell(rows,mat){
- let pts=[]
- for(let i=1;i<rows.length;i++){
- let ring=([z,w,b,t])=>[[-w*.78,t,z],[w*.78,t,z],[w*.972,t-.055,z],[w,b+.085,z],[w*.91,b,z],[-w*.91,b,z],[-w,b+.085,z],[-w*.972,t-.055,z]]
- let a=ring(rows[i-1]),b=ring(rows[i])
- for(let j=0;j<8;j++){let k=(j+1)%8;pts.push(...a[j],...a[k],...b[k],...a[j],...b[k],...b[j])}
- if(i==rows.length-1||i==1){let r=i==1?a:b;for(let j=1;j<7;j++)pts.push(...r[0],...r[j],...r[j+1])}}
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.computeVertexNormals();add(g,mat,group)}
- shell([[-2.28,.87,.17,.56],[-1.54,1,.14,.8],[-.75,.96,.13,.81],[.62,.98,.13,.8],[1.45,1.06,.16,.95],[2.08,1.01,.2,.93],[2.25,.91,.26,.88]],body)
- shell([[-1.12,.88,.65,.8],[-.34,.73,.75,1.28],[.49,.74,.75,1.3],[1.59,.89,.76,.93]],glass)
- shell([[-.38,.72,1.21,1.295],[.18,.76,1.24,1.34],[.55,.72,1.21,1.31]],body)
- box(group,0,.7,2.253,1.9,.254,.06,meshMat)
+ // One mesh per finish for the whole curved body.
+ const pieces={}
+ const shape=coach({
+  rail:[[.78,.55,-2.27],[.92,.62,-2.12],[.97,.73,-1.55],[.965,.8,-.95],[.965,.84,-.1],[1.005,.9,.8],[1.03,.945,1.45],[1,.95,2.02],[.93,.92,2.24]],
+  roof:[[.85,.79,-1.13],[.755,1.05,-.6],[.69,1.265,-.12],[.68,1.325,.26],[.7,1.285,.68],[.76,1.12,1.18],[.85,.95,1.68]],
+  screen:[2/6,.6],cowl:-1.13,deck:1.68,wheels:[-1.46,1.46],axle:.35,arch:.4,sill:.17,flare:.05,bow:[.17,.03],nose:.05,crown:.03,
+  pillars:[[0,.06,'paint'],[.5,.54,'trim'],[.7,1,'paint']]
+ },(kind,g)=>(pieces[kind]??=[]).push(g))
+ for(const side of [-1,1]){
+  for(const z of [-.78,.42])shape.seam(z,side)
+  shape.onSide('trim',side,.2,.36,.79,.83,.004)
+  // Intake ahead of the rear wheels and a slim daytime light over each lamp.
+  for(let i=0;i<3;i++)shape.onSide('trim',side,.56+i*.09,.61+i*.09,.38+i*.02,.74+i*.02,.006)
+  shape.onEnd('trim',0,side*.46,side,.62,.94,.006)
+  shape.onSide('trim',side,-2.27,-1.98,.62,.94,.006)
+  shape.onEnd('white',0,side*.52,side,.84,.89,.012)
+  shape.onSide('white',side,-2.27,-2.02,.84,.89,.012)
+  shape.onEnd('trim',0,side*.42,side*.94,.08,.34,.01)
+  shape.mirror(-.72,side)
+ }
+ shape.onEnd('trim',0,-.34,.34,.06,.22,.01)
+ // Louvres over the engine, then the lip and high brake lamp on the roof.
+ for(let i=0;i<9;i++)shape.patch('trim',10,1,(t,u)=>{const [x,y,z]=shape.canopy((1-2*t)*.74,.665+i*.031+.012*u);return [x,y+.012+.012*u,z]})
+ shape.patch('trim',10,1,(t,u)=>{const [x,y,z]=shape.canopy((1-2*t)*.9,.6+.03*u);return [x,y+.01+.012*u,z]})
+ const high=shape.canopy(0,.63);box(group,0,high[1]+.03,high[2]+.02,.6,.018,.02,brakeLight)
+ for(const [kind,list] of Object.entries(pieces)){
+  const position=list.flatMap(g=>[...g.attributes.position.array]),normal=list.flatMap(g=>[...g.attributes.normal.array])
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(position,3))
+  g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+  add(g,{paint:body,glass,trim:black,white}[kind],group)
+ }
+ box(group,0,.7,2.25,1.76,.254,.06,meshMat)
  box(group,0,.268,2.22,1.86,.24,.14,black)
  box(group,0,.143,2.25,2,.045,.24,black)
  box(group,0,.812,2.29,1.7,.022,.02,red)
@@ -138,19 +155,6 @@ function car(){
  box(group,side*1.02,1.084,2.12,.023,.114,.285,black)
  box(group,side*.71,.476,2.265,.417,.055,.023,brakeLight)
  box(group,side*.69,.394,2.248,.55,.069,.047,meshMat)
- box(group,side*.982,.163,0,.092,.071,2.33,black)
- box(group,side*.921,.902,1.643,.151,.115,.95,body).rotation.x=.032
- box(group,side*.772,.994,-.2,.046,.624,.073,body).rotation.x=.85
- box(group,side*1.035,.977,-.295,.182,.065,.05,alloy)
- box(group,side*.71,.515,-2.268,.39,.093,.054,black)
- box(group,side*.71,.547,-2.299,.366,.013,.012,white)
- for(let i=0;i<3;i++){
-  box(group,side*(.61+i*.1),.504,-2.298,.081,.046,.009,alloy)
-  box(group,side*(.61+i*.1),.504,-2.304,.062,.028,.008,white)
- }
- for(let i=0;i<3;i++)box(group,side*.955,.52+i*.08,.65,.078,.036,.39,black).rotation.x=-.28
- box(group,side*1.02,.98,-.38,.22,.09,.15,black)
- box(group,side*.81,1.075,1.03,.09,.08,1.22,body).rotation.x=.34
  for(let j=0;j<2;j++){
  let x=side*(.55+j*.228)
  let ring=add(new T.TorusGeometry(.085,.021,10,36),red,group);ring.position.set(x,.69,2.3)
@@ -160,23 +164,24 @@ function car(){
  }
  lightBloom.push(glow(group,side*.68,.7,2.34,.94,.49,0xff1510))
  for(let z of [-1.46,1.46]){
-  const hub=new T.Group();hub.position.set(side*.932,.35,z);group.add(hub);spinners.push(hub)
+  const hub=new T.Group();hub.position.set(side*.9,.35,z);group.add(hub);spinners.push(hub)
   const tire=add(new T.CylinderGeometry(.35,.35,.274,40),rubber,hub);tire.rotation.z=PI/2
   const rim=add(new T.TorusGeometry(.251,.018,6,36),alloy,hub);rim.rotation.y=PI/2;rim.position.x=side*.144
   add(spokeGeometry(.25,.016,.032),alloy,hub).position.x=side*.145
   hub.add(blurDisc(.25,side,side*.1545))
-  const arch=add(new T.TorusGeometry(.39,.034,8,28,PI),body,group);arch.rotation.y=PI/2;arch.position.set(side*1.022,.35,z)
  }
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
  }
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
  return group
 }
-const vela=car(),model3=tesla()
+const vela=car(),model3=tesla(),suv=playerVehicle(6,0x8fa6b8)
+vela.userData.hubs=spinners
+// The garage, in the order used by the title screen and settings.
+const garage=[[vela,2,4.6,.345],[model3,1.85,4.72,.345],[suv,...dimensions[6],wheels[6].radius]]
 const footprint=contactShadows(tex)
-footprint(vela,2,4.6);footprint(model3,1.85,4.72)
-scene.add(model3)
-const teslaBrakes=[]
+for(const [car,w,l] of garage){footprint(car,w,l);scene.add(car)}
+const teslaBrakes=[],suvBrake=suv.children.find(o=>o.name==='brake').material
 model3.traverse(o=>{if(o.name==='brake')teslaBrakes.push(o)})
 scene.environment=cityReflection
 const reflections=new T.WebGLCubeRenderTarget(64,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
@@ -197,7 +202,7 @@ function shadeCar(group){
   m.receiveShadow=!m.material.isMeshBasicMaterial
  })
 }
-shadeCar(vela);shadeCar(model3)
+for(const [car] of garage)shadeCar(car)
 
 // Title screen turntable. It borrows a corner of the main drawing buffer
 // before the frame is drawn, so no second WebGL context is needed.
@@ -212,7 +217,7 @@ function buildShowroom(){
  const ring=add(new T.RingGeometry(2.62,2.68,72).rotateX(-PI/2),flat(0xd4ff36),stage)
  ring.position.y=-.01
  add(new T.CircleGeometry(2.62,72).rotateX(-PI/2),flat(0x17263c),stage).position.y=-.015
- const cars=[vela,model3].map(source=>{
+ const cars=garage.map(([source])=>{
   const copy=source.clone()
   copy.position.set(0,0,0);copy.rotation.set(0,0,0)
   const hidden=[]
@@ -227,7 +232,7 @@ function buildShowroom(){
  })
  return {stage,view,cars}
 }
-export function turntable(canvas,ev,seconds){
+export function turntable(canvas,mine,seconds){
  if(!canvas.clientWidth)return
  showroom??=buildShowroom()
  const {stage,view,cars}=showroom,buffer=renderer.domElement
@@ -235,7 +240,7 @@ export function turntable(canvas,ev,seconds){
  const w=Math.min(buffer.width,Math.round(canvas.clientWidth*density))
  const h=Math.min(buffer.height,Math.round(canvas.clientHeight*density))
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- cars.forEach((car,i)=>{car.visible=i===+ev;car.rotation.y=.6+seconds*.55})
+ cars.forEach((car,i)=>{car.visible=i===mine;car.rotation.y=.6+seconds*.55})
  view.aspect=w/h
  // Keep the full length of the car in frame at any button proportion.
  const distance=Math.max(7,2.95/(Math.tan(PI/15)*view.aspect))
@@ -259,14 +264,14 @@ for(let i=0;i<drops.length;i+=6){let x=Math.random()*40-20,y=Math.random()*25,z=
 rain.setAttribute('position',new T.BufferAttribute(drops,3))
 const lines=new T.LineSegments(rain,new T.LineBasicMaterial({transparent:true,color:0xc3daff}));scene.add(lines)
 const rivals=Array.from({length:12},(_,i)=>{
- const group=vehicle(i),[w,l]=dimensions[i%6];scene.add(group)
+ const group=vehicle(lineup[i],i>>1),[w,l]=dimensions[lineup[i]];scene.add(group)
  footprint(group,w,l)
  group.userData.indicators=[-1,1].map(side=>glow(group,side*w*.42,l>6?.78:.7,l/2+.09,.65,.48,0xff9d07))
  group.userData.lights=[-1,1].map(side=>glow(group,side*w*.36,l>6?.78:.7,l/2+.06,.82,.45,0xff2211))
  return group})
 const incoming=Array.from({length:10},(_,i)=>{
- const r=vehicle(i+2);scene.add(r)
- const [w,l]=dimensions[(i+2)%6]
+ const r=vehicle(lineup[i+2],(i+2>>1)+3);scene.add(r)
+ const [w,l]=dimensions[lineup[i+2]]
  footprint(r,w,l)
  for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
  return r
@@ -276,11 +281,12 @@ let lastElapsed=0
 const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
 for(const car of [...rivals,...incoming])shadeCar(car)
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
-export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
+export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
  const {at,align,base,lamps,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
- const player=ev?model3:vela
- vela.visible=model3.visible=false
+ const [player,playerWidth,playerLength,radius]=garage[mine]
+ for(const [car] of garage)car.visible=false
  for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
+ suvBrake.color.setScalar(brake?1.5:.5)
  function paPoint(m,h){
   const p=parking.point(m+base)
   return at(m,p.x,p.y+h,false,true)
@@ -293,7 +299,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.21+.35*(1-day)
  const dt=Math.min(.1,Math.max(0,elapsed-lastElapsed));lastElapsed=elapsed
- rollPlayer(ev?model3.userData.hubs:spinners,v,dt,.345)
+ rollPlayer(player.userData.hubs,v,dt,radius)
  const back=hood?.3:cam.aspect<.85?10:7.55
  cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
  cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
@@ -331,7 +337,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
  spray.begin();rolling.begin()
- spray.vehicle(player,ev?1.85:2,ev?4.72:4.6,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
+ spray.vehicle(player,playerWidth,playerLength,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
   const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
@@ -339,7 +345,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))
-   const kind=(i+2)%dimensions.length,[w,l]=dimensions[kind]
+   const kind=lineup[i+2],[w,l]=dimensions[kind]
    rolling.vehicle(r,wheels[kind],25,dt,cam)
    spray.vehicle(r,w,l,25,false,z,-1,wet,day,elapsed,cam,localRain,i+1)
   }
@@ -352,8 +358,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
   r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
   r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
-  const [w,l]=dimensions[i%dimensions.length]
-  rolling.vehicle(r,wheels[i%dimensions.length],t.v,dt,cam)
+  const kind=lineup[i],[w,l]=dimensions[kind]
+  rolling.vehicle(r,wheels[kind],t.v,dt,cam)
   spray.vehicle(r,w,l,t.v,t.stop,t.d,1,wet,day,elapsed,cam,localRain,incoming.length+i+1)
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)

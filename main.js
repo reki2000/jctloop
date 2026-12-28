@@ -32,7 +32,9 @@ import {facilities} from './facilities.js'
 let gates=[]
 import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
 import {restStops,hasParkingLane} from './rest.js'
-let guidance=[],evCar=false,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
+// Best-time key, garage button label and settings label.
+const garage=[['car','VELA GT','VELA GT'],['ev','Model 3','Tesla Model 3 · EV'],['suv','VELA X','VELA X · SUV']]
+let guidance=[],mine=0,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 import {municipalities} from './municipalities.js'
 let manualSong=null,currentSong=0,lap=1,markers=[]
 const looping=()=>auto&&idx===6&&['C1','C2'].includes(network[rid].code)
@@ -42,6 +44,7 @@ function nextTrack(){
 }
 const showAhead=navigatorPanel(document.querySelector('#ahead'),nextTrack)
 import {dimensions} from './fleet.js'
+import {createLog} from './messages.js'
 import {powertrain,populate,advance,recycle,rotaryTraffic,mergeRotaryTraffic} from './driving.js'
 import {createEngine} from './engine.js'
 import {createAvoidance} from './avoid.js'
@@ -57,7 +60,7 @@ let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
 import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
-let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
+let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const choices=approaches(network),east=eastJunctions(network)
 let tour=null,ringRecord=0,ringOrigin='H-',viaSix=false
@@ -189,7 +192,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  visibleFork=forkView(choice,tour&&choice?null:link)
  if(!link&&!continuing)topSpeed=0
  best=0
- try{best=Number(localStorage.getItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
+ try{best=Number(localStorage.getItem('best-'+garage[mine][0]+(idx===6?rid+'net'+reverse:idx)+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx)
  if(idx===6){
   const airport=rid===east.showaMerge.rid?(reverse?east.tokai:east.showa).left:null
@@ -228,7 +231,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
  if(!fast&&idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
  if(!fast&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
- d=start;prev=-Infinity;stamp="";notice=''
+ d=start;prev=-Infinity;stamp=""
  if(!link&&!continuing){
   run=v=x=steer=penalty=0
   drag.cancel();keys={};lap=1;manualSong=null
@@ -331,11 +334,13 @@ function music(){
 function soundtrack(id,dt){
  let on=mode==='run'&&!muted&&!modal.open
  if(mode==='run'&&!modal.open)drive=transmission(dt,v,gasOn,footBrake)
- motor?.(on,v,drive.rpm,drive.load,footBrake,steer,localRain(d-offset,wet),evCar)
+ motor?.(on,v,drive.rpm,drive.load,footBrake,steer,localRain(d-offset,wet),mine===1)
  playMusic(id,dt,on,ctx)
 }
 let mergeLesson=null
 function start(demo,archive=false,course=null,lesson=false){
+ log.clear()
+ if(!demo)log.say(touchDevice?dragHint():t('↑ 加速　↓ ブレーキ　← → 操舵　C 視点　M 地図','↑ Gas　↓ Brake　← → Steer　C View　M Map'))
  mergeLesson=lesson?{rid,chapter}:null
  tour=course
  if(tour){
@@ -372,7 +377,7 @@ function ui(){
  el('race').textContent=t('ドライブ','Drive')
  el('tour').textContent=t('オートデモ','Auto demo')
  $('#garage small').textContent=t('車両','Vehicle')
- $('#garage b').textContent=evCar?'Model 3':'VELA GT'
+ $('#garage b').textContent=garage[mine][1]
  el('garage').title=t('クリックで車両を切り替え','Click to switch vehicle')
  el('jukebox').textContent=t('ミュージックモード','Music mode')
  el('exitMusic').textContent=t('メニューへ戻る','Back to menu')
@@ -380,7 +385,7 @@ function ui(){
  el('menu').style.display=listenMode?'none':'grid'
  el('playerPanel').hidden=!listenMode
  el('musicToggle').textContent=musicPaused?'▶':'Ⅱ'
- for(const id of ['gear','rev','rpm'])el(id).hidden=evCar
+ for(const id of ['gear','rev','rpm'])el(id).hidden=mine===1
  el('range').textContent=orientation()
  if(mode!=='run'||auto)drag.cancel()
  el('lang').textContent=t('EN','日')
@@ -400,9 +405,9 @@ function options(demo=false){
  '<h3>'+t('シナリオを選択','Choose a scenario')+'</h3>'+lessons.slice(0,6).map((a,i)=>'<button class="lesson" data-i="'+i+'"><b>'+['C1','1','2','3','11','EX'][i]+'</b>　'+a[en]+'<small>'+a[2+en]+'</small></button>').join('')+
  '<label>'+t('博多行きの開始地点','Hakata start')+'<select id="chapter"><option value="0">'+t('東京ICから全区間','Full run from Tokyo')+'</option>'+events(5).filter(e=>e[0]>1100).map(e=>'<option value="'+(e[0]-1100)+'">'+e[1+en]+'</option>').join('')+'</select></label><p>'+(touchDevice&&!demo?dragHint():t('手動走行はアクセルを離すと巡航。カーブは操舵補助付き。','Release throttle to cruise. Steering assist follows the road.'))+'</p>'
  const carPicker=document.createElement('label')
- carPicker.innerHTML=t('自車','My car')+'<select><option>VELA GT</option><option>Tesla Model 3 · EV</option></select>'
- const carSelect=carPicker.querySelector('select');carSelect.selectedIndex=+evCar
- carSelect.onchange=()=>{evCar=!!carSelect.selectedIndex;ui()}
+ carPicker.innerHTML=t('自車','My car')+'<select>'+garage.map(g=>'<option>'+g[2]+'</option>').join('')+'</select>'
+ const carSelect=carPicker.querySelector('select');carSelect.selectedIndex=mine
+ carSelect.onchange=()=>{mine=carSelect.selectedIndex;ui()}
  article.querySelector('h3').before(carPicker)
  const btn=document.createElement('button');btn.id='openRoads';btn.textContent=t('首都高・首都圏 '+roadCount+' 路線から選ぶ　›','Explore '+roadCount+' routes　›')
  const launch=(i,r,c,archive=false,lesson=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive,null,lesson)}
@@ -656,7 +661,7 @@ el('range').onclick=toggleHeading
 el('title').onclick=()=>options()
 el('race').onclick=()=>options()
 el('tour').onclick=()=>options(true)
-el('garage').onclick=()=>{evCar=!evCar;ui()}
+el('garage').onclick=()=>{mine=(mine+1)%garage.length;ui()}
 el('home').onclick=()=>{
  tour=null;idx=0;chapter=0;auto=false;reset();mode='title';showStarted=performance.now()
  listenMode=false;titleSong=-1;musicPaused=false;ui()
@@ -691,10 +696,11 @@ function titleFrame(now,dt){
  if(el('listen').textContent!==msg)el('listen').textContent=msg
  motor?.(false,0,0,0,false,0,0,true)
  playMusic(titleSong,dt,playing,ctx)
- turntable(turntableCanvas,evCar,now/1000)
- draw(pos,1.55,23,0,light,rain,traffic.map((a,i)=>({...a,d:pos+22+i*48+f*(a.v-21)*5})),false,false,elapsed,false,false,en,evCar,shot,f)
+ turntable(turntableCanvas,mine,now/1000)
+ draw(pos,1.55,23,0,light,rain,traffic.map((a,i)=>({...a,d:pos+22+i*48+f*(a.v-21)*5})),false,false,elapsed,false,false,en,mine,shot,f)
 }
 el('go').onclick=()=>mode==='pause'?pauseGame():start(mode==='end'&&auto);el('demo').onclick=()=>options(true);el('settings').onclick=()=>options();el('pause').onclick=pauseGame;el('close').onclick=()=>modal.close();el('map').onclick=showMap;el('lang').onclick=()=>{en=1-en;ui()};el('sound').onclick=()=>{muted=!muted;ui()}
+const log=createLog(el('messages'))
 const returns=el('returns')
 function prefetchReturns(){
  const current=idx===6&&network[rid],options=current?.access?.options
@@ -898,7 +904,7 @@ function driveStep(dt){
  for(const [i,a] of traffic.entries()){
   if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i))continue
   if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficPose(a,i).x)<1+a.width/2&&penalty<0){
-   v*=.48;penalty=1.5;notice=t('接触　減速','Contact · speed loss');recycle(a,traffic,d)
+   v*=.48;penalty=1.5;log.say(t('接触　減速','Contact · speed loss'));recycle(a,traffic,d)
   }
  }
  topSpeed=Math.max(topSpeed,v)
@@ -920,7 +926,7 @@ function driveStep(dt){
    requestSection(exitAt)
   }else section()
  }else if(d>=L){d=L;mode='end';v=0;stamp=''
- if(!auto&&!joined&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
+ if(!auto&&!joined&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+garage[mine][0]+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
  ui()}
  }
 function loop(now){
@@ -951,10 +957,10 @@ function loop(now){
  const paHint=parking?.approach?.(d)
  const toRotary=hakoApproach&&hakoApproach.access.src.start-d
  const rotaryHint=toRotary>0&&toRotary<=320?Math.ceil(toRotary/10)*10:0
- let text=[rotaryHint,inPA,paHint,parking?.parked,en,mode,next[0],Math.ceil(dist/10),road,id,auto,penalty>0,idx,muted].join()
+ let text=[rotaryHint,inPA,paHint,parking?.parked,en,mode,next[0],Math.ceil(dist/10),road,id,auto,idx,muted].join()
  if(text!==stamp){
  stamp=text;el('title').textContent=spiral&&d<spiral.end?t('大橋JCT　ループ','Ohashi JCT · Loop'):names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
- el('station').innerHTML=rotaryHint?t('左端　箱崎経由 → ','Far left via rotary → ')+hakoApproach.access.target[en]+'　'+rotaryHint+' m':parking?.parked?t('箱崎PA　停車中・自動発進','Hakozaki PA · Parked · Auto departure'):paHint?(auto?t('箱崎PA　左へ入庫','Hakozaki PA · Enter left'):t('箱崎PA　左端へ寄せて入庫','Hakozaki PA · Keep far left to enter')):inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):!parking?.approach&&next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ let message=rotaryHint?t('左端　箱崎経由 → ','Far left via rotary → ')+hakoApproach.access.target[en]+'　'+rotaryHint+' m':parking?.parked?t('箱崎PA　停車中・自動発進','Hakozaki PA · Parked · Auto departure'):paHint?(auto?t('箱崎PA　左へ入庫','Hakozaki PA · Enter left'):t('箱崎PA　左端へ寄せて入庫','Hakozaki PA · Keep far left to enter')):inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):!parking?.approach&&next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||westNotes[next[1]]?.[en]||t('博多方面　残り ','Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  if(tour){
   const pct=tour.paint.percent(lap>1?tour.length:tour.distance(d))
   $('#map span').innerHTML='<i style="color:#42e5ff">'+t('内','IN')+'</i> / <i style="color:#ff9961">'+t('外','OUT')+'</i>　<b>'+pct+'%　⛶</b>'
@@ -968,11 +974,12 @@ function loop(now){
    const name=network[rid].ev.find(e=>e[1]===turn.name)
    const metres=turn.at-d
    const remaining=metres<1000?Math.ceil(metres/10)*10+' m':km(metres)
-   el('station').replaceChildren(name[1+en]+'　'+remaining,document.createElement('br'),t(turn.guideJa,turn.guideEn))
+   message=name[1+en]+'　'+remaining+'　'+t(turn.guideJa,turn.guideEn)
   }
  }
+ if(mode==='run')log.guide(message.replace(/<br>/g,'　').replace(/<[^>]+>/g,''))
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
- el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
+ el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):''
  }
  const watermark='AUTO DEMO'
  if(el('watermark').textContent!==watermark)el('watermark').textContent=watermark
@@ -983,7 +990,7 @@ function loop(now){
  el('speed').textContent=String(Math.round(v*3.6)).padStart(3,'0');el('gear').textContent=v?drive.gear:'N'
  el('timer').textContent=mode==='ready'&&best?'BEST '+clock(best):clock(run);$('#rev div').style.width=(v?drive.rpm/80:11)+'%';$('#progress div').style.width=100*(tour?tour.distance(d)/tour.length:d/L)+'%'
  if(Math.abs(prev-d)>Math.min(nav.span/600,40)||el('map').dataset.state!==idx+':'+en){prev=d;map($('#map canvas'));el('map').dataset.state=idx+':'+en}
- if(!modal.open)draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,evCar,-1,0,inPA?parking:null)
+ if(!modal.open)draw(d-offset,x,v,steer,day,wet,traffic.map((a,i)=>({...a,...trafficPose(a,i),rear:trafficPose(a,i,a.d-2),d:a.d-offset})),hood,footBrake,run,idx<5||(idx===6&&!network[rid].group),idx===6,en,mine,-1,0,inPA?parking:null)
  requestAnimationFrame(loop)
 }
 requestAnimationFrame(loop)
