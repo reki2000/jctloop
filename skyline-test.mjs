@@ -59,6 +59,14 @@ for(const {path,access} of links.flatMap(r=>r.access.options)){
   assert(step>=22&&step<=28)
   assert(Math.abs(h-k)*.28/step<.07)
  }
+ // Compare all pairs of stations at 2 m intervals, including the
+ // sections immediately before and after the mainline tangents.
+ const curve=new T.CatmullRomCurve3(path.map(([x,z])=>new T.Vector3(x,0,z)))
+ const points=curve.getPoints((path.length-1)*25)
+ for(let i=0;i<=enter;i+=2)for(let j=leave;j<points.length;j+=2){
+  assert(points[i].distanceToSquared(points[j])>12**2)
+ }
+ for(let i=0;i<=3;i++)assert.deepEqual(dest.path[dest.start/25+i].slice(0,2),path[merge/25+i].slice(0,2))
  const stop=signs.find(e=>e[1]==='箱崎PA')
  if(stop){
   const parking=rotaryParking(stop,true)

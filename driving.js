@@ -61,3 +61,28 @@ export function advance(cars,d,dt,gates=[]){
   leaders.set(key,a)
  }
 }
+
+// Lead the player through the lower deck with two compact vehicles.
+// Keep their fleet indices across the join so their bodies don't change.
+export function rotaryTraffic(d,auto,sizes){
+ const speed=(auto?35:40)/3.6
+ return populate(d,auto,sizes).slice(0,2).map((car,i)=>({
+  ...car,d:d+30+46*i,x:-2,cruise:i?speed:speed*1.08,v:speed
+ }))
+}
+export function mergeRotaryTraffic(cars,shift,d,auto,sizes){
+ const flow=populate(d,auto,sizes)
+ let tail=d
+ for(const [i,car] of cars.entries()){
+  car.d+=shift
+  car.cruise=flow[i].cruise
+  flow[i]=car
+  tail=Math.max(tail,car.d)
+ }
+ // Reserve the space ahead of the merging pair before adding mainline traffic.
+ for(const car of flow.slice(cars.length)){
+  car.d=Math.max(car.d,tail+55)
+  tail=car.d
+ }
+ return flow
+}

@@ -5,14 +5,27 @@ import {rotaryPoint,rotaryEvents} from './hakozaki.js'
 // Stations on the reference carriageway. The surveyed road is reused up
 // to the split and after the merge. Ramp control points are estimates.
 export function hakozakiLinks(roads){
- function arm(code,rev,index){
+ function arm(code,rev,index,offset=0){
   const rid=roads.findIndex(r=>r.code===code),r=roads[rid],n=r.path.length-1
   const start=(rev?n-index:index)*25,layout=decks(code,n*25,rev,[])
+  const path=rev?r.path.slice().reverse():r.path.slice()
+  const k=start/25
+  // The common survey line represents both directions. Carry the
+  // returning deck through the join, then taper into the shared grid.
+  if(offset){
+   const dx=path[k+1][0]-path[k-1][0],dz=path[k+1][1]-path[k-1][1]
+   const scale=offset/Math.hypot(dx,dz)
+   for(let i=-13;i<14;i++){
+    const [x,z,h]=path[k+i]
+    const t=Math.max(0,(Math.abs(i)-3)/11),w=scale*(1-t*t*(3-2*t))
+    path[k+i]=[x+dz*w,z-dx*w,h]
+   }
+  }
   const point=i=>{
-   const [x,z,h]=r.path[index+(rev?-i:i)]
+   const [x,z,h]=path[k+i]
    return [x,z,h+layout(start+i*25).own/.28]
   }
-  return {rid,rev,start,point,only:true,rotaryLink:true}
+  return {rid,rev,start,point,path,only:true,rotaryLink:true}
  }
  const local=(x,z)=>[3410+x*Math.cos(.535)+z*Math.sin(.535),-215-x*Math.sin(.535)+z*Math.cos(.535)]
  function ramp(a,b,via){
@@ -49,22 +62,18 @@ export function hakozakiLinks(roads){
   signs.push([275,'箱崎ロータリーへ','Hakozaki rotary','sight',null,'下層へ','Lower deck'],
    [leave,...target,'sight',null,'本線へ合流','Return to mainline'])
   signs.sort((a,b)=>a[0]-b[0])
-  // The two carriageways share a survey axis. For a return on that
-  // axis, replace the inbound ramp with the outbound one halfway round.
-  // Route 9 also meets the Edobashi exit at the same lower-deck throat.
-  const swap=src.rid===dest.rid||first===625&&dest.rev?(enter+leave)/2:Infinity
-  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target,swap}}
+  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target}}
  }
  function approach(code,ja,en,src,dest,first,station,down,up){
   return {code,ja,en,src,dest,first,station,down,up}
  }
  const arms=[
-  approach('HR6','6号下り → 箱崎PA → 9号深川線','Route 6 outbound → PA → Route 9',arm('6M',false,28),arm('9',false,20),150,575,
-   [local(-215,-61),local(-105,-49),local(-35,-40)], [local(-84,49),local(-113,101),local(-114,225)]),
-  approach('HRC','6号上り → 箱崎PA → 江戸橋','Route 6 inbound → PA → Edobashi',arm('6M',true,66),arm('6M',true,28),400,550,
-   [local(335,-50),local(278,12),local(205,40)], [local(-110,42),local(-232,23),local(-330,-13)]),
-  approach('HR9','9号上り → 箱崎ロータリー → 向島','Route 9 inbound → Rotary → Mukojima',arm('9',true,20),arm('6M',false,66),625,1050,
-   [local(-61,276),local(-48,139),local(-53,60)], [local(207,-54),local(320,-80)])
+  approach('HR6','6号下り → 箱崎PA → 9号深川線','Route 6 outbound → PA → Route 9',arm('6M',false,28),arm('9',false,20,14),150,575,
+   [local(-215,-61),local(-105,-49),local(-35,-40)], [local(-69,61),local(-80,121),local(-76,237),local(-35,342)]),
+  approach('HRC','6号上り → 箱崎PA → 江戸橋','Route 6 inbound → PA → Edobashi',arm('6M',true,66),arm('6M',true,28,14),400,550,
+   [local(335,-50),local(278,12),local(205,40)], [local(-94,12),local(-232,0),local(-330,-10)]),
+  approach('HR9','9号上り → 箱崎ロータリー → 向島','Route 9 inbound → Rotary → Mukojima',arm('9',true,20),arm('6M',false,66,15),650,1050,
+   [local(-87,290),local(-115,184),local(-110,95),local(-92,56)], [local(207,-54),local(320,-88),local(432,-111)])
  ]
  const exits=[arms[2],arms[1],arms[0]]
  return arms.map(arm=>{

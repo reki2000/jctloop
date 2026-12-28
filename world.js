@@ -930,7 +930,7 @@ for(let i=0;i<pos.count;i++){
 }
 ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
-export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null,station=0){
+export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null){
  long=west
  landmarkGrid=net?'network':west?'west':'local'
  for(let g of cityGroups)g.visible=!west
@@ -987,10 +987,9 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    paint:{pavement:roadMat,white,grey:lining,blue:navy,amber:ivory,dark:slate}})
  }
  if(net?.access){
-  const {enter,leave,signs,swap}=net.access
+  const {enter,leave,signs}=net.access
   for(let m=0;m<L;m+=2){
    if(m>=enter&&m<leave-2)continue
-   if(Number.isFinite(swap)&&(station<swap?m>=leave-2:m<enter))continue
    const d=Math.min(m+1,L)
    bar(d,0,-.41,10.8,.8,2.45,roadMat)
    for(const side of [-1,1]){
@@ -1000,7 +999,6 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)
   }
   for(const [m,j,e] of signs){
-   if(station>=swap&&m<enter)continue
    const d=m-12
    rotaryPlate(d,0,5.6,7.8,1.65,c=>{
     c.fillStyle=j==='箱崎PA'?'#174cb1':'#00613d';c.fillRect(0,0,512,192)

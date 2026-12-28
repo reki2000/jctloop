@@ -41,7 +41,7 @@ function nextTrack(){
 }
 const showAhead=navigatorPanel(document.querySelector('#ahead'),nextTrack)
 import {dimensions} from './fleet.js'
-import {powertrain,populate,advance,recycle} from './driving.js'
+import {powertrain,populate,advance,recycle,rotaryTraffic,mergeRotaryTraffic} from './driving.js'
 import {createEngine} from './engine.js'
 let transmission=powertrain(),motor,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
 import {canSwitch} from './hakozaki-links.js'
@@ -82,7 +82,7 @@ function section(){
  const renderPath=west?renderRoad(p,choice,wrap,from,from+4800/spacing+1):p
  let len=route(renderPath,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
  L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork,hakoApproach?.access,d)
+ landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork,hakoApproach?.access)
 }
 function reset(start=0,link=false,continuing=false,rerouting=false){
  // Sample the outgoing surface before replacing the scene.
@@ -218,7 +218,10 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
   }
   return
  }
- traffic=code.startsWith("HR")?[]:populate(d,auto,dimensions);transmission=powertrain();gasOn=footBrake=false
+ if(idx===6&&network[rid].access)traffic=rotaryTraffic(d,auto,dimensions)
+ else if(link?.rotaryLink)traffic=mergeRotaryTraffic(traffic,shift,d,auto,dimensions)
+ else traffic=code==='HR'?[]:populate(d,auto,dimensions)
+ if(!link?.rotaryLink){transmission=powertrain();gasOn=footBrake=false}
 }
 reset()
 function music(){
@@ -720,7 +723,6 @@ function loop(now){
   if(!inside||!parking.active(d))drag.cancel()
  }
  const transit=idx===6&&network[rid].access
- if(transit&&before<transit.swap&&d>=transit.swap)section()
  const gate=hakoApproach?.access?.src.start
  const entering=before<gate&&d>=gate&&x<=-2.75
  const merging=transit&&before<transit.merge&&d>=transit.merge
