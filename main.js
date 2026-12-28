@@ -11,7 +11,7 @@ import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
 const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
 const dragHint=()=>t('左右にドラッグで操舵、上で加速、下でブレーキ。離すと巡航。','Drag sideways to steer, up to accelerate or down to brake. Release to cruise.')
-import {eastJunctions,upcoming,activate} from './east-junctions.js'
+import {eastJunctions,manualForks,connectorFork,activate} from './east-junctions.js'
 import {kandabashi} from './kandabashi.js'
 import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
@@ -122,22 +122,14 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
  if(!rerouting)joined=!!link
  spiral=link?.spiral||null
  slope=link?.slope||null
- choice=idx===6&&!auto&&!link?choices.find(f=>f.rid===rid&&f.rev===reverse):null
- pending=idx===6&&!auto?upcoming(network,east,kandabashi(network,historic),rid,reverse,start):[]
- if(link?.coastal||link?.section==='miyakeUp'||link?.section==='taniUp'||link?.section==='ichiUp'){
-  pending=pending.filter(f=>f.name!==link.name)
- }
- if(idx===6&&!auto&&(rid===east.edo.rid||rid===east.itaUp.rid&&reverse)){
-  const take=choices.find(f=>f.rid===rid&&f.rev===reverse)
-  choice=null
-  if(take&&take.at>=start)pending.push(take)
-  pending.sort((a,b)=>a.at-b.at)
- }
+ choice=null
+ pending=idx===6&&!auto?manualForks(network,east,kandabashi(network,historic),choices,rid,reverse,start,link):[]
  if(tour)pending=tour.current.turns.slice()
  else if(idx===6&&auto)pending=coastalExits(network,east,rid,reverse)
- else if(link?.next)pending.unshift(link.next)
- if(link===east.oiEast.left)pending.unshift(east.oiLink)
- if(link===east.ginza.left)pending.unshift(east.ueno)
+ if(tour||auto){
+  const next=connectorFork(east,link)
+  if(next&&next!==link.next)pending.unshift(next)
+ }
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,tour&&choice?null:link)
  if(!link&&!continuing)topSpeed=0
