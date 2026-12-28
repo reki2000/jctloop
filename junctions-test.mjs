@@ -95,3 +95,16 @@ for(const [section,spec] of Object.entries(curvePanels)){
  })
  assert.equal(bars,2*Math.ceil((spec.end-spec.start)/spec.spacing))
 }
+
+import {edoPanel,edoInbound} from './guide-signs.js'
+for(const side of [-1,0,1]){
+ labels.length=angles.length=0
+ edoPanel(ctx,side)
+ const expected=side<0?['C1','銀座','1','横浜','Rainbow Bridge']:side>0?['C1','神田橋','5','北池袋','中央道']:['江戸橋','Edobashi','JCT']
+ for(const label of expected)assert(labels.includes(label))
+ assert.deepEqual(angles.map(Math.sign),side?[side<0?-1:0]:[])
+}
+labels.length=angles.length=0
+advanceSign(ctx,edoInbound,-1,'150 m')
+assert.deepEqual(angles.map(Math.sign),[-1,0])
+for(const label of ['銀座','神田橋','150 m'])assert(labels.includes(label))

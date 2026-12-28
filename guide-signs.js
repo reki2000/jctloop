@@ -103,16 +103,16 @@ export const hakoInbound=[
  ['9','深川','Fukagawa','B','湾岸線','Bayshore'],
  ['6','江戸橋','Edobashi','C1','銀座','Ginza']
 ]
-export function hakoPanel(c,side){
- if(!side){
+function junctionName(c,jp,en){
   c.fillStyle='white';c.fillRect(0,0,512,192)
   c.strokeStyle=c.fillStyle=green;c.lineWidth=6;c.strokeRect(8,4,496,184)
   c.textAlign='center'
-  text(c,'箱 崎',256,68,64,442)
-  text(c,'Hakozaki',256,120,48,444)
+  text(c,jp,256,68,64,442)
+  text(c,en,256,120,48,444)
   text(c,'JCT',256,169,45,355)
-  return
- }
+}
+export function hakoPanel(c,side){
+ if(!side)return junctionName(c,"箱 崎","Hakozaki")
  face(c)
  const left=side<0,[route,,,next,jp,en]=hakoInbound[left?0:1]
  const x=left?320:180
@@ -137,5 +137,43 @@ export function leftCurveWarning(c){
  c.rotate(-Math.PI/4);c.lineWidth=.074
  c.beginPath();c.moveTo(.15,.22);c.quadraticCurveTo(.14,-.115,-.095,-.115);c.stroke()
  c.beginPath();c.moveTo(-.22,-.115);c.lineTo(-.062,-.233);c.lineTo(-.062,.003);c.closePath();c.fill()
+ c.restore()
+}
+
+export const edoInbound=[
+ ['C1','銀座','Ginza','1','横浜','Yokohama'],
+ ['C1','神田橋','Kandabashi','5','北池袋','Kita-ikebukuro']
+]
+export function edoPanel(c,side){
+ if(!side)return junctionName(c,'江戸橋','Edobashi')
+ face(c)
+ const left=side<0,[route,jp,en,next,j2,e2]=edoInbound[left?0:1]
+ const x=left?215:240
+ mark(c,route,left?341:98,51)
+ mark(c,next,left?341:98,138)
+ arrow(c,left?405:38,28,left?-.49:0,145)
+ text(c,jp,x,49,39,165);text(c,en,x,79,27,168)
+ text(c,j2,x,135,39,165);text(c,e2,x,165,27,168)
+ c.save()
+ c.translate(left?65:417,0)
+ if(left){
+  c.fillStyle='#1266a2';c.fillRect(-49,10,98,98)
+  for(let i=0;i<5;i++){
+   c.strokeStyle=['#f46','#fb4','#fd6','#6d9','#7cf'][i]
+   c.beginPath();c.moveTo(-46,47+i*4);c.lineTo(-12,13+i*4);c.stroke()
+  }
+  c.strokeStyle='white'
+  c.fillRect(-19,27,5,76);c.fillRect(-6,27,5,76)
+  c.beginPath();c.moveTo(-47,94);c.lineTo(46,76);c.moveTo(-47,86);c.lineTo(-17,30)
+  c.quadraticCurveTo(9,67,46,65);c.stroke()
+  text(c,'レインボーブリッジ',0,137,23,112)
+  text(c,'Rainbow Bridge',0,164,19,110)
+ }else{
+  c.fillRect(-82,18,2,156)
+  c.strokeRect(-30,19,60,65)
+  for(const d of [-1,1]){c.beginPath();c.moveTo(d*7,24);c.lineTo(d*17,78);c.stroke()}
+  c.fillRect(-23,42,46,5)
+  text(c,'中央道',0,122,34,143);text(c,'Chuo',0,155,26,135)
+ }
  c.restore()
 }

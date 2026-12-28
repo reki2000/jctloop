@@ -107,6 +107,7 @@ export function quickRoutes(en,launch,demo=false){
   ['C1','トンネル → 竹橋（外回り）','Tunnel → Takebashi (outer)','竹橋JCT',true],
   ...demo?[]:[['C1','神田橋 → 江戸橋 → 箱崎','Kandabashi → Edobashi → Hakozaki','江戸橋JCT',true]],
   ...demo?[]:[['6M','上り　箱崎 → 江戸橋 → 銀座・神田橋','Inbound · Hakozaki → Edobashi → C1','箱崎JCT',true]],
+  ...demo?[]:[['6M','江戸橋 上り → 銀座・神田橋','Edobashi inbound → Ginza / Kandabashi',(network.find(r=>r.code==='6M').path.length-1)*25-700,true]],
   ...demo?[]:[
    ['C1','銀座 → 江戸橋 → 上野・箱崎','Ginza → Edobashi → Ueno / Hakozaki',(network.find(r=>r.code==='C1').path.length-1)*25-1500],
    ['C2','小松川 外回り → 京葉道路・葛西','Komatsugawa outer → Keiyo / Kasai',49200,true],
