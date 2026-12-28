@@ -10,8 +10,21 @@ export const soft=dbg&&/SwiftShader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED
 function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((soft?450000:2200000)/(innerWidth*innerHeight))))}
 window.addEventListener('resize',resize);resize()
 scene.fog=new T.FogExp2(0xffbea2,.002)
-export const light=new T.HemisphereLight(0xddecff,0x767596,1.6),sun=new T.DirectionalLight(0xffc195,2)
-sun.position.set(-100,70,45);scene.add(light,sun)
+export const light=new T.HemisphereLight(0xddecff,0x8b867c,1.6),sun=new T.DirectionalLight(0xffc195,2)
+sun.position.set(-100,70,45);
+export const sunDirection=new T.Vector3(-.48,.4,.89).normalize()
+// Keep colours as painted up to .76 and roll off only the highlights, so that
+// signs stay legible while sunlit concrete and headlamps do not clip.
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`
+vec3 CustomToneMapping(vec3 color){
+ const float knee=.76,room=1.-knee;
+ float peak=max(color.r,max(color.g,color.b));
+ if(peak<knee)return color;
+ float top=1.-room*room/(peak+room-knee);
+ return mix(color*top/peak,vec3(top),1.-1./(.15*(peak-top)+1.));
+}`)
+renderer.toneMapping=T.CustomToneMapping
+scene.add(light,sun)
 export const cityReflection=tex(1024,512,(c,w,h)=>{
  const gr=c.createLinearGradient(0,0,0,h)
  for(let [v,t] of [[0,'#172338'],[.43,'#475675'],[.49,'#ffdfac'],[.58,'#adc7e8'],[1,'#273a5a']])gr.addColorStop(v,t)

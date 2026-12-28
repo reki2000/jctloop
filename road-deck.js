@@ -26,7 +26,7 @@ export function* roadDeck(plan){
  }
  yield
  yield* walls.stages(begin,L+64,face,.86,-.43,true)
- yield* strip(s*carriageway.trim,.23,s*(carriageway.trim+.03),.33,flat(0x3c485c))
+ yield* strip(s*carriageway.trim,.23,s*(carriageway.trim+.03),.33,flat(0x62686c))
  }
  yield* strip(-half,0,half,0,roadMat,18,false,true)
  // Transverse expansion joints at stable world intervals.
@@ -37,7 +37,7 @@ export function* roadDeck(plan){
   block(d,-w/2,.012,9.38+w,.017,.14,0x212934)
   block(d+.09,-w/2,.012,9.38+w,.017,.035,0x899398)
  }
- const joist=flat(0x384257)
+ const joist=flat(0x4a5055)
  for(const side of [-1,1]){
   yield* strip(side*edgeLine,.025,side*(edgeLine+carriageway.far.lineWidth),.025,lanePaint,1,false,true)
   yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(carriageway.far.wall+x),h,true),1.05,-.45)
@@ -49,12 +49,12 @@ export function* roadDeck(plan){
  if(s<0&&(d+40)%400===0)yield
  if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
- block(d,s*half,1.05,.11,.55,.14,0x48505d)
+ block(d,s*half,1.05,.11,.55,.14,0x7b8183)
  if(d%12===0)block(d,s*carriageway.delineator,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0&&!shelters.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(origin+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
- block(d,s*half,4,.19,8,.19,0x404b60)
- block(d,s*4.35,8.32,1.54,.16,.19,0x566178,-s*.45)
+ block(d,s*half,4,.19,8,.19,0x868c8e)
+ block(d,s*4.35,8.32,1.54,.16,.19,0x868c8e,-s*.45)
  block(d,s*3.34,8.64,1,.09,.33,0xfff2bf)
  lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
  }}
@@ -63,10 +63,10 @@ export function* roadDeck(plan){
   let profile=layout(origin+d),x=profile.x,y=profile.other-profile.own
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)
   if((d+origin)%40===0){
-   if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x596579)
-   else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(junctionTraits.stack==='cover'&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x596579)
-   if(x>10.8||y>0){block(d,x+4.95,y+4,.22,8,.22,0x495365)
-   block(d,x+4,y+8,2.15,.19,.3,0x495365)
+   if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x8b8d89)
+   else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(junctionTraits.stack==='cover'&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x8b8d89)
+   if(x>10.8||y>0){block(d,x+4.95,y+4,.22,8,.22,0x868c8e)
+   block(d,x+4,y+8,2.15,.19,.3,0x868c8e)
    block(d,x+3.68,y+7.87,1.4,.1,.24,0xffe8bc)}
   }
  }
