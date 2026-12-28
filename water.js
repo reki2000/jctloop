@@ -61,8 +61,8 @@ water.onBeforeCompile=shader=>{
   vec3 r=reflect(-eye,n);r.y=abs(r.y);
   float fresnel=.03+.97*pow(1.-clamp(dot(eye,n),0.,1.),4.);
   // The same sky colours as the dome, so the horizon and water agree.
-  vec3 low=mix(mix(vec3(.13,.19,.34),vec3(.71,.88,1.),day),vec3(1.,.64,.43),dusk*(1.-rain));
-  vec3 high=mix(vec3(.012,.026,.106),vec3(.13,.52,.94),day);
+  vec3 low=mix(mix(vec3(.13,.17,.29),vec3(.6,.74,.86),day),vec3(.96,.60,.41),dusk*(1.-rain));
+  vec3 high=mix(vec3(.012,.024,.085),vec3(.11,.29,.58),day);
   vec3 sky=mix(low,high,1.-exp(-r.y*4.));
   sky=mix(sky,vec3(.21,.27,.36)*(day+.47),rain*.84);
   // Buildings on the far bank mirrored as wavering columns.
@@ -73,10 +73,10 @@ water.onBeforeCompile=shader=>{
   float lamp=smoothstep(.45,.1,abs(fract(bearing*1.7)-.5))*step(.62,cell(floor(bearing*1.7)+9.));
   vec3 glow=mix(vec3(1.,.62,.26),vec3(.62,.83,1.),step(.72,cell(floor(bearing*1.7)+3.)));
   sky+=glow*lamp*smoothstep(.26,.02,r.y)*(1.-smoothstep(.1,.75,day))*1.15;
-  vec3 sun=normalize(vec3(-.48,.13+.5*day,.89));
+  vec3 sun=normalize(vec3(-.48,.2+.9*day*day,.89));
   sky+=mix(vec3(1.,.55,.28),vec3(1.,.95,.84),day)*pow(max(dot(r,sun),0.),mix(90.,260.,day))*(1.-rain)*(.6+1.6*max(day,dusk));
-  vec3 body=mix(vec3(.008,.022,.04),vec3(.035,.17,.2),day);
-  body+=vec3(.02,.07,.07)*day*clamp(slope.x+slope.y+.4,0.,1.);
+  vec3 body=mix(vec3(.008,.022,.04),vec3(.022,.095,.125),day);
+  body+=vec3(.012,.05,.052)*day*clamp(slope.x+slope.y+.4,0.,1.);
   vec3 tone=mix(body,sky,clamp(fresnel*1.15+.1,0.,1.));
   // Crests catch the light close to the road and settle into the distance.
   tone+=vec3(.5,.6,.65)*(.06+.3*day)*smoothstep(.36,.62,slope.x+slope.y*.6)*(1.-smoothstep(60.,420.,range));

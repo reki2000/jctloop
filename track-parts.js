@@ -2,7 +2,7 @@ import * as T from 'three'
 import {add,flat,tex,geometry,cube} from './kit.js'
 import {carriageway} from './cross-section.js'
 import {extent} from './fork-width.js'
-import {roadMat,wall,lanePaint,parapetMat} from './surfaces.js'
+import {roadMat,wall,lanePaint,parapetMat,fittings} from './surfaces.js'
 import {parapetBatch} from './parapet.js'
 const V=T.Vector3,edgeLine=carriageway.line
 
@@ -95,7 +95,7 @@ export function trackParts(plan){
   add(barriers,parapetMat,track).castShadow=true
  }
  function finishBlocks(){
-  const mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length)
+  const mesh=new T.InstancedMesh(cube,fittings,parts.length)
   parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))})
   mesh.castShadow=true
   track.add(mesh)

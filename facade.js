@@ -2,8 +2,8 @@ import * as T from 'three'
 
 // Shared by static PLATEAU meshes and instanced roadside buildings.
 // Varying this uniform never rebuilds geometry or recompiles a shader.
-const light={value:new T.Vector2(.49,0)}
-export function setFacadeLight(day,wet){light.value.set(day,wet)}
+const light={value:new T.Vector2(.49,0)},sun={value:new T.Vector3(-.48,.13,.89)}
+export function setFacadeLight(day,wet,direction){light.value.set(day,wet);sun.value.copy(direction)}
 
 // An atlas of four 16 x 16 suites of rooms. The three linear channels
 // hold wall reflectance, glass coverage and interior lighting separately.
@@ -92,6 +92,7 @@ export function facadeMaterial(){
     shader.uniforms.offices={value:sheet}
     shader.uniforms.occupants={value:occupants}
     shader.uniforms.sunRain=light
+    shader.uniforms.sunward=sun
     const varying='varying vec4 vPanel; varying vec4 vStyle; varying vec3 vEye; varying vec3 vFacing;'
     shader.vertexShader=varying+`
       #ifndef USE_INSTANCING
@@ -115,9 +116,9 @@ export function facadeMaterial(){
       if(span.y>85.&&kind==3.)kind=0.;
       float variant=fract(seed*19.31);
       vPanel=vec4(uv*span,span);
-      vStyle=vec4(seed,kind,.63+.32*dot(n,vec3(-.8,0.,.6)),variant);
+      vStyle=vec4(seed,kind,.63+.32*dot(n,vec3(-.47,0.,.88)),variant);
     `)
-    shader.fragmentShader=varying+'uniform sampler2D offices,occupants;uniform vec2 sunRain;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader=varying+'uniform sampler2D offices,occupants;uniform vec2 sunRain;uniform vec3 sunward;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=vPanel.xy, span=max(vPanel.zw,vec2(.1));
       float day=sunRain.x, rain=sunRain.y;
       float night=1.-smoothstep(.03,.72,day);
@@ -176,7 +177,7 @@ export function facadeMaterial(){
       vec3 high=mix(vec3(.005,.012,.037),vec3(.075,.32,.77),day);
       vec3 reflection=mix(horizon,high,smoothstep(.025,.51,reflected.y));
       reflection=mix(reflection,vec3(.18,.23,.29)*(.14+day),rain*.85);
-      float spec=max(0.,dot(reflected,normalize(vec3(-.48,.13,.89))));
+      float spec=max(0.,dot(reflected,sunward));
       reflection+=vec3(1.,.64,.32)*pow(spec,32.)*dusk*(1.-rain);
       vec3 glass=reflection*tint*(.08+sky*.85)*(.49+.53*fresnel)*(.64+.36*room.a);
       float density=(kind<.5?.41:kind<1.5?.52:kind<2.5?.34:.48)+.27*(variant-.5);

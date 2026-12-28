@@ -1,3 +1,4 @@
+import {natural} from './grain.js'
 import {carriageway} from './cross-section.js'
 import {entryEnvelope} from './portal-entries.js'
 // Tunnel stations from GSI experimental_bvmap, zoom 14.
@@ -29,7 +30,7 @@ export function tunnels(code,total,reverse){
  }
  return reverse?runs.reverse().map(([a,b])=>[total-b,total-a]):runs
 }
-const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMaterial({color:0x414e5b})
+const grey=natural(new T.MeshLambertMaterial({color:0xa9aba8}),'concrete'),slate=natural(new T.MeshLambertMaterial({color:0x565d63}),'concrete')
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const {spacing,lining,liningPanel}=carriageway
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
