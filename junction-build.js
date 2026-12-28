@@ -1,6 +1,8 @@
 import {records,takebashiRecords,kandaRecords,sections} from './junction-data.js'
 import {join,ramp,turnInto,moveBeside} from './connectors.js'
 import {ohashiLoop} from './ohashi.js'
+import {buildMovements} from './movements.js'
+import {fits} from './movement-fits.js'
 
 const flat=.28 // metres per height unit in network.json
 export function compose(network,table){
@@ -85,6 +87,8 @@ export function guidance({ja,en,signs,pairs},{shift}={}){
  return {ja:`${left} ${signs[0].slice(0,2).join(' ')} ／ ${right} ${signs[1].slice(0,2).join(' ')}`,
   en:`${a} ${signs[0][0]} ${signs[0][2]} / ${b} ${signs[1][0]} ${signs[1][2]}`}
 }
-export const eastJunctions=network=>compose(network,records)
+// Records with fitted control points only, without the generated ramps.
+export const fittedJunctions=network=>compose(network,records)
+export const eastJunctions=network=>({...fittedJunctions(network),...buildMovements(network,fits)})
 export const approaches=network=>Object.values(compose(network,takebashiRecords))
 export const kandabashi=(network,historic=false)=>compose(network,{kanda:kandaRecords[historic?'historic':'closed']}).kanda

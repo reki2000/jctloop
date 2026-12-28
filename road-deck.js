@@ -6,7 +6,7 @@ const {line:edgeLine,lineWidth,half}=carriageway
 
 // Both carriageways: asphalt, edge lines, parapets, joints and girders.
 export function* roadDeck(plan){
- const {origin,L,at,layout,widen,ranges,open,fork,split,edge,added,gap,junctionTraits,joints,strip,walls,block,lamps}=plan
+ const {origin,L,at,layout,widen,ranges,shelters,open,fork,split,edge,added,gap,junctionTraits,joints,strip,walls,block,lamps}=plan
  yield* strip(-half,0,half,0,roadMat,18)
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
@@ -51,7 +51,7 @@ export function* roadDeck(plan){
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
  block(d,s*half,1.05,.11,.55,.14,0x48505d)
  if(d%12===0)block(d,s*carriageway.delineator,.7,.12,.115,.27,0xffb229)
- if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
+ if((d+(s===1?20:0))%40===0&&!shelters.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(origin+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
  block(d,s*half,4,.19,8,.19,0x404b60)
  block(d,s*4.35,8.32,1.54,.16,.19,0x566178,-s*.45)

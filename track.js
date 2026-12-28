@@ -3,7 +3,7 @@ import {renderer,soft} from './stage.js'
 import {matchesContinuation} from './road-window.js'
 import {branchLaneShift} from './fork-width.js'
 import {junctions} from './junctions.js'
-import {equipment} from './roadside.js'
+import {equipment,layBys} from './roadside.js'
 import {alignment} from './alignment.js'
 import {trackParts} from './track-parts.js'
 import {lampLights} from './surfaces.js'
@@ -45,14 +45,15 @@ function* structure(plan){
  // The rotary under Hakozaki draws its own road.
  if(roadCode.startsWith('HR')){plan.rotaryPlate=plate;plan.ramps=[];return}
  yield
- const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
+ const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode,fork:plan.fork})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
- Object.assign(plan,{boards,open})
+ Object.assign(plan,{boards,open,bays})
  yield* earthworks(plan)
  yield* roadDeck(plan)
  yield* roadPaint(plan)
  yield* gore(plan)
  yield* rampDecks(plan)
+ yield* layBys(plan)
  yield
  yield* plan.finishWalls()
  yield* signBoards(plan)
