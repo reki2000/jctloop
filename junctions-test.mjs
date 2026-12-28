@@ -74,3 +74,24 @@ assert(labels.includes('6')&&labels.includes('箱崎')&&!labels.includes('関越
 labels.length=0
 exitSign(ctx,'西神田 出口','Nishikanda Exit','501','300 m')
 assert.deepEqual(labels,['西神田','Nishikanda','出口  501','300 m'])
+
+import {hakoPanel,hakoInbound} from './guide-signs.js'
+import {curvePanels,curveWall} from './curve-panels.js'
+for(const side of [-1,0,1]){
+ labels.length=0
+ hakoPanel(ctx,side)
+ const expected=side<0?['9','B','湾岸線']:side>0?['6','C1','銀座']:['箱 崎','Hakozaki','JCT']
+ for(const label of expected)assert(labels.includes(label))
+}
+labels.length=0
+advanceSign(ctx,hakoInbound,-1,'500 m')
+assert(labels.every(s=>!String(s).includes('undefined')))
+for(const [section,spec] of Object.entries(curvePanels)){
+ let bars=0
+ curveWall(spec,(m,x,y)=>({m,x,y}),(p,q,w,h,l,color,angle)=>{
+  assert(q.m>p.m&&p.y-h/2>=.75)
+  assert(p.x-w/2>=0,section)
+  if(angle)bars++
+ })
+ assert.equal(bars,2*Math.ceil((spec.end-spec.start)/spec.spacing))
+}

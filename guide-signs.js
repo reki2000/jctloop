@@ -97,3 +97,45 @@ export function parkingSign(c,j,e,advance){
  if(advance)text(c,'300 m',420,164,32,139)
  c.restore()
 }
+
+// Route 6 inbound, Hakozaki. The lower badges identify onward routes.
+export const hakoInbound=[
+ ['9','深川','Fukagawa','B','湾岸線','Bayshore'],
+ ['6','江戸橋','Edobashi','C1','銀座','Ginza']
+]
+export function hakoPanel(c,side){
+ if(!side){
+  c.fillStyle='white';c.fillRect(0,0,512,192)
+  c.strokeStyle=c.fillStyle=green;c.lineWidth=6;c.strokeRect(8,4,496,184)
+  c.textAlign='center'
+  text(c,'箱 崎',256,68,64,442)
+  text(c,'Hakozaki',256,120,48,444)
+  text(c,'JCT',256,169,45,355)
+  return
+ }
+ face(c)
+ const left=side<0,[route,,,next,jp,en]=hakoInbound[left?0:1]
+ const x=left?320:180
+ mark(c,route,x,53);mark(c,next,x,137)
+ arrow(c,left?384:105,23,left?-.49:0,152)
+ text(c,jp,left?150:361,90,58,232)
+ text(c,en,left?150:361,142,33,235)
+}
+
+export function leftCurveWarning(c){
+ c.save()
+ c.scale(512,192)
+ c.fillStyle='#eceee9';c.fillRect(0,0,1,1)
+ c.fillStyle='#151819'
+ for(const x of [.12,.88])for(const y of [.12,.88]){
+  c.beginPath();c.arc(x,y,.093,0,Math.PI*2);c.fill()
+ }
+ c.translate(.5,.5);c.rotate(Math.PI/4)
+ c.fillStyle='#ffca1f';c.fillRect(-.325,-.325,.65,.65)
+ c.strokeStyle=c.fillStyle='#151819';c.lineWidth=.017
+ c.strokeRect(-.325,-.325,.65,.65)
+ c.rotate(-Math.PI/4);c.lineWidth=.074
+ c.beginPath();c.moveTo(.15,.22);c.quadraticCurveTo(.14,-.115,-.095,-.115);c.stroke()
+ c.beginPath();c.moveTo(-.22,-.115);c.lineTo(-.062,-.233);c.lineTo(-.062,.003);c.closePath();c.fill()
+ c.restore()
+}

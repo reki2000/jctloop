@@ -1,6 +1,7 @@
+import {curvePanels,curveWall} from './curve-panels.js'
 import {parapetBatch} from './parapet.js'
 import {hasParkingLane} from './rest.js'
-import {advanceSign,directionSign,exitSign,takebashi,parkingSign} from './guide-signs.js'
+import {advanceSign,directionSign,exitSign,takebashi,parkingSign,hakoPanel,hakoInbound,leftCurveWarning} from './guide-signs.js'
 import {skyline,sites} from './landmarks.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
@@ -629,6 +630,9 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    for(const y of [-.12,.16])shell(.417,y,.135,2)
    shell(.425,.43,.08,3)
    for(const y of [.22,.35]){
+    const light=glow(track,0,0,0,.67,.67,0xffae12)
+    light.position.copy(middle);light.position.y+=y+.36
+    light.userData.warning=true;lamps.push(light)
     o.position.copy(middle);o.position.y+=y+.36
     o.scale.set(.14,.1,.14);o.rotation.set(0,0,0);o.updateMatrix()
     parts.push([o.matrix.clone(),0xffc738])
@@ -657,6 +661,18 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
    }
    add(geometry(points,uv),white,track)
+  }
+  const screen=curvePanels[fork.section]
+  if(screen){
+   const sample=(m,depth,y)=>{
+    const x=-screen.turn*(4.86+depth)
+    return fork.side===screen.turn?point(m,x,y):at(split+m,edge(m,x,fork.side,fork.own),y)
+   }
+   curveWall(screen,sample,(p,aim,w,h,l,color,tilt)=>{
+    o.position.copy(p);o.lookAt(aim);o.rotateX(tilt)
+    o.scale.set(w,h,l);o.updateMatrix()
+    parts.push([o.matrix.clone(),color])
+   })
   }
   ribbon(-5,0,5,0,roadMat,0)
   ribbon(-.08,.04,.08,.04,white,60,true)
@@ -768,7 +784,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const hako=j==='箱崎JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,misato?-1.75:fromBay?-3.5:0,h,misato?14.2:fromBay?17.7:10.7,.14,.35,0x95a7b2)
-   const rows=[-1,1].map(side=>{
+   const rows=hako&&inbound?hakoInbound:[-1,1].map(side=>{
     const left=side<0
     const kasumi=['C1','霞が関　羽田','Kasumigaseki   Haneda']
     const take=['C1','竹橋　池袋','Takebashi   Ikebukuro']
@@ -798,8 +814,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      roadCode==='9'?
      (left?['6','江戸橋　都心環状','Edobashi   C1']:['6','両国　向島','Ryogoku   Mukojima']):
      inbound?
-     (hako?(left?['9','深川　湾岸線','Fukagawa   Bayshore']:['6','江戸橋','Edobashi']):
-      (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro'])):
+     (left?['C1','銀座　横浜','Ginza   Yokohama']:['C1','神田橋　北池袋','Kandabashi   Kita-ikebukuro']):
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
    })
@@ -810,6 +825,26 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const branch=signs?turn:splitArrows?0:leftExit?-1:1
    if(badge==='500 m'){
     plate(pos-.5,misato?-1.75:fromBay?-3.5:0,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
+    continue
+   }
+   if(hako&&inbound&&badge==='150 m'){
+    plate(pos-.5,0,6.55,8.15,2.7,c=>advanceSign(c,rows,-1,badge),true)
+    continue
+   }
+   if(hako&&inbound&&badge==='40 m'){
+    for(const m of [pos-8,pos+21]){
+     if(m<0||m>=L)continue
+     block(m+.35,-5,1.81,.12,3.62,.13,0x899398)
+     plate(m,-4.8,4.25,1.37,1.37,leftCurveWarning)
+     for(const side of [-1,1]){
+      const lamp=glow(track,0,0,0,.56,.56,0xffb20a)
+      lamp.position.copy(at(m-.17,-4.8+side*.52,4.25+side*.52))
+      lamp.userData.warning=true;lamps.push(lamp)
+     }
+    }
+    for(const side of [-1,0,1]){
+     plate(pos-.5,side*3.12,6.6,side?4.28:1.83,side?2.15:1.8,c=>hakoPanel(c,side))
+    }
     continue
    }
    for(const side of [-1,1]){
@@ -952,7 +987,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet)
  roadMat.specular.setScalar(.08+precipitation*.75)
- for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=1-day*.88}
+ for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
  incoming.forEach((r,i)=>{

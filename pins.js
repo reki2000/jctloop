@@ -57,5 +57,8 @@ export function pins(camera,active,network,en,signs=[]){
   used.push({left,width})
   if(used.length>=(small?1:3))break
  }
+ // A label may sit above a sign while its leader crosses the route shield.
+ // Clear the projected faces on this transparent overlay only.
+ for(const {l,r,t,b} of blocked)g.clearRect(l,t,r-l,b-t)
  g.globalAlpha=1
 }
