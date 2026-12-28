@@ -61,9 +61,12 @@ export function advance(cars,d,dt,gates=[],player=null){
   // The auto demo also occupies its lane, so vehicles behind it keep back.
   if(player?.blocks&&a.d<player.d&&player.blocks(a)){
    const gap=player.d-a.d-(player.length+a.length)*.5
-   const desired=4+Math.max(0,a.v+a.v*(a.v-player.v)/4.5)
-   accel-=1.7*(desired/Math.max(1,gap))**2
-   limit=Math.max(a.d,player.d-(player.length+a.length)*.5-2)
+   // One the demo is just driving through carries on as before.
+   if(gap>0){
+    const desired=4+Math.max(0,a.v+a.v*(a.v-player.v)/4.5)
+    accel-=1.7*(desired/Math.max(1,gap))**2
+    limit=Math.max(a.d,player.d-(player.length+a.length)*.5-2)
+   }
   }
   if(front){
    const gap=front.d-a.d-(front.length+a.length)*.5

@@ -3,8 +3,9 @@ import {rotaryParking,addRotaryEntry} from './hakozaki.js'
 import {drivePath,coastalExits} from './road-map.js'
 import {stream,rollover} from './stream.js'
 import {roadOrigin,renderRoad,handoffStation,junctionHandoffDeadline} from './road-window.js'
-import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
+import {grandTour} from './grand-tour.js'
+import {directionName} from './courses.js'
 import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
 const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -65,20 +66,12 @@ const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const choices=approaches(network),east=eastJunctions(network)
+const rotaryRoads=hakoLinks.flatMap(r=>r.access.options)
 const drivable=new Set([...choices,...Object.values(east),kandabashi(network)].map(f=>f.name))
-let tour=null,ringRecord=0,ringOrigin='H-',viaSix=false
-try{
- const saved=localStorage.getItem('ring-sectors-v2')
- ringRecord=saved===null?migrateRecord(Number(localStorage.getItem('ring-sectors-v1'))):Number(saved)&complete
-}catch{}
+let tour=null,tourChoice={from:'江戸橋JCT',via:'箱崎PA'}
 function advanceTour(){
- const visit=tour.current.visit
  tour.advance()
  if(!tour.index)lap++
- if(tour.done===null||tour.finished||visit===tour.current.visit)return
- ringRecord=(ringRecord|tour.visits[visit].mask)&complete
- if(ringRecord===complete){tour.finished=true;ringRecord=0}
- try{localStorage.setItem('ring-sectors-v2',String(ringRecord))}catch{}
 }
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
@@ -126,6 +119,8 @@ function prefetch(){
  if(exitAt===null){
   const f=pending[0],trigger=f?activate(f):Infinity
   const boundary=Math.min(trigger,changeAt)
+  // The road ends for this car at a fork whose legs both leave it.
+  if(boundary===changeAt&&(choice?.shared||tour?.current.turns.at(-1)===choice)&&choice&&boundary>choice.at)return
   if(boundary>=L||(boundary>L-600&&boundary!==trigger)){
    if(tour||!looping()||L-d>1200)return
    requestSection(0,null,null)
@@ -181,18 +176,20 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  rotaryWindows.cancel()
  stagedRotary=null
  entryRoad=link?.rotaryLink?null:link||tour?.current.entry||null
- hakoApproach=idx===6&&!auto&&hakoLinks.find(({access:{src}})=>src.rid===rid&&src.rev===reverse&&src.start>start)
+ // A demo enters the rotary only where its route says so.
+ const ramp=tour?.current.turns.find(f=>f.rotary&&f.left.rotaryEntry)
+ hakoApproach=tour?ramp&&network[ramp.left.rid]:idx===6&&!auto&&hakoLinks.find(({access:{src}})=>src.rid===rid&&src.rev===reverse&&src.start>start)
  const shift=start-d
  if(!rerouting)joined=!!link
  spiral=link?.spiral||null
  slope=link?.slope||null
  choice=null
  pending=idx===6&&!auto?manualForks(network,east,kandabashi(network,historic),choices,rid,reverse,start,link):[]
- if(tour)pending=tour.current.turns.slice()
+ if(tour)pending=tour.current.turns.filter(f=>!f.rotary)
  else if(idx===6&&auto)pending=coastalExits(network,east,rid,reverse)
  if(tour||auto){
   const next=connectorFork(link)
-  if(next&&next!==link.next)pending.unshift(next)
+  if(next&&next!==link.next&&!pending.some(f=>f.section===next.section))pending.unshift(next)
  }
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,tour&&choice?null:link)
@@ -239,14 +236,20 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   fork[10]={shared:item.shared,signs:item.signs,turn:sections[item.section]?.arrow??(item.left&&item.right?0:item.side),section:item.section,closed:!!item.closed,only:!!item.only}
  }
  if(idx===6)for(const e of ev)if(e[9]==='junction'&&drivable.has(e[1]))e[9]='passing'
- if(idx===6)makeRoom(ev,[...[choice,...pending].filter(f=>f?.generated&&!f.only).map(f=>[f.at-70,f.at+345]),...link?.until?[[link.start-70,link.until+60]]:[]])
+ // A leg on the left takes the place of the ramps there. Generated forks
+ // keep both sides free.
+ if(idx===6){
+  const beside=f=>f&&!f.only&&(f.generated||f.side<0)
+  makeRoom(ev,[...[choice,...pending].filter(beside).map(f=>[f.at-70,f.at+345]),
+   ...link?.until?[[link.start-70,link.until+60]]:beside(link)&&!link.rotaryLink?[[link.start-70,link.start+345]]:[]])
+ }
  ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx>=5&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx>=5&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
  if(!fast&&idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
- if(!fast&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
+ if(!fast&&!tour&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
  d=start;prev=-Infinity;stamp=""
  if(!link&&!continuing){
   run=v=x=steer=penalty=0
@@ -423,8 +426,8 @@ function options(demo=false){
  el('car').onchange=e=>{mine=e.target.selectedIndex;ui()}
  if(demo)el('fast').onchange=e=>fast=!!e.target.selectedIndex
  else{el('s0').onchange=e=>time=e.target.selectedIndex;el('s1').onchange=e=>weather=e.target.selectedIndex;el('s2').onchange=e=>hood=!!e.target.selectedIndex}
- const tours=demo?{ringRecord,choice:{origin:ringOrigin,viaSix},make:(full,origin,arcs,six)=>ringTour(network,east,choices,full,full?ringRecord:null,origin,arcs,six),
-  remember(origin,six){ringOrigin=origin;viaSix=six},horikiri:(outbound,bay)=>horikiriTour(network,east,choices,outbound,bay)}:null
+ const tours=demo?{choice:tourChoice,make:arcs=>ringTour(network,east,choices,arcs),horikiri:(outbound,bay)=>horikiriTour(network,east,choices,outbound,bay),
+  grand:(from,via)=>grandTour(network,east,choices,rotaryRoads,from,via)}:null
  article.append(courseMenu(en,tours,course=>{
   if(course.tour){start(true,false,course.tour);return}
   idx=course.idx??6;rid=course.rid??rid;reverse=!!course.reverse;chapter=course.start||0
@@ -517,13 +520,13 @@ function showMap(){
   article.querySelector('h2').textContent=t('C1 ⇄ C2　走行記録','C1 ⇄ C2 · Coverage')
   const m=lap>1?tour.length:tour.distance(d)
   const legend=article.querySelector('p')
-  legend.innerHTML=t('水色は内回り、オレンジは外回り、黄緑はこの先5 km。区間の重複は数えません。','Cyan marks inner, orange outer, lime the next 5 km. Each direction counts once.')
+  legend.innerHTML=t('水色は内回り・下り、オレンジは外回り・上り、黄緑はこの先5 km。区間の重複は数えません。','Cyan marks inner and outbound, orange outer and inbound, lime the next 5 km. Each direction counts once.')
   for(const track of tour.paint.tracks){
    const percent=Math.floor(100*track.when.filter(x=>x<=m).length/track.when.length)
    const row=document.createElement('div')
    const color=track.rev?'#ff9961':'#42e5ff'
    row.className='coverageRow'
-   row.innerHTML='<b style="color:'+color+'">'+track.code+' '+t(track.rev?'外回り':'内回り',track.rev?'outer':'inner')+'</b><progress style="accent-color:'+color+'" max="100" value="'+percent+'"></progress>'+percent+'%'
+   row.innerHTML='<b style="color:'+color+'">'+track.code+' '+directionName(track.code,track.rev)[en]+'</b><progress style="accent-color:'+color+'" max="100" value="'+percent+'"></progress>'+percent+'%'
    legend.append(row)
   }
   const list=document.createElement('section')
@@ -532,7 +535,7 @@ function showMap(){
    const row=document.createElement('div')
    row.className='tourVisit'
    if(i===tour.current.visit)row.classList.add('current')
-   const dir=t(v.rev?'外回り':'内回り',v.rev?'outer':'inner')
+   const dir=v.ring==='箱崎'?'':directionName(v.ring,v.rev)[en]
    row.textContent=(i<tour.current.visit?'✓ ':i===tour.current.visit?'▶ ':'')+(i+1)+'　'+v.ring+' '+dir+'　'+v.turns.map(a=>a[en].replace(/ *JCT$/,'')).join(' → ')
    list.append(row)
   }
@@ -646,7 +649,7 @@ el('go').onclick=()=>mode==='pause'?pauseGame():start(mode==='end'&&auto);el('co
 const log=createLog(el('messages'))
 const returns=el('returns')
 function prefetchReturns(){
- const current=idx===6&&network[rid],options=current?.access?.options
+ const current=idx===6&&!tour&&network[rid],options=current?.access?.options
  if(!options)return false
  for(const [route,job] of returnWindows){
   if(canSwitch(current,route,d))continue
@@ -687,7 +690,7 @@ const returnButtons=['向島','江戸橋','深川'].map((ja,i)=>{
 })
 let lastReturn=''
 function updateReturns(){
- const current=idx===6&&network[rid],options=current?.access?.options
+ const current=idx===6&&!tour&&network[rid],options=current?.access?.options
  if(!options&&!lastReturn)return
  const available=options?.map(next=>canSwitch(current,next,d))
  const key=options?[rid,en,options.indexOf(requestedReturn),...available].join():''
@@ -763,15 +766,18 @@ function driveStep(dt){
  const limit=demoLimit(plan,tour?tour.distance(d):d,v,dt,wet)
  gasOn=v<limit-.2;footBrake=v>limit+.5
  const leaving=tour&&visibleFork&&d>=visibleFork.at&&d<visibleFork.at+165
- const target=leaving&&visibleFork.own===1?-2*visibleFork.side:
+ const ramp=hakoApproach&&hakoApproach.access.src.start-d
+ const target=ramp>0&&ramp<420?(ramp<60?-3.2:-2):leaving&&visibleFork.own===1?-2*visibleFork.side:
   tour&&choice&&d<=choice.at+120?tourLane(choice):2
- // Overtake only where the route leaves both lanes open.
- const nearFork=choice&&d>choice.at-Math.max(320,v*6)||visibleFork&&d<visibleFork.at+330
+ // Overtake whenever that can be finished before the next fork.
+ const inFork=!!visibleFork&&d>visibleFork.at-150&&d<visibleFork.at+330
+ const ahead=choice&&choice.at>d?choice.at-d:Infinity
+ const room=Math.min(ahead,ramp>0?ramp-270:Infinity)-150
  const cars=traffic.flatMap((a,i)=>visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i)?[]:
-  [{d:a.d,v:a.v,length:a.length,width:a.width,x:trafficPose(a,i).x}])
- held=!!(nearFork||parking||idx===6&&network[rid].access)
- const path=avoid({d,x,v,limit,brake:plan.brake,cars,want:target,must:!!choice&&choice.at-d<150,
-  hold:held})
+  [{id:a,d:a.d,v:a.v,length:a.length,width:a.width,x:trafficPose(a,i).x}])
+ held=!!(inFork||room<Math.max(170,v*4)||parking||idx===6&&network[rid].access)
+ const path=avoid({d,x,v,limit,brake:plan.brake,cars,want:target,room,dt,
+  hold:!!(inFork||parking||idx===6&&network[rid].access)})
  if(path.cap<v)footBrake=true
  if(path.cap<=v)gasOn=false
  v=Math.max(0,accelerate(plan,v,Math.min(limit,path.cap),fast,dt))
@@ -810,11 +816,12 @@ function driveStep(dt){
  }
  const transit=idx===6&&network[rid].access
  const gate=hakoApproach?.access?.src.start
- const entering=before<gate&&d>=gate&&x<=-2.75
+ const entering=before<gate&&d>=gate&&(auto||x<=-2.75)
  const merging=transit&&before<transit.merge&&d>=transit.merge
  if(entering||merging){
   const dest=entering?{rid:network.indexOf(hakoApproach),rev:false,start:rotaryEntryStation,rotaryLink:true,rotaryEntry:true,only:true}:transit.dest
   const excess=d-(entering?gate:transit.merge)
+  if(tour)advanceTour()
   rid=dest.rid;reverse=dest.rev;chapter=dest.start
   reset(chapter+excess,dest)
   drag.cancel()
@@ -912,17 +919,16 @@ function loop(now){
  if(tour){
   const pct=tour.paint.percent(lap>1?tour.length:tour.distance(d))
   $('#map span').innerHTML='<i style="color:#42e5ff">'+t('内','IN')+'</i> / <i style="color:#ff9961">'+t('外','OUT')+'</i>　<b>'+pct+'%　⛶</b>'
-  const ring=['C1','C2'].includes(tour.current.code)
-  const dir=ring?t(reverse?'外回り':'内回り',reverse?'outer':'inner'):t(reverse?'上り':'下り',reverse?'inbound':'outbound')
+  const dir=directionName(tour.current.code,reverse)[en]
   const bayshore=tour.current.code==='C2'&&(reverse?L-d:d)>46125
-  const here=spiral&&d<spiral.end?t('大橋ループ','Ohashi loop'):bayshore?t('湾岸線','B')+' · C2 '+dir:tour.current.code+' '+dir
+  const here=spiral&&d<spiral.end?t('大橋ループ','Ohashi loop'):bayshore?t('湾岸線','B')+' · C2 '+dir:(network[rid].access?t('箱崎ロータリー','Hakozaki rotary'):tour.current.code+' '+dir)
   el('title').textContent='C1 ⇄ C2　'+here+'　'+(tour.current.visit+1)+'/'+tour.visits.length
   const turn=tour.current.turns.find(f=>f.at>=d)
   if(turn&&turn.at-d<1800){
    const name=network[rid].ev.find(e=>e[1]===turn.name)
    const metres=turn.at-d
    const remaining=metres<1000?Math.ceil(metres/10)*10+' m':km(metres)
-   message=name[1+en]+'　'+remaining+'　'+t(turn.guideJa,turn.guideEn)
+   message=(name?.[1+en]??t('箱崎','Hakozaki'))+'　'+remaining+'　'+t(turn.guideJa,turn.guideEn)
   }
  }
  if(mode==='run')log.guide(message.replace(/<br>/g,'　').replace(/<[^>]+>/g,''))

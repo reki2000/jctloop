@@ -1,18 +1,19 @@
 import {bayExits,ringExit,ringEntry,drivePath} from './road-map.js'
 import {roundSeam} from './road-window.js'
 import {sections} from './junction-data.js'
-import {planRings,sectors} from './ring-planner.js'
 // Keep the route's own 25 m coordinates for scenery, and a continuous
 // distance for preview, progress, speed planning and the next four stops.
 export function horikiriTour(network,east,choices,outbound,bay=false){
  const arcs=bay?(outbound?['H+N','N-H']:['E-H','H+N']):
   outbound?['T-N','N+T']:['E-T','T-N']
- return ringTour(network,east,choices,false,null,arcs[0].slice(0,2),arcs)
+ return ringTour(network,east,choices,arcs)
 }
-export function ringTour(network,east,choices,full=true,done=null,origin='H-',arcs=null,viaSix=false){
- const steps=done===null?null:planRings(network,done,origin,viaSix)
+// arcs: what each ring is driven for, from one transfer to the next. T:
+// Takebashi–Itabashi, V: Tanimachi–Ohashi, H: Hamazakibashi–Ariake,
+// E: Edobashi–Tatsumi, N: Edobashi–Horikiri.
+export function ringTour(network,east,choices,arcs=['E-H','H+E']){
  const legs=[],path=[],visits=[]
- const [key,dir]=steps||arcs?origin:full?'H-':'E-'
+ const [key,dir]=arcs[0]
  const approach={H:east.hamaUp,E:east.edoUp,V:east.taniUp,T:choices.find(f=>f.section==='up')}[key]
  let entry=approach[dir==='-'?'left':'right'],rid=entry.rid,rev=entry.rev
  function leg(fork,side,destination,english){
@@ -55,8 +56,7 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
   entry=fork?fork[side]:null
   if(entry){rid=entry.rid;rev=entry.rev}
  }
- transfers(network,east,choices,leg,arcs||(steps?steps.map(e=>e.arc):full?weave:south),visits)
- if(steps)visits.forEach((v,i)=>v.mask=steps[i].mask)
+ transfers(network,east,choices,leg,arcs,visits)
  for(let i=1;i<legs.length;i++){
   const a=legs[i-1],b=legs[i]
   if(a.code!=='C2'||b.code!=='C2'||b.entry||a.end!==(a.points.length-1)*25)continue
@@ -70,7 +70,7 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
  }
  const length=path.length*25
  path.push(path[0])
- return {legs,path,length,full,visits,done,paint:coverage(network,legs,done),index:0,get current(){return legs[this.index]},
+ return {legs,path,length,visits,paint:coverage(network,legs),index:0,get current(){return legs[this.index]},
   distance(d){return this.current.base+d-this.current.start},
   advance(){this.index=(this.index+1)%legs.length;return this.current}}
 }
@@ -86,8 +86,14 @@ export function tourLane(f){
 // Keep local stations and connector limits. Look beyond the current
 // junction when braking so a tight turn on the next road is anticipated.
 export function tourProfile(tour,profile,fast){
- const {path}=tour
- return profile(path.concat(path.slice(1,501)),true,fast,tour.ahead||[],25)
+ const {path}=tour,plan=profile(path.concat(path.slice(1,501)),true,fast,tour.ahead||[],25)
+ if(fast)return plan
+ // The normal demo keeps to the posted speed of the rotary.
+ const {speed,step,brake}=plan
+ for(const l of tour.legs)if(l.limit)
+  for(let i=Math.floor(l.base/step);i*step<l.base+l.end-l.start;i++)speed[i]=Math.min(speed[i],l.limit)
+ for(let i=speed.length-2;i>=0;i--)speed[i]=Math.min(speed[i],Math.sqrt(speed[i+1]**2+2*brake*step))
+ return plan
 }
 
 // Announce only the facilities ahead on this itinerary. Retain the next
@@ -107,13 +113,6 @@ export function tourStops(tour,eventsFor){
  rows.sort((a,b)=>a[0]-b[0])
  return rows.concat(rows.slice(0,4).map(([m,...e])=>[tour.length+m,...e]))
 }
-// T: Takebashi–Itabashi, V: Tanimachi–Ohashi, H: Hamazakibashi–Ariake,
-// E: Edobashi–Tatsumi. Each pair describes a directed arc between transfers.
-// At T only the Omiya-facing end of the shared section feeds C2 outer.
-const weave=['H-V','V+H','H+E','E+V','V+H','H-V','V-T','T-E',
- 'E+V','V-E','E-H','H+T','T-E','E-H']
-const south=['E-H','H+E']
-
 function transfers(network,east,choices,leg,arcs,visits){
  const take=s=>choices.find(f=>f.section===s)
 
@@ -180,22 +179,12 @@ function transfers(network,east,choices,leg,arcs,visits){
 
 // Count each directed interval once. The ramp nose and the merge lie on
 // opposite sides of a JCT, so measure progress between junction centres.
-function coverage(network,legs,done){
+function coverage(network,legs){
  const tracks=[]
  for(const road of network.filter(r=>r.code==='C1'||r.code==='C2')){
   const last=road.path.length-1
   for(const rev of [false,true]){
    const when=new Float64Array(last).fill(Infinity)
-   if(done){
-    const bounds=sectors(road,rev)
-    for(let k=0;k<bounds.length;k++){
-     const {start,bit}=bounds[k]
-     if(!(done&bit))continue
-     const end=bounds[(k+1)%bounds.length].start
-     if(end<start)when.fill(0,start)
-     when.fill(0,end<start?0:start,end)
-    }
-   }
    for(const l of legs){
     if(l.code!==road.code||l.rev!==rev)continue
     const from=l.entry?.spiral?.end??l.start

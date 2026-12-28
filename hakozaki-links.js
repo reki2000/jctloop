@@ -1,8 +1,46 @@
 import {CatmullRomCurve3,Vector3} from 'three'
 import {decks} from './carriageways.js'
-import {rotaryPoint,rotaryEvents} from './hakozaki.js'
+import {rotary,rotaryPoint,rotaryEvents} from './hakozaki.js'
 
 export const rotaryEntryStation=275
+
+// Pieces of both decks of Routes 6 and 9 as seen from the lower road, less
+// those the path itself runs on. Every second piece stands on two posts
+// where nothing passes underneath.
+function overhead(roads,path){
+ const pieces=[]
+ for(const [code,from,to] of [['6M',300,1900],['9',0,900]]){
+  const road=roads.find(r=>r.code===code).path,layout=decks(code,(road.length-1)*25,false,[])
+  for(const outbound of [true,false]){
+   const point=i=>{
+    const [x,z,h]=road[i],p=road[Math.max(0,i-1)],q=road[i+1],{x:side,own,other}=layout(i*25)
+    const k=(outbound?0:side)/Math.hypot(q[0]-p[0],q[1]-p[1])
+    return [x-(q[1]-p[1])*k,h*.28+(outbound?own:other),z+(q[0]-p[0])*k]
+   }
+   for(let i=from/25;i<to/25;i++)pieces.push({a:point(i),b:point(i+1),i})
+  }
+ }
+ const below=[...path,...Array.from({length:32},(_,i)=>rotaryPoint(i*25))]
+ const along=below.flatMap(([x,z,h],i)=>{
+  const n=path[i+1]
+  return i<path.length-1?[[x,h*.28,z],[(x+n[0])/2,(h+n[2])*.14,(z+n[1])/2]]:[[x,h*.28,z]]
+ })
+ const middle=({a,b})=>a.map((v,k)=>(v+b[k])/2)
+ const kept=pieces.filter(p=>{
+  const [x,y,z]=middle(p)
+  return !along.some(q=>Math.hypot(q[0]-x,q[2]-z)<11&&Math.abs(q[1]-y)<4.4)
+ })
+ const centres=kept.map(middle)
+ for(const [n,p] of kept.entries()){
+  if(p.i%2)continue
+  const [x,y,z]=centres[n],dx=p.b[0]-p.a[0],dz=p.b[2]-p.a[2],k=6.4/Math.hypot(dx,dz)
+  const posts=[-1,1].map(s=>[x-dz*k*s,z+dx*k*s])
+  const free=([u,v])=>!along.some(q=>q[1]<y-3&&Math.hypot(q[0]-u,q[2]-v)<14)&&
+   !centres.some((c,m)=>m!==n&&c[1]<y-3&&Math.hypot(c[0]-u,c[2]-v)<6.2)
+  if(posts.every(free))p.posts=posts
+ }
+ return kept
+}
 
 // Stations on the reference carriageway. The surveyed road is reused up
 // to the split and after the merge. Ramp control points are estimates.
@@ -66,7 +104,7 @@ export function hakozakiLinks(roads){
   signs.sort((a,b)=>a[0]-b[0])
   const returnFork={at:merge,only:true,seam:true,left:dest,
    tail:Array.from({length:25},(_,i)=>dest.point(i))}
-  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target,returnFork}}
+  return {code,ja,en,path,ev:[],over:overhead(roads,path),access:{src,dest,enter,leave,merge,shift,signs,target,returnFork}}
  }
  function approach(code,ja,en,src,dest,first,station,down,up){
   return {code,ja,en,src,dest,first,station,down,up}
@@ -79,6 +117,7 @@ export function hakozakiLinks(roads){
   approach('HR9','9号上り → 箱崎ロータリー → 向島','Route 9 inbound → Rotary → Mukojima',arm('9',true,20),arm('6M',false,66,15),650,1050,
    [local(-87,290),local(-115,184),local(-110,95),local(-92,56)], [local(207,-54),local(320,-88),local(432,-111)])
  ]
+ rotary.over=overhead(roads,rotary.path)
  const exits=[arms[2],arms[1],arms[0]]
  return arms.map(arm=>{
   const options=exits.map(exit=>connect(arm,exit))

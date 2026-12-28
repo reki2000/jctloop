@@ -26,7 +26,7 @@ for(const [name,,list] of junctions)for(const a of list){
 }
 // Every tour runs both ways round and closes.
 const east=eastJunctions(roads),take=approaches(roads)
-for(const [a,b] of [[ringTour(roads,east,take,false,null,'E-'),ringTour(roads,east,take,false,null,'H+',['H+E','E-H'])],
+for(const [a,b] of [[ringTour(roads,east,take),ringTour(roads,east,take,['H+E','E-H'])],
  [horikiriTour(roads,east,take,true),horikiriTour(roads,east,take,false)],
  [horikiriTour(roads,east,take,true,true),horikiriTour(roads,east,take,false,true)]]){
  for(const tour of [a,b])assert.deepEqual(tour.path[0],tour.path.at(-1))
