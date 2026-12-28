@@ -63,6 +63,11 @@ const finishes={
    float lift=abs(fract(P.y/2.4)-.5)*2.4,thin=max(fwidth(P.y),.012);
    c*=1.-.35*smoothstep(1.2-thin*1.6,1.2-thin*.4,lift)*clamp(.03/thin,0.,1.);
   }`,
+ // Painted steel: chalky patches and a little dirt washed down the sides.
+ steel:`
+  vec2 q=abs(n.y)>.6?P.xz:vec2(dot(P.xz,normalize(vec2(-n.z,n.x)+1e-4)),P.y);
+  c*=.8+.28*read(q/13.).r+.14*(read(q/2.7).b-.5)*near;
+  if(abs(n.y)<.6)c=mix(c,c*vec3(.66,.6,.54),.6*smoothstep(.55,.9,read(vec2(q.x/5.,q.y/31.)).a));`,
  // Forest seen as crowns from close by and as rolling texture further off.
  forest:`
   vec3 w=pow(abs(n),vec3(3.));w/=w.x+w.y+w.z;

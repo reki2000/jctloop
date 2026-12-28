@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {natural} from './grain.js'
 import {water as sea} from './water.js'
 import {wallLining,ceiling} from './tunnel-lining.js'
 
@@ -21,11 +22,11 @@ const bores=[
   [143120,735,'興津','Okitsu'],[166600,2400,'日本坂','Nihonzaka'],
   [201800,630,'小笠山','Ogasayama'],[258700,470,'宇利','Uri']
 ]
-const oxide=new T.MeshLambertMaterial({color:0xba4b35})
-const beamSteel=new T.MeshLambertMaterial({color:0x537986})
-const bank=new T.MeshLambertMaterial({color:0x81857d})
-const girder=new T.MeshLambertMaterial({color:0x626c7a})
-const portal=new T.MeshLambertMaterial({color:0xaaa99f})
+const oxide=natural(new T.MeshLambertMaterial({color:0xba4b35}),'steel')
+const beamSteel=natural(new T.MeshLambertMaterial({color:0x537986}),'steel')
+const bank=natural(new T.MeshLambertMaterial({color:0x81857d}),'concrete')
+const girder=natural(new T.MeshLambertMaterial({color:0x626c7a}),'steel')
+const portal=natural(new T.MeshLambertMaterial({color:0xaaa99f}),'concrete')
 const tile=new T.MeshBasicMaterial({color:0x65676b})
 const fluorescent=new T.MeshBasicMaterial({color:0xffe5ac})
 

@@ -1,8 +1,9 @@
 import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
+import {natural} from './grain.js'
 import {water} from './water.js'
 import {wallLining,ceiling} from './tunnel-lining.js'
-const paint=c=>new T.MeshLambertMaterial({color:c}),lit=c=>new T.MeshBasicMaterial({color:c})
+const paint=c=>natural(new T.MeshLambertMaterial({color:c}),'steel'),lit=c=>new T.MeshBasicMaterial({color:c})
 const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074)
 const ice=lit(0xcdffff),lamp=lit(0xffbb45),signal=lit(0x63ffba),violet=lit(0x6747d3),beacon=lit(0xff3322)
 

@@ -65,7 +65,15 @@ export function* rampDecks({track,origin,L,at,ranges,ramps,events,roadCode,o,pie
   }
  }
  for(const pa of parkingBays){
-  const mid=pa[0]+145
+  const mid=pa[0]+145,points=[],uv=[]
+  for(let i=-73.5;i<73.5;i+=3){
+   const [A,B,C,D]=[[i,-25],[i,-17],[i+3,-17],[i+3,-25]].map(([m,x])=>at(mid+m,x,-1.655))
+   for(const v of [A,B,C,A,C,D])points.push(v.x,v.y,v.z)
+   const k=(i+80)/18,l=k+1/6
+   uv.push(0,k,1,k,1,l,0,k,1,l,0,l)
+  }
+  const asphalt=geometry(points,uv);asphalt.computeVertexNormals()
+  add(asphalt,roadMat,track).receiveShadow=true
   // Parking apron follows the curved deck between the two tapers.
   for(let i=-72;i<=72;i+=3){
    const m=mid+i

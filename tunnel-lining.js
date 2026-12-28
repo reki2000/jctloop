@@ -1,9 +1,11 @@
 import * as T from 'three'
+import {underLamps} from './tunnel-light.js'
 
 // Shared interior finishes. The maps are attached by dressTunnels() so the
 // geometry tests can import this module without a canvas.
 export const wallLining=new T.MeshLambertMaterial({color:0xd4dade})
 export const ceiling=new T.MeshLambertMaterial({color:0x8d949c})
+wallLining.onBeforeCompile=ceiling.onBeforeCompile=shader=>underLamps(shader)
 export const headwall=new T.MeshLambertMaterial({color:0xb9bfc2,side:T.DoubleSide})
 export const vault=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 
