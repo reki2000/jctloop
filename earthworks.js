@@ -4,32 +4,32 @@ import {surface} from './tunnel-depth.js'
 import {headwall} from './tunnel-lining.js'
 import {cutStone,cutGrass} from './surfaces.js'
 import {crossSection} from './ramp-traffic.js'
+import {entryEnvelope} from './portal-entries.js'
+import {bayWidth} from './roadside.js'
 
 // Retaining walls, slopes and covers where the road runs below ground.
-export function* earthworks({track,origin,L,at,layout,widen,ranges,ramps,fork,split,spiral}){
+export function* earthworks({track,origin,L,at,layout,widen,ranges,ramps,bays:layBys,fork,split,spiral}){
  // Sweep the retaining walls and shoulders around the excavated road.
  // Keep the selected fork, side ramps and the second carriageway clear.
  const faces=[],banks=[],cover=[]
  function quad(target,a,b,c,d){
   for(const p of [a,b,c,a,c,d])target.push(p.x,p.y,p.z)
  }
- // In the open the left wall steps out around a side ramp. A ramp that meets
- // a tunnel keeps its own opening instead.
+ // The left wall steps out around a side ramp. Only an entry that shares the
+ // tunnel's portal keeps an opening of its own.
  const beside=(m,r)=>(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10
- const covered=r=>{
-  const [a,b]=[r.from,r.from+r.dir*r.length].sort((a,b)=>a-b)
-  return r.portal||ranges.some(([c,d])=>origin+b+12>=c&&origin+a-12<=d)
- }
- const holes=ramps.filter(covered),bays=ramps.filter(r=>!covered(r))
+ const holes=ramps.filter(r=>r.portal),bays=ramps.filter(r=>!r.portal)
  const reach=m=>Math.max(0,...bays.map(r=>{
   const u=(m-r.from)*r.dir
   if(u<0||u>r.length)return 0
   const {edge,width}=crossSection(u,r.linked)
   return width-edge-4.66
  }))
+ // An emergency bay needs its full width, and its taper, inside the cut.
+ const lay=m=>Math.max(0,...layBys.map(d=>bayWidth(Math.max(0,Math.abs(m-d)-6))))
  function bankAt(m,s){
   const deck=layout(origin+m),out=s<0?reach(m):0
-  const x=s<0?-6.4-widen(m)-out:deck.x+6.4+widen(m)
+  const x=s<0?-6.4-widen(m)-Math.max(out,lay(m)):deck.x+6.4+widen(m)
   const floor=at(m,x,out?-7:-2,false,true)
   const top=floor.clone()
   top.y=Math.max(floor.y+.1,surface+.45)
@@ -77,7 +77,7 @@ export function* earthworks({track,origin,L,at,layout,widen,ranges,ramps,fork,sp
    mouth.push(p.x,y,p.z);mouthUv.push(u*span/cell,y/cell)
   }
   // Shoulders between the portal frame and the retaining walls.
-  for(const [p,x] of [[left,-5.6],[right,deck.x+5.6]]){
+  for(const [p,x] of [[left,entryEnvelope(ramps,m)?.outer??-5.6],[right,deck.x+5.6]]){
    const q=at(m-dir*.6,x,0,false,true),foot=p.y-height+rows[0][0].floor.y-1
    const w=Math.hypot(q.x-p.x,q.z-p.z)
    if(p===left&&ramps.some(r=>r.portal&&(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10))continue

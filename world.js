@@ -1,4 +1,5 @@
 import {exposedRain} from './structures.js'
+import {boso} from './boso.js'
 import {skyline} from './landmarks.js'
 import {pins} from './pins.js'
 import {setFacadeLight} from './facade.js'
@@ -44,7 +45,7 @@ export function showTrack(next){
  return next.L
 }
 
-const updateSkyline=skyline(scene)
+const updateSkyline=skyline(scene),updateHills=boso(scene)
 let lastElapsed=0
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
@@ -71,6 +72,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  for(const set of foliage)set.userData.lod(cam.position)
  drawTraffic(active,own,{d,v,brake,traffic,day,wet,elapsed,dt,localRain})
  updateSkyline(landmarkGrid,cam.position,day)
+ updateHills(landmarkGrid,cam.position,day,wet)
  cullCity(cam.position)
  reflect(own.player,hood)
  renderer.render(scene,cam);pins(cam,showPins,networkPins,en,signFaces)

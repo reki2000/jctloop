@@ -3,7 +3,7 @@ import {compose} from './junction-build.js'
 
 const recordKeys=new Set(['section','name','nameEn','legName','from','chain','lanes','nose','lead','shift','shared','pairs','only','closed',
  'left','right','signs','ja','en','arrow','climb','stack','level','widen','addedLane','centre','panel','centrePlate','curveWarning','gantry','laneColours','screen','followsLeft'])
-const legKeys=new Set(['start','turn','ease','behind','beside','climbFrom','blend','arms','flyover','end','via','height','slope','link','stay','rest','loop','portal','fromYoga','stop','fourLanes'])
+const legKeys=new Set(['start','turn','ease','behind','beside','climbFrom','blend','arms','flyover','end','via','height','slope','link','stay','rest','loop','portal','fromYoga','stop','fourLanes','spread','lift'])
 const stacks=['surveyed','above','below','spread','separate','cover']
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 

@@ -38,7 +38,7 @@ export function compose(network,table){
    leg.path=spec.turn?turnInto(path,i,dest,spec):join(path,i,dest.path,dest.index,spec.blend,spec)
    if(spec.beside)moveBeside(leg.path,dest.index,path,i,...spec.beside)
   }else{
-   Object.assign(leg,ramp(path,i,dest,spec.via.map(([x,z,h=spec.height??4])=>[x,z,h])))
+   Object.assign(leg,ramp(path,i,dest,spec.via.map(([x,z,h=spec.height??4])=>[x,z,h]),spec.spread))
    if(spec.slope){
     const up=spec.slope==='up'
     leg.slope={start:leg.start,end:up?dest.index*25:leg.start+725,up,high:(up?dest.path[dest.index]:path[i])[2]*flat}
@@ -48,6 +48,15 @@ export function compose(network,table){
     const link=locate(spec.link),first=leg.start/25
     leg.whole={rid:dest.rid,rev:dest.rev,path:leg.path,start:leg.start}
     Object.assign(leg,{rid:link.rid,rev:link.rev,path:leg.path.slice(first,first+link.path.length),start:0})
+   }
+  }
+  if(spec.lift){
+   // A crossing inside a tunnel approach, where stored heights do not count.
+   const [from,top,hold,end,metres]=spec.lift,ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
+   const first=leg.start/25
+   for(let k=first;(k-first)*25<end;k++){
+    const m=(k-first)*25,[x,z,h]=leg.path[k]
+    leg.path[k]=[x,z,h,metres*ease((m-from)/(top-from))*(1-ease((m-hold)/(end-hold)))]
    }
   }
   if(spec.stop)leg.stop=[leg.start+spec.stop[0]*25,...spec.stop.slice(1),'rest']

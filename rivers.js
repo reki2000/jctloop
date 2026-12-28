@@ -9,7 +9,7 @@ const steel=paint(0x58879a),concrete=paint(0x9b9d99,'concrete'),edge=paint(0xc6d
 const light=new T.MeshBasicMaterial({color:0xffc665})
 export function riverEvents(code,total,reverse,west=false){
  return (rows[code]||[]).map(([m,id,span,label,polys])=>{
-  const d=west?Math.round(m*34050/33900):reverse?total-m:m
+  const d=west?(reverse?total-Math.round(m*34050/33900):Math.round(m*34050/33900)):reverse?total-m:m
   const [ja,en]=names[id]
   const [j,e]=label.length?label:[ja+'橋',en+' Bridge']
   return [d,j,e,'river',null,ja+'　／　'+(j.includes('トンネル')?'川底を通過':'橋を渡る'),en+' · '+(j.includes('トンネル')?'Tunnel':'Bridge'),null,null,null,{span,polys}]

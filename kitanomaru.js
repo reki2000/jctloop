@@ -25,11 +25,12 @@ export function cutDepth(m){
  const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))
  return t*t*(3-2*t)
 }
-export function* park({offset,length,total,reverse,model,bar,beam,at,random,splitActive,ramps=[]}){
+export function* park({fork,offset,length,total,reverse,model,bar,beam,at,random,splitActive,ramps=[]}){
  const D=m=>reverse?total-m:m
  const P=(d,x,h)=>at(d-offset,x,h)
  function tree(d,x,base,height,seed){
   const spread=height*(.29+random(seed)*.18)
+  if(onLeg(d,x,7+spread))return
   const top=P(d,x,base+height*.68)
   beam(P(d,x,base-.8),top,.28+height*.023,bark)
   for(let i=0;i<5;i++){
@@ -45,6 +46,12 @@ export function* park({offset,length,total,reverse,model,bar,beam,at,random,spli
    leaf.scale.set(w,w*.93,w*.92)
   }
  }
+ // The leg of a junction passes through the bank on its way out.
+ const leg=[]
+ for(let i=0;i<Math.min(12,(fork?.path.length??0)-1);i++)for(const t of [0,.25,.5,.75]){
+  const [a,b]=[fork.path[i],fork.path[i+1]];leg.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])
+ }
+ const onLeg=(d,x,r)=>{const p=P(d,x,0);return leg.some(([u,v])=>Math.hypot(p.x-u,p.z-v)<r)}
  const entries=ramps.filter(r=>r.portal)
  for(let m=2330;m<4480;m+=5){
   if((m-2330)%80===0)yield
@@ -64,6 +71,10 @@ export function* park({offset,length,total,reverse,model,bar,beam,at,random,spli
    const lining=s<0?entryEnvelope(entries,d-offset):null
    const bank=edge+s*((1-k)*12+(ramp?7:0))
    const x=lining?Math.min(bank,lining.outer-2):bank
+   const open=e=>onLeg(e,x,9)||onLeg(e,x+s*6,11)
+   if(open(d))continue
+   // A wing wall closes the cut end of the bank.
+   for(const e of [-1,1])if(open(d+e*5))bar(d+e*3.2,x+s*6.4,h/2,14,h+8.6,.9,stone)
    bar(d,x,h/2-2,1.2,h+4,5.72,stone)
    for(let y=1;y<h;y+=1.6)bar(d,x-s*.62,y,.09,.068,5.58,joint)
    bar(d,x,h,1.65,.32,5.82,joint)

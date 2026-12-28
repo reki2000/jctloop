@@ -36,9 +36,10 @@ export function createAvoidance(){
   if(hold)lane=lane===want||clear(want)?want:lane
   else{
    for(const other of lanes)if(other!==lane&&settled&&clear(other)){
-    // Return to the preferred lane once it is as quick as this one.
+    // Pass whatever holds the car up, even slightly. Return to the
+    // preferred lane once it is as quick as this one.
     const gain=free(other)-free(lane)
-    if(gain>4||other===want&&gain>=-.5)lane=other
+    if(gain>1.2||other===want&&gain>=-.5)lane=other
    }
   }
   // Ignore the car being passed only when the player clears it in time.

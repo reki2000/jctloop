@@ -90,14 +90,14 @@ for(const rev of [true,false]){
   const lane=-(f.shift||7.5)-1.5
   assert.equal(follow(other,f.at-1,f.at,lane),f.left)
   assert.equal(follow(other,f.at-1,f.at,2),undefined)
-  assert.deepEqual(p.slice(f.at/25,f.at/25+2),f.left.path.slice(f.left.start/25,f.left.start/25+2))
+  assert.deepEqual(p.slice(f.at/25,f.at/25+2),f.left.path.slice(f.left.start/25,f.left.start/25+2).map(q=>q.slice(0,3)))
   if(f.section!=='bayNine')continue
   const fork=forkView(f),walls=[]
   underground({ranges:[[f.at-50,f.at+150]],offset:f.at-60,length:240,
    layout:()=>({x:0}),extra:()=>0,fork,panel(){},
    bar(d,x,y,width,height,len){
     if(height>5&&x<0)walls.push([d-len/2,d+len/2])
-    return {translateX(){},rotateZ(){}}
+    return {translateX(){},rotateY(){},rotateZ(){}}
    }})
   assert(walls.length>0)
   assert(!walls.some(([a,b])=>a<f.at+100&&b>f.at-5))

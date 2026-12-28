@@ -118,7 +118,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  }
  yield
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
- if(net?.code==='C1')yield* park({ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
+ if(net?.code==='C1')yield* park({fork,ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  const banked=yield* countryside(plan,{net,reverse,cube,model,beam,random,overWater})
  const isMountain=west&&(!net||net.code==='E1')
  yield
@@ -127,7 +127,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  roadside({track,offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
  yield
- const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
+ const tokai=west&&(isE1||!net)?tomeiScenery({net,total:plan.total,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
  yield
  if(net&&!isE1){
    const grid=new Map()
@@ -141,6 +141,15 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
      grid.get(k).push(p,other)
     }
    }
+   // The leg not taken is drawn as well, and stays drawn when it is chosen.
+   if(fork)for(let i=0;i<Math.min(12,fork.path.length-1);i++)for(const t of [0,.34,.67]){
+    const [a,b]=[fork.path[i],fork.path[i+1]],p=new T.Vector3(a[0]+(b[0]-a[0])*t,at(0).y,a[1]+(b[1]-a[1])*t)
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+     const k=key(p.x+i*100,p.z+j*100)
+     if(!grid.has(k))grid.set(k,[])
+     grid.get(k).push(p)
+    }
+   }
    let count=0
    for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
     if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
@@ -151,7 +160,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     if(overWater(offset+d))continue
     const country=isCountry(net.code),lone=country&&random(d*.77+side)>.18
     const p=at(d,side*((banked(d)?95:42)+random(d)*39))
-    if(grid.get(key(p.x,p.z))?.some(v=>v.distanceTo(p)<31))continue
+    if(grid.get(key(p.x,p.z))?.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<31))continue
     if(net.code==='CA'||net.code==='B')continue
     if(net.group&&p.y>12){
      // A bend or a ramp may bring the road back towards the slope.

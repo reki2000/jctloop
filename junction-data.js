@@ -17,7 +17,7 @@
 //  ja, en    guidance, otherwise composed from signs
 //  arrow     side marked on the advance sign, when not the leaving leg
 //  widen     how the second lane opens after the fork, otherwise a short taper
-//  level     keep both edges of the gore level until the decks separate
+//  level     delay the difference in height a little beyond the nose
 //  panel     hand-drawn sign variant     centrePlate   name between the panels
 //  screen    chevron wall on the outside of the first bend
 //  climb     height of the left and right leg while they overlap
@@ -27,6 +27,8 @@
 //  start+turn  replace samples from start, easing the offset [x,z,samples] out
 //  start+blend one smooth curve over that many samples
 //  end+via     a curve through control points, joining the road at end
+//              spread: longer than the road it replaces, so space it evenly
+//              lift: from, top, hold and end station and metres above the profile
 import {hakoInbound,edoInbound,takebashi} from './guide-signs.js'
 import {movementSections} from './movements.js'
 const fwd=(road,sample)=>({road,rev:false,sample})
@@ -142,7 +144,9 @@ export const records={
   signs:[['9','箱崎　辰巳第一PA','Hakozaki   P1'],bayTokan],
   ja:'左端 9 箱崎・辰巳第一PA ／ 直進 B 千葉',en:'Far left 9 Hakozaki / Ahead B Chiba'},
  bayWest:{section:'bayNine',name:'辰巳JCT',from:rev('B',1919),
-  left:{start:rev('9',-4),blend:46,arms:[11,19],stop:[15,'辰巳第二PA','Tatsumi No.2 PA']},
+  // Leaves on the outside, climbs and turns north over the Bayshore Route.
+  left:{end:rev('9',160),spread:true,lift:[55,215,285,620,8.6],stop:[17,'辰巳第二PA','Tatsumi No.2 PA'],
+   via:[[5969,3857,2.4],[5929,3878,9],[5889,3900,19],[5849,3908,28],[5809,3905,31],[5771,3889,31],[5741,3862,28],[5700,3750,20],[5669,3634,12],[5635,3510,6],[5603,3372,2],[5570,3150,2],[5545,2950,2],[5532,2830,2]]},
   signs:[['9','箱崎　辰巳第二PA','Hakozaki   P2'],bayAirport],
   ja:'左端 9 箱崎・辰巳第二PA ／ 直進 B 横浜',en:'Far left 9 Hakozaki / Ahead B Yokohama'},
 
@@ -164,7 +168,7 @@ export const records={
  taniIn:{name:'谷町JCT',from:fwd('C1',256),lanes:[1,1],nose:64,climb:over,
   right:{start:fwd('3',0),turn:[[-1028,1460,18],[-1047,1476,19],[-1067,1492,19]],ease:[54,-54,24]},
   signs:[c1South,r3],ja:'左 C1 芝公園・湾岸線 ／ 右 3 渋谷・東名',en:'Left C1 Shibakoen / Right 3 Shibuya'},
- taniOut:{name:'谷町JCT',from:rev('C1',265),lanes:[1,2],nose:60,climb:over,
+ taniOut:{name:'谷町JCT',from:rev('C1',265),lanes:[1,2],nose:68,climb:over,widen:{from:0,start:36,length:42},
   left:{start:fwd('3',0),turn:[[-1014,1586,21],[-1024,1563,20],[-1042,1546,20],[-1065,1537,20],
    [-1090,1537,19],[-1113,1546,19],[-1135,1559,20]],ease:[68,-44,24]},
   signs:[r3,c1North],ja:'左 3 渋谷・東名 ／ 右 C1 霞が関・北池袋',en:'Left 3 Shibuya / Right C1 Kasumigaseki'},
@@ -199,7 +203,7 @@ export const records={
   left:{start:fwd('1H',0),blend:22}},
  hamaUp:{name:'浜崎橋JCT',from:rev('1H',6),lanes:[1,1],nose:68,climb:over,lead:300,signs:[c1Shiba,c1Ginza],
   left:{start:rev('C1',398),blend:13},right:{start:fwd('C1',389),blend:13}},
- shibaOut:{name:'芝浦JCT',from:fwd('1H',23),lanes:[1,2],nose:80,climb:over,lead:300,
+ shibaOut:{name:'芝浦JCT',from:fwd('1H',23),lanes:[1,2],nose:88,climb:over,widen:{from:0,start:50,length:48},lead:300,
   signs:[['11','台場　湾岸線','Daiba   Bayshore'],r1],
   left:{start:fwd('11',0),blend:24}},
  shibaUp:{name:'芝浦JCT',from:rev('11',5),only:true,left:{start:rev('1H',32),blend:12},

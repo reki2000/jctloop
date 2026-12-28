@@ -30,21 +30,21 @@ const portal=natural(new T.MeshLambertMaterial({color:0xaaa99f}),'concrete')
 const tile=new T.MeshBasicMaterial({color:0x65676b})
 const fluorescent=new T.MeshBasicMaterial({color:0xffe5ac})
 
-export function tomeiStation(d,total,reverse){
-    if(!total)return d
+// long: the drive to Hakata, whose own stations the anchors are given in.
+export function tomeiStation(d,total,reverse,long=false){
+    if(long)return reverse?total-d:d
     let i=1
     while(i<anchors.length-1&&d>anchors[i][0])i++
     const [a,b]=anchors[i-1],[c,e]=anchors[i]
     const s=b+(d-a)*(e-b)/(c-a)
     return reverse?total-s:s
   }
-export function mountainBores(total,reverse){
-  return bores.map(([start,len])=>[tomeiStation(start,total,reverse),tomeiStation(start+len,total,reverse)].sort((a,b)=>a-b))
+export function mountainBores(total,reverse,long){
+  return bores.map(([start,len])=>[tomeiStation(start,total,reverse,long),tomeiStation(start+len,total,reverse,long)].sort((a,b)=>a-b))
 }
 
-export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel,random}){
-  const total=net?(net.path.length-1)*25:0
-  const station=d=>tomeiStation(d,total,reverse)
+export function tomeiScenery({net,total,reverse,offset,length,events,at,bar,beam,panel,random}){
+  const station=d=>tomeiStation(d,total,reverse,!net)
   const end=offset+length
   const near=(d,pad=0)=>d>=offset-pad&&d<=end+pad
   const point=(d,x=0,y=0,other=false)=>at(d-offset,x,y,other)
@@ -121,7 +121,7 @@ export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel
   // Curved, grade-separated JCT flyovers. The two centre spans have no
   // columns over either carriageway. The nearest deck is 14 m overhead.
   for(const [d,name] of events){
-    if(!name.includes('JCT')||!near(d,180)||(!net&&d>346695))continue
+    if(!name.includes('JCT')||!near(d,180)||(!net&&(reverse?total-d:d)>346695))continue
     const count=/海老名|御殿場|清水|豊田|小牧/.test(name)?2:1
     for(let layer=0;layer<count;layer++){
       const f=layer?1:-1

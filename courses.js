@@ -1,0 +1,84 @@
+// Courses of the menu. Every road or junction appears once. The direction and
+// the starting point are chosen after the course.
+
+// code, both ends in the outbound direction, and what the road is known for.
+export const roadGroups=[
+ {ja:'都心から放射線',en:'Radial routes',roads:[
+  ['1U','江戸橋','入谷','Edobashi','Iriya'],
+  ['1H','浜崎橋','羽田','Hamazakibashi','Haneda'],
+  ['2','一ノ橋','戸越','Ichinohashi','Togoshi','東京タワー','Tokyo Tower'],
+  ['3','谷町','用賀','Tanimachi','Yoga','大橋ジャンクション','Ohashi junction'],
+  ['4','三宅坂','高井戸','Miyakezaka','Takaido'],
+  ['5','竹橋','美女木','Takebashi','Bijogi'],
+  ['6M','江戸橋','堀切','Edobashi','Horikiri','箱崎・スカイツリー','Hakozaki · Skytree'],
+  ['6S','小菅','三郷','Kosuge','Misato'],
+  ['7','両国','京葉道路','Ryogoku','Keiyo Road'],
+  ['9','箱崎','辰巳','Hakozaki','Tatsumi'],
+  ['S1','江北','川口','Kohoku','Kawaguchi']]},
+ {ja:'湾岸・神奈川',en:'Bay area and Kanagawa',roads:[
+  ['11','芝浦','有明','Shibaura','Ariake','レインボーブリッジ','Rainbow Bridge'],
+  ['B','並木','高谷','Namiki','Koya','ベイブリッジ・つばさ橋・お台場','Bay Bridge · Tsubasa Bridge · Odaiba'],
+  ['CA','川崎浮島','木更津','Kawasaki-Ukishima','Kisarazu','海ほたる','Umihotaru'],
+  ['K1','羽田','石川町','Haneda','Ishikawacho'],
+  ['K3','本牧','狩場','Honmoku','Kariba'],
+  ['K7','生麦','横浜青葉','Namamugi','Yokohama-Aoba'],
+  ['E83','玉川','保土ヶ谷','Tamagawa','Hodogaya'],
+  ['E16','狩場','馬堀海岸','Kariba','Maborikaigan']]}
+]
+// Starting points worth picking by name, on the road's own direction.
+export const sights={
+ '2':[['東京タワーを右手に','Tokyo Tower on the right',4900,true]],
+ '6M':[['スカイツリーと向島','Skytree and Mukojima',2625,true]],
+ '11':[['レインボーブリッジの手前','Before Rainbow Bridge',875,false]],
+ B:[['つばさ橋の手前','Before Tsubasa Bridge',15800,false],['お台場の手前','Before Odaiba',43000,false]],
+ C2:[['五色桜大橋の手前','Before Goshikizakura Bridge',18200,false]],
+ K1:[['鶴見大橋の手前','Before Tsurumi Bridge',8300,false]]
+}
+
+// Approaches to each junction: road, reversed, where it leads, and the start
+// when the usual distance before the junction does not fit.
+export const junctions=[
+ ['竹橋','Takebashi',[['C1',false,'池袋・神田橋','Ikebukuro / Kandabashi'],['C1',true,'池袋・三宅坂','Ikebukuro / Miyakezaka'],['5',true,'銀座・新宿','Ginza / Shinjuku']]],
+ ['神田橋','Kandabashi',[['C1',true,'八重洲線（通行止め前）','Yaesu (historic)',null,true]]],
+ ['江戸橋','Edobashi',[['C1',false,'上野・箱崎','Ueno / Hakozaki',-1500],['C1',true,'箱崎','Hakozaki'],['6M',true,'銀座・神田橋','Ginza / Kandabashi',-700],['1U',true,'銀座','Ginza']]],
+ ['箱崎','Hakozaki',[['6M',false,'両国・辰巳','Ryogoku / Tatsumi'],['6M',true,'江戸橋','Edobashi'],['9',true,'江戸橋・両国','Edobashi / Ryogoku']]],
+ ['両国','Ryogoku',[['6M',false,'向島・錦糸町','Mukojima / Kinshicho'],['7',true,'箱崎','Hakozaki']]],
+ ['浜崎橋','Hamazakibashi',[['C1',false,'銀座・羽田','Ginza / Haneda'],['C1',true,'羽田・芝公園','Haneda / Shibakoen'],['1H',true,'芝公園・銀座','Shibakoen / Ginza']]],
+ ['一ノ橋','Ichinohashi',[['C1',false,'芝公園・目黒','Shibakoen / Meguro'],['C1',true,'目黒・谷町','Meguro / Tanimachi'],['2',true,'谷町・芝公園','Tanimachi / Shibakoen']]],
+ ['谷町','Tanimachi',[['C1',false,'芝公園・渋谷','Shibakoen / Shibuya'],['C1',true,'渋谷・霞が関','Shibuya / Kasumigaseki'],['3',true,'霞が関・芝公園','Kasumigaseki / Shibakoen']]],
+ ['三宅坂','Miyakezaka',[['C1',false,'霞が関・新宿','Kasumigaseki / Shinjuku'],['C1',true,'新宿・竹橋','Shinjuku / Takebashi'],['4',true,'竹橋・霞が関','Takebashi / Kasumigaseki']]],
+ ['芝浦','Shibaura',[['1H',false,'台場・羽田','Daiba / Haneda'],['11',true,'浜崎橋','Hamazakibashi']]],
+ ['有明','Ariake',[['B',false,'台場','Daiba',-1050],['B',true,'台場','Daiba',-1050],['11',false,'葛西・大井','Kasai / Oi']]],
+ ['東雲','Shinonome',[['B',false,'豊洲','Toyosu',-1050],['B',true,'豊洲','Toyosu',-1050],['10',false,'葛西・大井','Kasai / Oi']]],
+ ['辰巳','Tatsumi',[['B',false,'辰巳第一PA・箱崎','Tatsumi No.1 PA / Hakozaki'],['B',true,'辰巳第二PA・箱崎','Tatsumi No.2 PA / Hakozaki'],['9',false,'千葉・横浜','Chiba / Yokohama']]],
+ ['大井','Oi',[['C2',false,'有明・横浜','Ariake / Yokohama'],['B',false,'新宿・芝浦・有明','Shinjuku / Shibaura / Ariake'],['B',true,'新宿・横浜','Shinjuku / Yokohama']]],
+ ['東海','Tokai',[['B',true,'羽田線・空港中央','Haneda Line / Airport',22800]]],
+ ['昭和島','Showajima',[['1H',true,'湾岸線・都心環状','Bayshore / C1',1650]]],
+ ['葛西','Kasai',[['B',false,'中央環状・千葉','C2 / Chiba']]],
+ ['大橋','Ohashi',[['C2',false,'用賀・渋谷','Yoga / Shibuya'],['C2',true,'用賀・渋谷','Yoga / Shibuya'],['3',false,'大井・新宿','Oi / Shinjuku'],['3',true,'大井・新宿','Oi / Shinjuku']]],
+ ['西新宿','Nishi-shinjuku',[['C2',false,'大橋・高井戸','Ohashi / Takaido'],['C2',true,'池袋・高井戸','Ikebukuro / Takaido'],['4',true,'池袋・東名・都心','Ikebukuro / Tomei / C1']]],
+ ['熊野町','Kumanocho',[['C2',true,'大宮・江北','Omiya / Kohoku'],['5',false,'大宮・江北','Omiya / Kohoku']]],
+ ['板橋','Itabashi',[['C2',false,'熊野町・大宮','Kumanocho / Omiya'],['5',true,'江北・熊野町','Kohoku / Kumanocho']]],
+ ['江北','Kohoku',[['C2',false,'東池袋・川口','Higashi-ikebukuro / Kawaguchi',18100],['C2',true,'川口・葛西','Kawaguchi / Kasai',36500],['S1',true,'葛西・東池袋','Kasai / Higashi-ikebukuro',11100]]],
+ ['小菅','Kosuge',[['C2',false,'江北・三郷','Kohoku / Misato',12200],['C2',true,'堀切・三郷','Horikiri / Misato'],['6S',true,'堀切・江北','Horikiri / Kohoku']]],
+ ['堀切','Horikiri',[['C2',false,'銀座・小菅','Ginza / Kosuge'],['C2',true,'四つ木・銀座','Yotsugi / Ginza',43400],['6M',false,'小菅・四つ木','Kosuge / Yotsugi']]],
+ ['小松川','Komatsugawa',[['C2',true,'京葉道路・葛西','Keiyo / Kasai',49200],['7',true,'堀切・両国','Horikiri / Ryogoku',2950]]]
+]
+
+export function directionName(code,reverse){
+ const [out,back]=code==='C1'||code==='C2'?[['内回り','Inner'],['外回り','Outer']]:
+  code==='B'?[['東行き','Eastbound'],['西行き','Westbound']]:[['下り','Outbound'],['上り','Inbound']]
+ return reverse?back:out
+}
+
+// Where a junction approach begins. A negative start counts back from the
+// junction itself, for roads with another branch close behind.
+export function approachStart(road,name,[,reverse,,,start]){
+ const total=(road.path.length-1)*25
+ if(start>0)return start
+ const at=road.ev.find(e=>e[1]===name+'JCT')?.[0]
+ if(at===undefined)throw Error(name+'JCT is not on '+road.code)
+ // Edobashi stands at both ends of its loop and at the foot of Route 6.
+ const station=reverse?total-at:name==='江戸橋'&&start&&road.code==='C1'?total:at
+ return Math.max(0,station+(start||(reverse?-2050:-1300)))
+}

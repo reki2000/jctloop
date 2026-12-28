@@ -3,6 +3,7 @@ import {finish} from './auto-finish.js'
 import {coach} from './coach.js'
 import {fuse} from './scenery-batch.js'
 import {spokeGeometry,blurDisc} from './wheels.js'
+import {exhaust} from './exhaust.js'
 import {add,box,flat,tex,glow,metal,black,red,white} from './kit.js'
 const {PI}=Math
 
@@ -18,7 +19,7 @@ export function vela(){
   for(let j=0;j<10;j++)for(let i=0;i<16;i++){c.beginPath();c.arc(i*8+j%2*4,j*7,3,0,PI*2);c.stroke()}
  })
  grille.repeat.set(6,1)
- const meshMat=flat(0xffffff,grille),ledMat=flat(0xffb896),pipeMat=metal(0x909aab)
+ const meshMat=flat(0xffffff,grille),ledMat=flat(0xffb896)
  const trim=tex(512,256,c=>{c.fillStyle='#f0f2ea';c.fillRect(0,0,512,256);c.fillStyle='#17402e';c.textAlign='center';c.font='bold 62px sans-serif';c.fillText('品川  ３３０',256,78);c.font='bold 137px Arial';c.fillText('20-26',278,218);c.font='bold 56px sans-serif';c.fillText('わ',49,189)})
  const number=add(new T.PlaneGeometry(.365,.174),flat(0xffffff,trim),group);number.position.set(0,.465,2.298)
  box(group,0,.465,2.26,.4,.194,.064,black)
@@ -70,8 +71,6 @@ export function vela(){
  let x=side*(.55+j*.228)
  let ring=add(new T.TorusGeometry(.085,.021,10,36),red,group);ring.position.set(x,.69,2.3)
  let led=add(new T.TorusGeometry(.084,.007,8,36),ledMat,group);led.position.set(x,.69,2.32)
- let bore=add(new T.CircleGeometry(.071,28),rubber,group);bore.position.set(x,.266,2.318)
- let pipe=add(new T.TorusGeometry(.071,.015,8,24),pipeMat,group);pipe.position.set(x,.266,2.32)
  }
  lightBloom.push(glow(group,side*.68,.7,2.34,.94,.49,0xff1510))
  for(let z of [-1.46,1.46]){
@@ -83,6 +82,8 @@ export function vela(){
  }
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
  }
+ group.add(exhaust([-1,1].flatMap(s=>[.55,.735].map(x=>({x:s*x,y:.274,z:2.372,r:.081}))),
+  [-1,1].map(s=>({x:s*.6425,y:.274,z:2.292,w:.21,h:.102}))))
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
  for(const hub of spinners)fuse(hub)
  group.userData.hubs=spinners

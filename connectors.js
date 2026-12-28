@@ -59,8 +59,8 @@ export function join(src,i,dest,j,n,{flyover,arms}={}){
 }
 // Oi has two hairpins. Fit each ramp through control points in the same
 // projected coordinates as network.json and sample at ~25 m by arc length.
-export function ramp(src,i,dest,via){
- if(dest.index<40)return rampFromOrigin(src,i,dest,via)
+export function ramp(src,i,dest,via,spread=dest.index<40){
+ if(spread)return rampFromOrigin(src,i,dest,via)
  const knots=[src[i],src[i+1],...via.map(([x,z,h=4])=>[x,z,h]),dest.path[dest.index],dest.path[dest.index+1]]
  const points=[src[i+1]],length=[0]
  for(let k=1;k<knots.length-2;k++){
@@ -89,7 +89,7 @@ export function ramp(src,i,dest,via){
 // keep their stations.
 function rampFromOrigin(src,i,{path,index},via){
  const pad=20,end=index+pad
- const fit=ramp(src,i,{path:Array(pad).concat(path),index:end},via)
+ const fit=ramp(src,i,{path:Array(pad).concat(path),index:end},via,false)
  const points=path.slice(),start=fit.start/25
  for(let k=0;k<index;k++){
   const t=k<2?start+k:start+1+(k-1)*(end-start-1)/(index-1)
