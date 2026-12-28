@@ -45,15 +45,8 @@ for(const reverse of [true,false]){
  assert.equal(sample(9500),1)
 }
 
-import {limitSpiral} from './ohashi.js'
-import {playbackRate} from './navigation.js'
-const spiralPlan={speed:new Float32Array(601).fill(40),step:4,brake:17}
-limitSpiral(spiralPlan,2000)
+const constant={speed:new Float32Array(601).fill(25),step:4,brake:17}
 for(const fast of [false,true]){
- const rate=fast?2:1
- assert.equal(playbackRate(spiralPlan,700,fast),1)
- assert.equal(playbackRate(spiralPlan,1400,fast),rate)
- assert.equal(playbackRate(spiralPlan,2100,fast),1)
- const [eta]=arrivals([[1900]],spiralPlan,1000,50/3.6,0,0,1,fast)
- assert(Math.abs(eta-64.8/rate)<.02)
+ const [eta]=arrivals([[1900]],constant,1000,25,0,0,1,fast)
+ assert(Math.abs(eta-36)<.02)
 }

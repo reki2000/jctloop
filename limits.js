@@ -13,12 +13,10 @@ export function profile(path,west,fast,events,spacing=75){
    const curvature=2*Math.abs((b.x-a.x)*(c.z-a.z)-(b.z-a.z)*(c.x-a.x))/(a.distanceTo(b)*b.distanceTo(c)*c.distanceTo(a)||1)
    speed[i]=Math.min(max,Math.sqrt(10/Math.max(curvature,1e-6)))
  }
- for(let [d] of events){
-   for(let i=Math.max(0,Math.floor((d-(west?430:100))/step));i<=Math.min(n,(d+80)/step);i++)speed[i]=Math.min(speed[i],west?61:34)
- }
- for(const [d,,,type] of events)if(type==='toll'){
-  for(let i=Math.max(0,Math.floor((d-28)/step));i<=Math.min(n,Math.ceil((d+12)/step));i++)speed[i]=5.3
+ // Only the normal learning demo slows for toll gates.
+ if(!fast)for(const [d,,,type] of events)if(type==='toll'){
+  for(let i=Math.max(0,Math.floor((d-28)/step));i<=Math.min(n,Math.ceil((d+12)/step));i++)speed[i]=Math.min(speed[i],5.3)
  }
  for(let i=n-1;i>=0;i--)speed[i]=Math.min(speed[i],Math.sqrt(speed[i+1]**2+2*brake*step))
- return {speed,step,brake}
+ return {speed,step,brake,fast}
 }

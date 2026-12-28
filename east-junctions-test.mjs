@@ -200,7 +200,7 @@ assert.equal(upcoming(n,east,k,oiWest.left.rid,true,oiWest.left.start)[0],east.o
 
 import {profile as loopProfile} from './limits.js'
 import {demoLimit as loopLimit,accelerate as loopAccelerate} from './navigation.js'
-import {limitSpiral,spiralHeight,spiralSpeed} from './ohashi.js'
+import {spiralHeight} from './ohashi.js'
 for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2,'C2'],['ohashiDown',-2,'C2']]){
  const f=east[key],leg=follow(f,f.at-1,f.at,x),exit=leg.next
  assert.equal(follow(f,f.at-1,f.at,-x),undefined)
@@ -223,27 +223,21 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
  assert(Math.abs(height(start)-(up?-28:high))<.001)
  assert(Math.abs(height(end)-(up?high:-28))<.001)
  for(let m=end-1000;m<=end-525;m+=25)assert(Math.abs(height(m+525)-height(m))>12)
- assert.equal(spiralSpeed(spiral,end-500,0,.1),0)
- assert.equal(spiralSpeed(spiral,end-500,12,.1),12)
- assert.equal(spiralSpeed(spiral,end-500,15,.1),50/3.6)
  for(const fast of [true,false]){
   const plan=loopProfile(path,true,fast,[],25)
-  limitSpiral(plan,end)
   for(const wet of [0,1]){
    let d=start,v=0,min=Infinity,max=0
    const dt=.1
    while(d<end&&v>=0){
     v=loopAccelerate(plan,v,loopLimit(plan,d,v,dt,wet),fast,dt)
-    v=spiralSpeed(spiral,d,v,dt)
     assert(v>0)
     if(d>=end-1025){min=Math.min(min,v*3.6);max=Math.max(max,v*3.6)}
     d+=v*dt
    }
    console.log(key,fast,wet,min.toFixed(1),max.toFixed(1))
-   assert(min>=40&&max<=50.01)
+   assert(min>40&&max>70&&max<150)
   }
  }
- assert.equal(spiralSpeed(spiral,end+100,26,.1),26)
 }
 
 import {rampHeight} from './nishi-shinjuku.js'

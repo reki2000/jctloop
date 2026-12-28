@@ -9,11 +9,11 @@ let runs=0
 for(const {code,path} of roads)for(const reverse of [true,false]){
  const events=facilities(code,(path.length-1)*25,reverse)
  for(const [g,,,kind] of events)if(kind==='toll'){
-  const p=profile(reverse?path.slice().reverse():path,true,true,events,25)
+  const p=profile(reverse?path.slice().reverse():path,true,false,events,25)
   for(const dt of [.016,.13]){
    let d=0,v=0
    while(d<g){
-    v=accelerate(p,v,demoLimit(p,d,v,dt,0),true,dt)
+    v=accelerate(p,v,demoLimit(p,d,v,dt,0),false,dt)
     d+=v*dt
    }
    assert(v*3.6<=20,code+' '+v*3.6)

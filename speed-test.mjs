@@ -21,3 +21,9 @@ for(let i=0;i<paths.length;i++){
  console.log(i,'meters',length.toFixed(),'peak km/h',(peak*3.6).toFixed(),'trip sec',t.toFixed(),'speed overshoot m/s',err.toFixed(2))
  assert(err<1)
 }
+const straight=Array.from({length:401},(_,i)=>[25*i,0])
+const signs=[[3000,'JCT'],[3500,'出口'],[5000,'ETC','','toll']]
+for(const west of [true,false]){
+ const plan=profile(straight,west,true,signs,25)
+ assert(plan.speed.every(v=>Math.abs(v*3.6-1000)<.01))
+}

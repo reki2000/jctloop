@@ -81,7 +81,7 @@ for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==complete))]
    const exit=leg.base+leg.entry.spiral.end-leg.start
    for(let d=exit-1025;d<exit-25;d+=5){
     const dry=demoLimit(plan,d,14,.1,0)*3.6
-    assert(dry>=49.9&&dry<=50.01,"Ohashi tour "+dry)
+    assert(dry>50&&dry<150,"Ohashi tour "+dry)
    }
   }
   let v=0,d=0,t=0

@@ -90,26 +90,3 @@ export function spiralHeight(spiral,m,normal){
  const blend=Math.max(0,(m-end)/200)
  return y+(normal-y)*blend
 }
-
-// Gameplay ceiling. The demo's wet-weather multiplier gives 41 km/h in rain.
-const spiralLimit=50/3.6
-export function limitSpiral(plan,exit){
- const {speed,step}=plan
- // Playback uses the tour station, which can differ from the local ramp.
- const rates=plan.playback??=new Float32Array(speed.length).fill(1)
- for(let i=Math.max(0,Math.ceil((exit-1125)/step));i*step<exit&&i<rates.length;i++){
-  const m=exit-i*step,t=Math.min(1,m/75,(1125-m)/75)
-  rates[i]=1+t*t*(3-2*t)
- }
- const from=Math.max(0,Math.floor((exit-1125)/step))
- const to=Math.min(speed.length-1,Math.ceil((exit+80)/step))
- for(let i=from;i<=to;i++)speed[i]=Math.min(speed[i],spiralLimit)
-}
-
-// Keep manual braking available all the way to a stop.
-export function spiralSpeed(spiral,d,v,dt){
- if(!spiral||d<spiral.start||d>spiral.end+80)return v
- const target=spiralLimit
- const approach=Math.max(0,spiral.end-1125-d)
- return Math.min(v,Math.max(v-19*dt,Math.sqrt(target*target+30*approach)))
-}

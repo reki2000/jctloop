@@ -1,4 +1,3 @@
-import {limitSpiral} from './ohashi.js'
 import {bayExits,ringExit,ringEntry,drivePath} from './road-map.js'
 import {roundSeam} from './road-window.js'
 import {planRings,sectors} from './ring-planner.js'
@@ -87,16 +86,8 @@ export function tourLane(f){
 // Keep local stations and connector limits. Look beyond the current
 // junction when braking so a tight turn on the next road is anticipated.
 export function tourProfile(tour,profile,fast){
- const {path,legs}=tour
- const plan=profile(path.concat(path.slice(1,501)),true,fast,tour.ahead||[],25)
- for(const leg of legs){
-  const spiral=leg.entry?.spiral
-  if(!spiral)continue
-  limitSpiral(plan,leg.base+spiral.end-leg.start)
- }
- for(let i=plan.speed.length-2;i>=0;i--)
-  plan.speed[i]=Math.min(plan.speed[i],Math.sqrt(plan.speed[i+1]**2+2*plan.brake*plan.step))
- return plan
+ const {path}=tour
+ return profile(path.concat(path.slice(1,501)),true,fast,tour.ahead||[],25)
 }
 
 // Announce only the facilities ahead on this itinerary. Retain the next

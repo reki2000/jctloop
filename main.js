@@ -7,7 +7,6 @@ import {roadOrigin,renderRoad} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
-import {spiralSpeed,limitSpiral} from './ohashi.js'
 import {dragInput,shoulderSpeed} from './drag.js'
 const drag=dragInput()
 const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -31,7 +30,7 @@ import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
 let gates=[]
-import {playbackRate,demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
+import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
 import {restStops,hasParkingLane} from './rest.js'
 let guidance=[],evCar=false,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 import {municipalities} from './municipalities.js'
@@ -180,9 +179,8 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
- if(idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
- if(idx===6&&network[rid].access)plan.speed.fill(35/3.6)
- if(spiral&&!tour)limitSpiral(plan,spiral.end)
+ if(!fast&&idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
+ if(!fast&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
  d=start;prev=-Infinity;stamp="";notice=''
  if(!link&&!continuing){
   run=v=x=steer=penalty=0
@@ -304,7 +302,7 @@ function start(demo,archive=false,course=null,lesson=false){
  }
  historic=archive||idx===6&&network[rid].code==="Y"
  listenMode=false;musicPaused=false;auto=demo;reset(chapter)
- if(mergeLesson&&demo)paceMerge(plan,chapter)
+ if(mergeLesson&&demo&&!fast)paceMerge(plan,chapter)
  mode='run';music();modal.close();ui()
 }
 function pauseGame(){
@@ -340,7 +338,7 @@ function ui(){
 }
 function options(demo=false){
  article.innerHTML='<h2>'+t(demo?'オートデモ':'走行設定',demo?'Auto demo':'Drive settings')+'</h2>'+
- (demo?'<label>'+t('デモ速度','Demo speed')+'<select id="fast"><option>'+t('通常','Normal')+'</option><option '+(fast?'selected':'')+'>'+t('高速・上限 1,000 km/h（大橋ループ最大2倍速）','Fast · up to 1,000 km/h (Ohashi up to 2×)')+'</option></select></label>':[['時間帯' ,'Time',['自動','昼','夕暮れ','夜'],['Auto','Day','Dusk','Night'],time],['天候','Weather',['自動','晴れ','雨'],['Auto','Clear','Rain'],weather],['視点','View',['後方','ドライバー'],['Chase','Driver'],+hood]].map(([j,e,a,b,v],i)=>'<label>'+t(j,e)+'<select id="s'+i+'">'+t(a,b).map((s,k)=>'<option '+(k===v?'selected':'')+'>'+s+'</option>').join('')+'</select></label>').join(''))+
+ (demo?'<label>'+t('デモ速度','Demo speed')+'<select id="fast"><option>'+t('通常','Normal')+'</option><option '+(fast?'selected':'')+'>'+t('高速・上限 1,000 km/h','Fast · up to 1,000 km/h')+'</option></select></label>':[['時間帯' ,'Time',['自動','昼','夕暮れ','夜'],['Auto','Day','Dusk','Night'],time],['天候','Weather',['自動','晴れ','雨'],['Auto','Clear','Rain'],weather],['視点','View',['後方','ドライバー'],['Chase','Driver'],+hood]].map(([j,e,a,b,v],i)=>'<label>'+t(j,e)+'<select id="s'+i+'">'+t(a,b).map((s,k)=>'<option '+(k===v?'selected':'')+'>'+s+'</option>').join('')+'</select></label>').join(''))+
  '<h3>'+t('シナリオを選択','Choose a scenario')+'</h3>'+lessons.slice(0,6).map((a,i)=>'<button class="lesson" data-i="'+i+'"><b>'+['C1','1','2','3','11','EX'][i]+'</b>　'+a[en]+'<small>'+a[2+en]+'</small></button>').join('')+
  '<label>'+t('博多行きの開始地点','Hakata start')+'<select id="chapter"><option value="0">'+t('東京ICから全区間','Full run from Tokyo')+'</option>'+events(5).filter(e=>e[0]>1100).map(e=>'<option value="'+(e[0]-1100)+'">'+e[1+en]+'</option>').join('')+'</select></label><p>'+(touchDevice&&!demo?dragHint():t('手動走行はアクセルを離すと巡航。カーブは操舵補助付き。','Release throttle to cruise. Steering assist follows the road.'))+'</p>'
  const carPicker=document.createElement('label')
@@ -728,20 +726,7 @@ function driveStep(dt){
   tour&&choice&&d<=choice.at+120?tourLane(choice):2
  turn=parking?.approach?.(d)?clamp((-2-x)*1.4,-1,1):tour?clamp((target-x)*1.4,-1,1):x<1.98?clamp((2-x)*1.4):0
  }
- else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,86)}
- if(spiral){
-  const limited=spiralSpeed(spiral,d,v,dt)
-  if(limited<v){gasOn=false;footBrake=v>limited+7*dt;v=limited}
- }
- if(idx===6&&network[rid].access)v=Math.min(v,40/3.6)
- if(hakoApproach&&x<=-2.75){
-  const remaining=hakoApproach.access.src.start-d
-  if(remaining>0&&remaining<=320){
-   const limit=Math.sqrt((40/3.6)**2+24*remaining)
-   if(v>limit){v=Math.max(limit,v-22*dt);gasOn=false;footBrake=true}
-  }
- }
- if(idx===6&&network[rid].code==="HR")v=Math.min(v,30/3.6)
+ else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,1000/3.6)}
  if(parkingQueue.length&&d>=parking.stop[0]+338)parking=parkingQueue.shift()
  const inside=parking?.active(d)
  if(inside){
@@ -836,14 +821,13 @@ function loop(now){
  const dt=clamp(elapsed,0,auto&&spiral&&d<spiral.end ? .5 : .13)
  last=now
  if(mode==='title'){titleFrame(now,dt);requestAnimationFrame(loop);return}
- const rate=auto?playbackRate(plan,tour?tour.distance(d):d,fast):1
  if(mode==='run'&&!modal.open){
   // Keep music, weather and the timer on real time. Integrate the cars
   // in short steps so slower frames cannot skip a fork or a merge.
   prefetch()
   run+=dt
-  const steps=Math.max(1,Math.ceil(dt*rate/.13))
-  for(let i=0;i<steps&&mode==='run';i++)driveStep(dt*rate/steps)
+  const steps=Math.max(1,Math.ceil(dt/.13))
+  for(let i=0;i<steps&&mode==='run';i++)driveStep(dt/steps)
  }
  updateReturns()
  let shift=idx===3?1925:0
@@ -883,7 +867,7 @@ function loop(now){
  el('song').textContent=(muted?'× ':'♫ ')+tunes[id+1]
  el('status').textContent=mode==='end'?t('完走　','FINISH　')+clock(run)+'　MAX '+Math.round(topSpeed*3.6)+' km/h'+(!auto&&!joined?'　BEST '+clock(best):''):mode==='pause'?t('一時停止','PAUSED'):penalty>0?notice:''
  }
- const watermark=rate>1?'AUTO DEMO ×'+rate.toFixed(1):'AUTO DEMO'
+ const watermark='AUTO DEMO'
  if(el('watermark').textContent!==watermark)el('watermark').textContent=watermark
  el('watermark').hidden=!(auto&&mode==='run')
  if(tour)showAhead(tour.ahead,plan,tour.distance(d),v,run,wet,weather,fast,en,true)

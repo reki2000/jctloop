@@ -1,11 +1,8 @@
-export function playbackRate(plan,d,fast){
- return fast?plan?.playback?.[Math.floor(d/plan.step)]??1:1
-}
 export function demoLimit(plan,d,v,dt,wet){
  const from=Math.floor(d/plan.step),to=Math.ceil((d+v*(dt+.18))/plan.step)
  let limit=Infinity
  for(let i=from;i<=to;i++)limit=Math.min(limit,plan.speed[Math.min(plan.speed.length-1,i)])
- return limit*(1-wet*.18)
+ return plan.fast?limit:limit*(1-wet*.18)
 }
 export const accelerate=(plan,v,limit,fast,dt)=>v+Math.min((fast?16:9)*dt,Math.max(-(plan.brake+3)*dt,limit-v))
 // Three showers per ten minutes, with dry gaps between them.
@@ -21,18 +18,16 @@ export function rainTarget(weather,run){
 // transitions as the actual demo. Pausing the simulation also freezes the ETA.
 export function arrivals(events,plan,d,v,run,wet,weather,fast){
  let t=0
- let rate=1
  const parkingSpeed=plan.parking?.predict(d)
  return events.map(([goal])=>{
   while(d<goal&&t<86400){
-   rate=playbackRate(plan,d,fast)
-   const dt=.05*rate
+   const dt=.05
    v=accelerate(plan,v,demoLimit(plan,d,v,dt,wet),fast,dt)
    if(parkingSpeed)v=parkingSpeed(d,v,dt)
    d+=v*dt;t+=.05
    wet+=(rainTarget(weather,run+t)-wet)*.05*1.25
   }
-  return t-(d-goal)/Math.max(.1,v*rate)
+  return t-(d-goal)/Math.max(.1,v)
  })
 }
 export function itinerary(ev,extra,L,reverse,west){
