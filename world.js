@@ -1,3 +1,4 @@
+import {roadSurfaces} from './road-surfaces.js'
 import {curvePanels,curveWall} from './curve-panels.js'
 import {parapetBatch} from './parapet.js'
 import {hasParkingLane} from './rest.js'
@@ -56,23 +57,8 @@ export function city(data){
  cityGroups=cityGeometry(data).map(g=>add(g,buildings))
 }
 function geometry(p,u){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));return g}
-const asphalt=tex(1024,1024,(c,w,h)=>{
- let im=c.createImageData(w,h)
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){let k=(j*w+i)*4,f=64+Math.random()*39+4*sin(i*.31)+3*sin(i*.67)-17*Math.pow(cos(i/1024*PI*5),8)-35*Math.pow(Math.abs(i/512-1),8)
- im.data.set([f-8,f-3,f+6,255],k)}c.putImageData(im,0,0)
- c.fillStyle='#141927';c.fillRect(0,0,w,4);c.fillStyle='#fff3';c.fillRect(0,4,w,3)
-})
-const wall=tex(128,512,(c,w,h)=>{
- const g=c.createLinearGradient(0,0,w,0)
- for(let [x,col] of [[0,'#272b34'],[.22,'#515865'],[.9,'#969eae'],[1,'#cad3df']])g.addColorStop(x,col)
- c.fillStyle=g;c.fillRect(0,0,w,h)
- for(let n=0;n<16000;n++){c.fillStyle=Math.random()<.5?'#0001':'#fff1';c.fillRect(Math.random()*w,Math.random()*h,2,2)}
- c.fillStyle='#111728';c.fillRect(0,0,w,3)
- for(let y of [40,470])for(let x of [30,100])c.fillRect(x,y,3,4)
-})
+const {roadMat,wall,paint:lanePaint,parapetMat,weather:surfaceWeather}=roadSurfaces(tex)
 const cushionMaterials=[0x262c31,0xd63523,0xf9f8ed,0xe84b2d].map(c=>flat(c))
-const parapetMat=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide,vertexColors:true})
-const roadMat=new T.MeshPhongMaterial({map:asphalt,side:T.DoubleSide,specular:0x474555,shininess:12})
 // Cut the ground plane along the active road only. A continuous plane
 // would otherwise pass right through the camera on the descent.
 const ground=add(new T.PlaneGeometry(10000,10000),new T.MeshBasicMaterial({color:0x223447,alphaTest:.5}))
@@ -406,8 +392,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  let a=pos(d,x,y),b=pos(d,X,Y),c=pos(d+4,X,Y),e=pos(d+4,x,y)
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
- let k=d/period,l=(d+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
- let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat;ribbon.castShadow=mat===roadMat||mat===wall}
+ const station=origin+d;let k=station/period,l=(station+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
+ let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat||mat===lanePaint;ribbon.castShadow=mat===roadMat||mat===wall}
  strip(-5,0,5,0,roadMat,18)
  if(spiral){
   for(const pos of [spiral.start+155,spiral.end-775,spiral.end-350]){
@@ -426,11 +412,11 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
   }
  }
- strip(-.085,.022,.085,.022,white,1,true)
+ strip(-.085,.022,.085,.022,lanePaint,1,true)
  const walls=parapetBatch()
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
- strip(s*4,.02,s*4.16,.02,white)
+ strip(s*4,.02,s*4.16,.02,lanePaint)
  // End each solid at an opening instead of bridging across the ramp.
  const face=(m,x,h)=>{
   let u=s*(4.73+x)
@@ -448,7 +434,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  strip(s*4.79,.23,s*4.82,.33,flat(0x3c485c))
  }
  strip(-5,0,5,0,roadMat,18,false,true)
- strip(-.08,.026,.08,.026,white,1,true,true)
+ strip(-.08,.026,.08,.026,lanePaint,1,true,true)
  // Additional lane separators and tapered hatch marks on both carriageways.
  for(const opposite of [false,true]){
   const points=[],uv=[],side=opposite?1:-1
@@ -467,7 +453,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     if(extent<2.65&&(origin+d)%8===0)paint(d,x+.08,d+2,x+extent-.18,.21)
    }
   }
-  if(points.length)add(geometry(points,uv),white,track)
+  if(points.length){const g=geometry(points,uv);g.computeVertexNormals();add(g,lanePaint,track)}
  }
  for(const end of lanes.warnings){
   const d=end-origin-400
@@ -500,7 +486,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  const joist=flat(0x384257)
  for(const side of [-1,1]){
-  strip(side*4,.025,side*4.15,.025,white,1,false,true)
+  strip(side*4,.025,side*4.15,.025,lanePaint,1,false,true)
   walls.run(-48,L+64,(m,x,h)=>at(m,side*(4.8+x),h,true),1.05,-.45)
   strip(side*4.55,-.4,side*4.55,-1.15,joist,1,false,true)
  }
@@ -592,13 +578,18 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
   function wedge(mat,paint){
    const points=[],uv=[]
-   function quad(a,b,c,d){
+   function quad(a,b,c,d,m){
     for(const p of [a,b,c,a,c,d])points.push(p.x,p.y,p.z)
-    uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
+    if(paint)uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
+    else{
+     const k=(origin+split+m)/18,l=k+1/18
+     const u=a.distanceTo(b)/10,v=d.distanceTo(c)/10
+     uv.push(0,k,u,k,v,l,0,k,v,l,0,l)
+    }
    }
    for(let m=20;m<fork.nose;m+=paint?3:1){
     if(!paint){
-     quad(border(m,0,.006),border(m,1,.006),border(m+1,1,.006),border(m+1,0,.006))
+     quad(border(m,0,.006),border(m,1,.006),border(m+1,1,.006),border(m+1,0,.006),m)
      continue
     }
     const end=Math.min(fork.nose-.5,m+2.4)
@@ -608,7 +599,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const g=geometry(points,uv);g.computeVertexNormals();add(g,mat,track)
   }
   wedge(roadMat,false)
-  wedge(white,true)
+  wedge(lanePaint,true)
   // Close the end of the painted area between both parapets.
   const nose=fork.nose,dir=fork.side
   const a=at(split+nose,dir*extent(nose,fork.own,fork),.43)
@@ -660,7 +651,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     for(const p of [a,b,c,a,c,d])points.push(p.x,p.y,p.z)
     uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
    }
-   add(geometry(points,uv),white,track)
+   const g=geometry(points,uv);g.computeVertexNormals();add(g,lanePaint,track)
   }
   const screen=curvePanels[fork.section]
   if(screen){
@@ -675,10 +666,10 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    })
   }
   ribbon(-5,0,5,0,roadMat,0)
-  ribbon(-.08,.04,.08,.04,white,60,true)
+  ribbon(-.08,.04,.08,.04,lanePaint,60,true)
   for(const s of [-1,1]){
    const start=s===fork.side?0:fork.nose
-   ribbon(s*4,.04,s*4.16,.04,white,start)
+   ribbon(s*4,.04,s*4.16,.04,lanePaint,start)
    walls.run(start,300,(m,x,h)=>point(m,s*(4.8+x),h),1,-.6)
   }
  }
@@ -722,8 +713,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    for(let u=6;u<=54;u+=6)block(from-u,-4.28,.044,.32,.022,2.7,0xf8fbff)
   }
   if(approach)band(.13,.87,.003,.003,approach==='703'?cityEntry:ringEntry,68)
-  band(.89,.925,.012,.012,white)
-  band(.08,.115,.012,.012,white,48)
+  band(.89,.925,.012,.012,lanePaint)
+  band(.08,.115,.012,.012,lanePaint,48)
   for(const outside of [true,false]){
    const end=outside&&parkingBay?120:length
    walls.run(outside?0:68,end,(u,x,h)=>{
@@ -740,6 +731,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  const barriers=geometry(walls.vertices,walls.uv)
+ barriers.computeVertexNormals()
  barriers.setAttribute('color',new T.Float32BufferAttribute(walls.colors,3))
  add(barriers,parapetMat,track).castShadow=true
  for(const pa of parkingBays){
@@ -988,7 +980,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  scene.environmentIntensity=.48+day*.84
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet)
- roadMat.specular.setScalar(.08+precipitation*.75)
+ surfaceWeather(precipitation,day)
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
@@ -1094,7 +1086,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  }
  if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
   lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
-   paint:{pavement:roadMat,white,grey:lining,blue:navy,amber:ivory,dark:slate}})
+   paint:{pavement:roadMat,white:lanePaint,grey:lining,blue:navy,amber:ivory,dark:slate}})
  }
  const entry601=rotaryEntry(net)
  if(entry601){
@@ -1105,8 +1097,8 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    bar(d,edge-width/2,height-.42,width+.12,.8,2.65,roadMat)
    bar(d,edge-width,height+.44,.25,.92,2.65,lining)
    if(u>68)bar(d,edge,height+.44,.25,.92,2.65,lining)
-   if(u>50||u%8<4)bar(d,edge-.28,height+.022,.13,.03,2.4,white)
-   if(u>20)bar(d,edge-width+.28,height+.022,.13,.03,2.4,white)
+   if(u>50||u%8<4)bar(d,edge-.28,height+.022,.13,.03,2.4,lanePaint)
+   if(u>20)bar(d,edge-width+.28,height+.022,.13,.03,2.4,lanePaint)
   }
  }
  if(net?.access){
@@ -1116,7 +1108,7 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    const d=Math.min(m+1,L)
    bar(d,0,-.41,10.8,.8,2.45,roadMat)
    for(const side of [-1,1]){
-    bar(d,side*4.55,.026,.14,.03,2.4,white)
+    bar(d,side*4.55,.026,.14,.03,2.4,lanePaint)
     bar(d,side*5.16,.45,.35,.96,2.4,lining)
    }
    if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)
