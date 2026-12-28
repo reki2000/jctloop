@@ -59,7 +59,7 @@ export function choose(host,en,launch){
  $('search').oninput=filter;flip.onchange=list.onchange=update
  $('launch').onclick=()=>launch(+list.value,flip.checked,+begin.value)
  filter()
- onHighways(update)
+ onHighways(()=>{const chosen=begin.value;update();begin.value=chosen})
 }
 export function prepare(i,rev,paths,names,lessons,stops){
  const r=network[i],len=(r.path.length-1)*25
