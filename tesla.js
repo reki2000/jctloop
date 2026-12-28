@@ -1,12 +1,13 @@
 import {finish} from './auto-finish.js'
 import * as T from 'three'
+import {spokeGeometry,blurDisc} from './wheels.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // Original procedural mesh. Visual references only, Wikimedia Commons:
 // Tesla Model 3 (2023) Autofrühling Ulm IMG 9282 / IMG 9324;
 // Tesla Model 3 Performance (Facelift) – h 01012025. No photo assets.
 export function tesla(){
-  const car=new T.Group(), batches=new Map(), V=T.Vector3
+  const car=new T.Group(), body=new Map(), V=T.Vector3
   car.name='Model 3'
   const paint=finish(false,0xc32236),glass=finish(true,0x122235)
   const trim=new T.MeshStandardMaterial({color:0x0c1018,roughness:.32,metalness:.47})
@@ -14,6 +15,8 @@ export function tesla(){
   const silver=new T.MeshStandardMaterial({color:0xb6c2d1,roughness:.19,metalness:.78})
   const led=new T.MeshStandardMaterial({color:0x971023,emissive:0xff0a0a,emissiveIntensity:1.8})
   const white=new T.MeshBasicMaterial({color:0xfcfaff})
+  const hubs=car.userData.hubs=[]
+  let batches=body
   function push(g,mat,x=0,y=0,z=0){
     g.translate(x,y,z)
     if(!batches.has(mat))batches.set(mat,[])
@@ -55,18 +58,21 @@ export function tesla(){
         return [s*(x-.046)*u,y+.047*(1-u*u),z]
       })
     }
+    // Each wheel is a separate group about its axle so that it can turn.
     for(const z of [-1.438,1.438]){
-      let x=s*.808
-      push(new T.CylinderGeometry(.337,.337,.225,48).rotateZ(Math.PI/2),rubber,x,.337,z)
+      const hub=new T.Group(),x=0
+      hub.position.set(s*.808,.337,z);car.add(hub);hubs.push(hub)
+      batches=new Map()
+      push(new T.CylinderGeometry(.337,.337,.225,48).rotateZ(Math.PI/2),rubber,x,0,0)
       for(const [radius,thickness,m] of [[.294,.042,rubber],[.244,.012,silver],[.197,.011,trim]]){
-        push(new T.TorusGeometry(radius,thickness,10,48).rotateY(Math.PI/2),m,x+s*.095,.337,z)
+        push(new T.TorusGeometry(radius,thickness,10,48).rotateY(Math.PI/2),m,x+s*.095,0,0)
       }
-      push(new T.CylinderGeometry(.225,.225,.014,32).rotateZ(Math.PI/2),trim,x+s*.119,.337,z)
-      for(let a=0;a<10;a++){
-        const b=a*Math.PI/5
-        push(new T.BoxGeometry(.014,.19,.032).rotateX(b+.24),silver,x+s*.13,.337+.129*Math.cos(b),z+.129*Math.sin(b))
-      }
-      push(new T.CylinderGeometry(.057,.057,.02,20).rotateZ(Math.PI/2),trim,x+s*.137,.337,z)
+      push(new T.CylinderGeometry(.225,.225,.014,32).rotateZ(Math.PI/2),trim,x+s*.119,0,0)
+      push(spokeGeometry(.235,.014,.03),silver,x+s*.13,0,0)
+      push(new T.CylinderGeometry(.057,.057,.02,20).rotateZ(Math.PI/2),trim,x+s*.137,0,0)
+      compile(hub)
+      hub.add(blurDisc(.24,s,s*.1385))
+      batches=body
     }
     box(s*.851,.18,0,.052,.071,2.23,trim)
     for(const z of [-.14,.92])box(s*.898,.823,z,.023,.025,.174,trim)
@@ -141,12 +147,15 @@ export function tesla(){
       c.font='bold 155px Arial';c.fillStyle='#ddd';c.textAlign='center';c.fillText('T E S L A',256,172,494)
     })
   }
-  for(const [mat,parts] of batches){
-    mat.side=T.DoubleSide
-    const m=new T.Mesh(mergeGeometries(parts),mat)
-    m.name=mat===led?'brake':mat===glass?'glass':mat===paint?'paint':'detail'
-    m.castShadow=m.receiveShadow=mat!==led&&mat!==white
-    car.add(m)
+  function compile(group){
+    for(const [mat,parts] of batches){
+      mat.side=T.DoubleSide
+      const m=new T.Mesh(mergeGeometries(parts),mat)
+      m.name=mat===led?'brake':mat===glass?'glass':mat===paint?'paint':'detail'
+      m.castShadow=m.receiveShadow=mat!==led&&mat!==white
+      group.add(m)
+    }
   }
+  compile(car)
   return car
 }

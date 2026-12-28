@@ -39,11 +39,18 @@ export function advance(cars,d,dt,gates=[],player=null){
   const key=stream(a,cars,player)
   const front=leaders.get(key)
   let accel=1.7*(1-(a.v/a.cruise)**4),limit=Infinity
+  // The auto demo also occupies its lane, so vehicles behind it keep back.
+  if(player?.blocks&&a.d<player.d&&player.blocks(a)){
+   const gap=player.d-a.d-(player.length+a.length)*.5
+   const desired=4+Math.max(0,a.v+a.v*(a.v-player.v)/4.5)
+   accel-=1.7*(desired/Math.max(1,gap))**2
+   limit=Math.max(a.d,player.d-(player.length+a.length)*.5-2)
+  }
   if(front){
    const gap=front.d-a.d-(front.length+a.length)*.5
    const desired=5+Math.max(0,a.v*1.5+a.v*(a.v-front.v)/4.5)
    accel-=1.7*(desired/Math.max(1,gap))**2
-   limit=front.d-(front.length+a.length)*.5-5
+   limit=Math.min(limit,front.d-(front.length+a.length)*.5-5)
   }
   if(a.trip&&a.trip.b!==null&&a.d>a.trip.end+120){a.trip=null;a.reserved=false}
   if(a.trip&&key===a.trip&&a.trip.b!==null){

@@ -13,6 +13,13 @@ const lampMat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const block=new T.BoxGeometry()
 const axle=new T.CylinderGeometry(1,1,1,24).rotateZ(Math.PI/2)
 const templates=[]
+const radii=[.32,.277,.415,.35,.505,.338]
+function axles(k){
+  const l=dimensions[k][1]/2
+  return k===4?[-l+1.35,-l+3.1,l-3.05,l-1.75]:k===2?[-l+1.1,l-1.7]:[-l*.62,l*.61]
+}
+// Where trafficWheels places the turning spokes over each static rim.
+export const wheels=dimensions.map(([width],k)=>({x:width/2+.026,radius:radii[k],z:axles(k)}))
 
 // Compile the painted surfaces and self-lit details into four shared batches per vehicle.
 // Repeated traffic shares immutable meshes, with independent transforms.
@@ -59,20 +66,15 @@ function build(k){
     }
     for(let j=1;j<last.length-1;j++)for(const p of [last[0],last[j],last[j+1]])vertex(...p,c)
   }
-  const radius=[.32,.277,.415,.35,.505,.338][k]
-  const wheelZ=truck?(k===4?[-l+1.35,-l+3.1,l-3.05,l-1.75]:[-l+1.1,l-1.7]):[-l*.62,l*.61]
+  const {radius,z:wheelZ}=wheels[k]
   part(0,.029,0,width*.98,.02,length*.98,0x080c15,true)
   part(0,radius,0,width*.81,radius*.68,length*.88,tyre)
   for(const s of [-1,1]){
     for(const z of wheelZ){
       part(s*(w-.123),radius,z,.245,radius,radius,tyre,false,axle)
       part(s*(w+.002),radius,z,.016,radius*.64,radius*.64,chrome,false,axle)
-      part(s*(w+.013),radius,z,.016,radius*.43,radius*.43,graphite,false,axle)
-      for(let j=0;j<8;j++){
-        const a=j*Math.PI/4
-        part(s*(w+.037),radius*(1+.32*Math.cos(a)),z+radius*.32*Math.sin(a),.022,.027,.027,chrome,false,axle)
-      }
-      part(s*(w+.025),radius,z,.027,radius*.2,radius*.2,chrome,false,axle)
+      part(s*(w+.013),radius,z,.016,radius*.57,radius*.57,graphite,false,axle)
+      part(s*(w+.028),radius,z,.027,radius*.2,radius*.2,chrome,false,axle)
     }
   }
   if(truck){

@@ -169,3 +169,40 @@ dialog{overflow-y:auto;overscroll-behavior:contain}
 .merges summary{cursor:pointer;padding:12px 2px;color:#a7edff;font-weight:700}
 .merges button{padding:8px 3px;font-size:14px}
 .merges button small{display:block;margin-top:4px;color:#a6d4e6;font-size:.85em}
+
+/* Title: centred wordmark over the car, one row of equal buttons below. */
+.lobby #splash{left:0;top:0;width:100%;height:100%;padding:clamp(18px,8vh,90px) 4vw clamp(40px,7vh,72px);align-items:center;justify-content:space-between}
+.wordmark{text-align:center}
+.overline{margin:0;white-space:nowrap}
+h1{font-size:min(18vw,34vh);line-height:.92;margin:.04em 0 0;white-space:nowrap;text-shadow:0 .03em .22em #030916b0}
+.lobby #shade{background:linear-gradient(#040913d0,#04091352 38%,transparent 55%,#040b19c8)}
+#menu{--row:84px;grid-template-columns:repeat(4,1fr);grid-auto-rows:var(--row);gap:12px;width:min(92vw,1080px)}
+.lobby #menu button{display:flex;align-items:center;justify-content:space-between;height:var(--row);min-width:0;padding:0 20px;font-size:clamp(14px,1.25vw,18px);overflow:hidden;white-space:nowrap}
+#menu button:after{float:none}
+.lobby #menu #garage{padding:0 16px 0 0;background:#0b1626d9}
+#garage canvas{align-self:stretch;flex:1;min-width:0;width:0;height:100%;-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+#garage span{flex:none;width:4.4em;line-height:1.3}
+#menu #garage small{display:block;float:none;margin:0;color:#b9c9d9;font:inherit;font-size:.72em}
+#garage b{display:block}
+#garage:after{margin-left:4px}
+#listen{left:0;width:100%;max-width:none;text-align:center;bottom:clamp(12px,2.4vh,24px)}
+nav button,.lobby nav button{display:grid;place-items:center;width:44px;min-width:0;height:44px;padding:0;font-size:15px;line-height:1}
+nav button svg{display:block;width:21px;height:21px}
+#home{font-size:0}
+@media(max-aspect-ratio:4/5){
+ .lobby #splash{top:0;width:100%;height:100%;padding:max(84px,12vh) 5vw 58px}
+ .lobby #menu{--row:68px;width:100%;grid-template-columns:1fr 1fr;gap:9px}
+ .lobby #menu button{padding:0 14px;font-size:14px}
+ h1{font-size:25vw}
+ #listen{bottom:20px}
+}
+@media(max-height:550px){
+ .lobby #splash{left:0;padding:16px 4vw 18px}
+ .lobby #menu{--row:58px;width:92vw;gap:8px}
+ .lobby #menu button{padding:0 13px;font-size:13px}
+ h1{font-size:min(17vw,40vh)}
+}
+@media(max-width:900px),(max-height:550px){nav button,.lobby nav button{width:36px;height:36px;font-size:13px}nav button svg{width:18px;height:18px}}
+@media(max-width:365px){nav button{width:30px}}
+/* The synthetic slant pushes the glyphs right of their box. */
+.wordmark h1{transform:translateX(-.09em)}

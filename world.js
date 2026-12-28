@@ -26,7 +26,8 @@ import {tomeiScenery,mountainBores} from './tomei.js'
 import {tesla} from './tesla.js'
 import {pins} from './pins.js'
 import {decks} from './carriageways.js'
-import {vehicle,dimensions} from './fleet.js'
+import {vehicle,dimensions,wheels} from './fleet.js'
+import {spokeGeometry,blurDisc,rollPlayer,trafficWheels} from './wheels.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math,V=T.Vector3
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,6000),renderer=new T.WebGLRenderer({antialias:true})
@@ -159,7 +160,8 @@ function car(){
   const hub=new T.Group();hub.position.set(side*.932,.35,z);group.add(hub);spinners.push(hub)
   const tire=add(new T.CylinderGeometry(.35,.35,.274,40),rubber,hub);tire.rotation.z=PI/2
   const rim=add(new T.TorusGeometry(.251,.018,6,36),alloy,hub);rim.rotation.y=PI/2;rim.position.x=side*.144
-  for(let j=0;j<7;j++)box(hub,side*.145,0,0,.016,.027,.498,alloy).rotation.x=j*PI/7
+  add(spokeGeometry(.25,.016,.032),alloy,hub).position.x=side*.145
+  hub.add(blurDisc(.25,side,side*.1545))
   const arch=add(new T.TorusGeometry(.39,.034,8,28,PI),body,group);arch.rotation.y=PI/2;arch.position.set(side*1.022,.35,z)
  }
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
@@ -194,6 +196,58 @@ function shadeCar(group){
 }
 shadeCar(vela);shadeCar(model3)
 
+// Title screen turntable. It borrows a corner of the main drawing buffer
+// before the frame is drawn, so no second WebGL context is needed.
+let showroom
+function buildShowroom(){
+ const stage=new T.Scene(),view=new T.PerspectiveCamera(24,2,.1,50)
+ stage.background=new T.Color(0x0b1626)
+ stage.environment=cityReflection;stage.environmentIntensity=1.25
+ const key=new T.DirectionalLight(0xfff2df,3.2),back=new T.DirectionalLight(0x9fc4ff,2)
+ key.position.set(4,6,7);back.position.set(-6,3,-4)
+ stage.add(new T.HemisphereLight(0xddecff,0x34405a,2),key,back)
+ const ring=add(new T.RingGeometry(2.62,2.68,72).rotateX(-PI/2),flat(0xd4ff36),stage)
+ ring.position.y=-.01
+ add(new T.CircleGeometry(2.62,72).rotateX(-PI/2),flat(0x17263c),stage).position.y=-.015
+ const cars=[vela,model3].map(source=>{
+  const copy=source.clone()
+  copy.position.set(0,0,0);copy.rotation.set(0,0,0)
+  const hidden=[]
+  copy.traverse(m=>{
+   if(m.isSprite||m.name==='blur')hidden.push(m)
+   // Own materials keep the two scenes from recompiling shared shaders.
+   else if(m.isMesh){m.material=m.material.clone();if(m.material.envMap)m.material.envMap=null}
+  })
+  for(const m of hidden)m.removeFromParent()
+  stage.add(copy)
+  return copy
+ })
+ return {stage,view,cars}
+}
+export function turntable(canvas,ev,seconds){
+ if(!canvas.clientWidth)return
+ showroom??=buildShowroom()
+ const {stage,view,cars}=showroom,buffer=renderer.domElement
+ const density=Math.min(devicePixelRatio,2)
+ const w=Math.min(buffer.width,Math.round(canvas.clientWidth*density))
+ const h=Math.min(buffer.height,Math.round(canvas.clientHeight*density))
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ cars.forEach((car,i)=>{car.visible=i===+ev;car.rotation.y=.6+seconds*.55})
+ view.aspect=w/h
+ // Keep the full length of the car in frame at any button proportion.
+ const distance=Math.max(7,2.95/(Math.tan(PI/15)*view.aspect))
+ view.position.set(0,.55+distance*.26,distance)
+ view.lookAt(0,.42,0);view.updateProjectionMatrix()
+ const ratio=renderer.getPixelRatio()
+ renderer.setViewport(0,0,w/ratio,h/ratio)
+ renderer.setScissor(0,0,w/ratio,h/ratio)
+ renderer.setScissorTest(true)
+ renderer.render(stage,view)
+ renderer.setScissorTest(false)
+ renderer.setViewport(0,0,innerWidth,innerHeight)
+ canvas.getContext('2d').drawImage(buffer,0,buffer.height-h,w,h,0,0,w,h)
+}
+
 const up=new V(0,1,0)
 sky.renderOrder=-100
 const ivory=flat(0xffe3ad),updateSkyline=skyline(scene)
@@ -214,6 +268,8 @@ const incoming=Array.from({length:10},(_,i)=>{
  for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
  return r
 })
+const rolling=trafficWheels(scene,8*(rivals.length+incoming.length))
+let lastElapsed=0
 const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
 for(const car of [...rivals,...incoming])shadeCar(car)
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
@@ -233,7 +289,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.21+.35*(1-day)
- for(const wheel of spinners)wheel.rotation.x=-d/.35
+ const dt=Math.min(.1,Math.max(0,elapsed-lastElapsed));lastElapsed=elapsed
+ rollPlayer(ev?model3.userData.hubs:spinners,v,dt,.345)
  const back=hood?.3:cam.aspect<.85?10:7.55
  cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
  cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
@@ -252,7 +309,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
     [9-f*2,3,1.7+f,.3,1.2]
   ][shot]
   cam.position.copy(at(d-distance*(portrait?1.45:1),side,y))
-  cam.lookAt(at(d+focus,x-(portrait?0:2.4),level))
+  cam.lookAt(at(d+focus,x,level))
   cam.fov=portrait?57:45
  }
  cam.updateProjectionMatrix()
@@ -270,7 +327,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
- spray.begin()
+ spray.begin();rolling.begin()
  spray.vehicle(player,ev?1.85:2,ev?4.72:4.6,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
@@ -279,7 +336,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))
-   const [w,l]=dimensions[(i+2)%dimensions.length]
+   const kind=(i+2)%dimensions.length,[w,l]=dimensions[kind]
+   rolling.vehicle(r,wheels[kind],25,dt,cam)
    spray.vehicle(r,w,l,25,false,z,-1,wet,day,elapsed,cam,localRain,i+1)
   }
  })
@@ -292,11 +350,12 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
   r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
   const [w,l]=dimensions[i%dimensions.length]
+  rolling.vehicle(r,wheels[i%dimensions.length],t.v,dt,cam)
   spray.vehicle(r,w,l,t.v,t.stop,t.d,1,wet,day,elapsed,cam,localRain,incoming.length+i+1)
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
- spray.end()
+ spray.end();rolling.end()
  updateSkyline(landmarkGrid,cam.position,day)
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.
@@ -344,6 +403,8 @@ export function retainWrap(path,split){
   matchesContinuation({path,start:0},m=>active.at(split+m))
 }
 export const at=(...args)=>active.at(...args)
+// True when a point moving along the visible track passed a painted joint.
+export const crossedJoint=(from,to)=>active.joints.some(m=>m>from&&m<=to)
 export function discardTrack(track){
  track.traverse(o=>{
   if(o.isInstancedMesh)o.dispose()
@@ -365,7 +426,7 @@ export function showTrack(next){
 // spline, height profile, sign bounds, lights and alternate branch.
 function* buildTrack(track,road,scenery){
  let landmarkGrid='local'
- const signFaces=[]
+ const signFaces=[],joints=[]
  let rotaryPlate=null
  let alternatePoint,branchPoint
  let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,lamps=[],long=false,layout,base=0
@@ -380,7 +441,7 @@ function* buildTrack(track,road,scenery){
   if(!soft&&child.material?.map?.userData.sign)renderer.initTexture(child.material.map)
   if(child.isMesh)yield
  }
- return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,select,cut:()=>cutGround(road[10])}
+ return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,joints,select,cut:()=>cutGround(road[10])}
 // The same asphalt, gore, signs and barriers remain visible on both
 // sides of the decision. Use the selected ribbon for camera and player.
 function select(link,split){
@@ -732,6 +793,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  // Transverse expansion joints at stable world intervals.
  for(let d=Math.ceil(origin/72)*72-origin;d<L;d+=72){
   if(open(d)||ranges.some(([a,b])=>origin+d>a&&origin+d<b))continue
+  joints.push(d)
   const w=widen(d)
   block(d,-w/2,.012,9.38+w,.017,.14,0x212934)
   block(d+.09,-w/2,.012,9.38+w,.017,.035,0x899398)

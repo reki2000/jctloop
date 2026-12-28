@@ -4,7 +4,7 @@ import {tesla} from './tesla.js'
 
 function checkFinish(group){
  for(const name of ['paint','glass']){
-  const part=group.children.find(m=>m.material.name===name)
+  const part=group.children.find(m=>m.material?.name===name)
   assert(part?.material.isMeshPhysicalMaterial,name)
   assert(part.material.clearcoat>0)
   const {position,normal}=part.geometry.attributes

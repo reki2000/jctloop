@@ -125,15 +125,44 @@ export function facadeMaterial(){
       float seed=vStyle.x,kind=floor(vStyle.y+.5),variant=vStyle.w;
       // Curtain-wall tower, apartment balconies, ribbon-window office, hotel.
       vec2 size=kind<.5?vec2(2.95,3.87):kind<1.5?vec2(4.4,3.12):kind<2.5?vec2(4.8,3.61):vec2(2.84,3.18);
-      vec2 bays=max(vec2(1.),floor(span/(size*(.93+.14*variant))+.5));
-      vec2 coords=p/span*bays;
+      size*=.93+.14*variant;
+      // Windows stop short of the corners and the parapet. Between them the
+      // bays sit in groups separated by blank structural piers.
+      float side=kind<.5?.75:kind<1.5?1.5:kind<2.5?1.7:1.9;
+      float crown=(kind<.5?1.5:kind<1.5?1.35:kind<2.5?1.8:2.1)+.7*variant;
+      float pier=kind<.5?.3:kind<1.5?.55:kind<2.5?1.15:.8;
+      float per=kind<.5?6.:kind<1.5?2.:kind<2.5?3.:2.;
+      side=min(side,span.x*.16);crown=min(crown,span.y*.2);
+      // Party walls keep one narrow stairwell column of windows.
+      if(span.x<13.&&fract(seed*7.77)>.5)side=max(side,(span.x-size.x-pier)*.5);
+      vec2 inner=span-vec2(2.*side,crown);
+      float modules=max(1.,floor(inner.x/(per*size.x+pier)+.5));
+      if(modules<1.5)per=max(1.,floor((inner.x-pier)/size.x+.5));
+      float module=inner.x/modules;
+      float along=(p.x-side)/module,group=floor(along);
+      float local=(along-group)*module-pier*.5;
+      vec2 cell=vec2((module-pier)/per,inner.y/max(1.,floor(inner.y/size.y+.5)));
+      vec2 coords=vec2(group*per+local/cell.x,p.y/cell.y);
       vec2 offset=floor(127.*vec2(seed,variant));
       vec2 tile=(coords+offset)/16.;
-      vec2 dx=dFdx(tile),dy=dFdy(tile);
+      // Piers make the coordinates jump, so take derivatives from metres.
+      vec2 dx=dFdx(p)/cell/16.,dy=dFdy(p)/cell/16.;
+      vec2 aa=max(fwidth(p),vec2(.008));
+      float glazed=clamp(min(local,module-pier-local)/aa.x+.5,0.,1.);
+      glazed=mix(glazed,1.-pier/module,smoothstep(.35,1.3,aa.x));
+      glazed*=clamp(min(p.x-side,span.x-side-p.x)/aa.x+.5,0.,1.)*clamp((inner.y-p.y)/aa.y+.5,0.,1.);
       vec2 sheet=vec2(mod(kind,2.),floor(kind*.5));
       vec3 masks=textureGrad(offices,(sheet+fract(tile))*.5,dx*.5,dy*.5).rgb;
+      // Tile and precast panel joints on the blank wall, faded by distance.
+      vec2 joint=abs(fract(vec2(p.x/1.6,p.y/cell.y*2.))-.5)*vec2(1.6,cell.y*.5);
+      float seams=1.-smoothstep(.012,.03+max(aa.x,aa.y),min(joint.x,joint.y));
+      float blank=.8-.22*seams*(1.-smoothstep(.04,.2,max(aa.x,aa.y)));
+      masks=mix(vec3(blank,0.,0.),masks,glazed);
       vec4 room=texture2D(occupants,(floor(coords)+offset+.5)/128.);
-      vec3 steel=kind<.5?vec3(.17,.25,.33):kind<1.5?vec3(.53,.48,.42):kind<2.5?vec3(.43,.48,.54):vec3(.61,.55,.46);
+      vec3 steel=kind<.5?mix(vec3(.2,.27,.34),vec3(.5,.54,.58),variant)
+        :kind<1.5?mix(vec3(.62,.58,.52),vec3(.44,.36,.3),variant)
+        :kind<2.5?mix(vec3(.42,.46,.5),vec3(.62,.62,.6),variant)
+        :mix(vec3(.42,.25,.17),vec3(.62,.54,.43),smoothstep(.35,.65,variant));
       vec3 tint=mix(vec3(.62,.83,1.05),vec3(1.12,.94,.77),variant);
       float up=clamp(p.y/span.y,0.,1.);
       float exposure=(.085+1.34*day)*vStyle.z*(.45+.55*up)*(1.-.31*rain);
@@ -162,7 +191,7 @@ export function facadeMaterial(){
       // The exterior atlas (frames, blinds and railings) stays on the glass.
       float detail=(1.-distant)*(1.-smoothstep(65.,175.,length(vEye)));
       if(detail>.001 && masks.g>.06 && abs(vFacing.y)<.5){
-        vec2 bay=span/bays;
+        vec2 bay=cell;
         vec3 tangent=vec3(-vFacing.z,0.,vFacing.x);
         vec3 ray=vec3(-dot(view,tangent),-view.y,max(.001,abs(dot(view,vFacing))));
         vec2 start=fract(coords)*bay;
@@ -188,13 +217,12 @@ export function facadeMaterial(){
       }
       vec3 surface=steel*exposure*masks.r+glass*masks.g;
       surface+=inside*masks.b*(.13+1.74*night+.59*dusk);
-      vec2 edge=min(p,span-p),aa=max(fwidth(p),vec2(.008));
-      float column=1.-smoothstep(.0,.1+aa.x,edge.x-.09-.16*seed);
-      float cap=1.-smoothstep(.21,.41+aa.y,edge.y);
-      float rib=1.-smoothstep(.07,.14+aa.y,abs(edge.y-.46));
-      float fade=1.-smoothstep(.25,1.6,max(aa.x,aa.y));
-      surface=mix(surface,steel*exposure,max(column,cap)*fade);
-      surface+=steel*exposure*1.2*rib*fade;
+      // Metal coping along the roof line with its shadow just below.
+      float below=span.y-p.y,fade=1.-smoothstep(.2,1.2,aa.y);
+      float coping=1.-smoothstep(.2,.24+aa.y,below);
+      float shadow=(1.-smoothstep(.3,.42+aa.y,below))*(1.-coping);
+      surface*=1.-.55*shadow*fade;
+      surface=mix(surface,steel*exposure*1.25,coping*fade);
       if(abs(vFacing.y)>.5||span.y<2.||span.x<.95)surface=steel*(.055+.55*day);
       diffuseColor.rgb=surface;
     `)
@@ -220,6 +248,23 @@ export function cityGeometry(data){
       cx+=row[i];cz+=row[i+1]
     }
     cx/=vertices.length;cz/=vertices.length
+    // A face runs between real corners. Collinear splits and the facets of
+    // curved walls share one run, so only its two ends get a blank margin.
+    function runs(ring){
+      const edges=ring.map(([a,b],i)=>{
+        const [c,d]=ring[(i+1)%ring.length]
+        return {a,b,c,d,w:Math.hypot(c-a,d-b)}
+      }).filter(e=>e.w>=.01)
+      const sharp=(e,f)=>((e.c-e.a)*(f.c-f.a)+(e.d-e.b)*(f.d-f.b))/(e.w*f.w)<.86
+      const first=Math.max(0,edges.findIndex((e,i)=>sharp(edges.at(i-1),e)))
+      let run
+      for(let k=0;k<edges.length;k++){
+        const e=edges[(first+k)%edges.length]
+        if(!k||sharp(edges[(first+k-1)%edges.length],e))run={length:0}
+        e.run=run;e.from=run.length;run.length+=e.w
+      }
+      return edges
+    }
     function prism(ring,base,h){
       const top=base+h
       let start=p.length/3
@@ -228,15 +273,14 @@ export function cityGeometry(data){
         p.push(a,top,b);n.push(0,127,0);uv.push(0,0);panel.push(1,1,seed)
         if(i>=2)index.push(start,start+i-1,start+i)
       }
-      for(let i=0;i<ring.length;i++){
-        const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length]
-        const dx=c-a,dz=d-b,w=Math.hypot(dx,dz)
-        if(w<.01)continue
+      for(const {a,b,c,d,w,run,from} of runs(ring)){
+        const dx=c-a,dz=d-b
         start=p.length/3
         p.push(a,base,b,c,base,d,c,top,d,a,top,b)
-        uv.push(0,0,1,0,1,1,0,1)
+        const u=from/run.length*65535,v=(from+w)/run.length*65535
+        uv.push(u,0,v,0,v,65535,u,65535)
         const nx=Math.round(127*dz/w),nz=Math.round(-127*dx/w)
-        for(let k=0;k<4;k++){n.push(nx,0,nz);panel.push(w,h,seed)}
+        for(let k=0;k<4;k++){n.push(nx,0,nz);panel.push(run.length,h,seed)}
         index.push(start,start+1,start+2,start,start+2,start+3)
       }
     }
@@ -252,7 +296,7 @@ export function cityGeometry(data){
     g.setIndex(index)
     g.setAttribute('position',new T.Float32BufferAttribute(p,3))
     g.setAttribute('normal',new T.Int8BufferAttribute(n,3,true))
-    g.setAttribute('uv',new T.Uint8BufferAttribute(uv,2))
+    g.setAttribute('uv',new T.Uint16BufferAttribute(uv,2,true))
     g.setAttribute('panel',new T.Float32BufferAttribute(panel,3))
     g.computeBoundingSphere()
     return g

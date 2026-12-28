@@ -44,14 +44,17 @@ const showAhead=navigatorPanel(document.querySelector('#ahead'),nextTrack)
 import {dimensions} from './fleet.js'
 import {powertrain,populate,advance,recycle,rotaryTraffic,mergeRotaryTraffic} from './driving.js'
 import {createEngine} from './engine.js'
-let transmission=powertrain(),motor,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
+import {createAvoidance} from './avoid.js'
+let avoid=createAvoidance()
+import {createJoints,wheelbase} from './joints.js'
+let transmission=powertrain(),motor,thump,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
 import {canSwitch,rotaryEntryStation} from './hakozaki-links.js'
 import {roadCount,hakoLinks,network,buildings,choose,prepare,quickRoutes} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
-import {city,draw,at,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
+import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
@@ -323,7 +326,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
 reset()
 function music(){
  if(!ctx){
- ctx=new AudioContext();motor=createEngine(ctx)}
+ ctx=new AudioContext();motor=createEngine(ctx);thump=createJoints(ctx)}
  if(ctx.state!=='running')ctx.resume().catch(()=>{})
 }
 function soundtrack(id,dt){
@@ -355,7 +358,7 @@ function start(demo,archive=false,course=null,lesson=false){
   tour.plan=tourProfile(tour,profile,fast)
  }
  historic=archive||idx===6&&network[rid].code==="Y"
- listenMode=false;musicPaused=false;auto=demo;reset(chapter)
+ listenMode=false;musicPaused=false;auto=demo;avoid=createAvoidance();reset(chapter)
  if(mergeLesson&&demo&&!fast)paceMerge(plan,chapter)
  mode='run';music();modal.close();ui()
 }
@@ -369,7 +372,9 @@ function ui(){
  document.body.className=mode==='title'?'lobby':mode==='run'?'playing':''
  el('race').textContent=t('ドライブ','Drive')
  el('tour').textContent=t('オートデモ','Auto demo')
- el('garage').innerHTML=t('車両','Vehicle')+'<small>'+(evCar?'Tesla Model 3':'VELA GT')+'</small>'
+ $('#garage small').textContent=t('車両','Vehicle')
+ $('#garage b').textContent=evCar?'Model 3':'VELA GT'
+ el('garage').title=t('クリックで車両を切り替え','Click to switch vehicle')
  el('jukebox').textContent=t('ミュージックモード','Music mode')
  el('exitMusic').textContent=t('メニューへ戻る','Back to menu')
  el('home').title=t('タイトルへ戻る','Title screen')
@@ -379,8 +384,8 @@ function ui(){
  for(const id of ['gear','rev','rpm'])el(id).hidden=evCar
  el('range').textContent=orientation()
  if(mode!=='run'||auto)drag.cancel()
- el('lang').textContent=t('EN','日本語')
- el('sound').innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'
+ el('lang').textContent=t('EN','日')
+ el('sound').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="'+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'
  el('pause').textContent=mode==='pause'?'▶':mode==='run'?'Ⅱ':'☰'
  el('returnTitle').hidden=mode!=='end'
  el('returnTitle').textContent=t('タイトルへ戻る','Back to title')
@@ -676,6 +681,7 @@ function unlock(){if(!ctx||ctx.state!=='running')music()}
 window.addEventListener('pointerdown',unlock,true)
 window.addEventListener('keydown',unlock,true)
 music()
+const turntableCanvas=$('#garage canvas')
 function titleFrame(now,dt){
  const elapsed=Math.max(0,now-showStarted)/1000,shot=Math.floor(elapsed/5)%5,f=(elapsed%5)/5
  const [start,light,rain]=[[10,.49,0],[1280,.05,.52],[3080,.98,0],[4520,.22,0],[850,.68,.75]][shot]
@@ -686,6 +692,7 @@ function titleFrame(now,dt){
  if(el('listen').textContent!==msg)el('listen').textContent=msg
  motor?.(false,0,0,0,false,0,0,true)
  playMusic(titleSong,dt,playing,ctx)
+ turntable(turntableCanvas,evCar,now/1000)
  draw(pos,1.55,23,0,light,rain,traffic.map((a,i)=>({...a,d:pos+22+i*48+f*(a.v-21)*5})),false,false,elapsed,false,false,en,evCar,shot,f)
 }
 el('go').onclick=()=>mode==='pause'?pauseGame():start(mode==='end'&&auto);el('demo').onclick=()=>options(true);el('settings').onclick=()=>options();el('pause').onclick=pauseGame;el('close').onclick=()=>modal.close();el('map').onclick=showMap;el('lang').onclick=()=>{en=1-en;ui()};el('sound').onclick=()=>{muted=!muted;ui()}
@@ -791,6 +798,7 @@ const westNotes={
  '太宰府IC':['福岡都市高速へ。半道橋方面へ進む','Take the Fukuoka Expressway to Hanmichibashi.'],
  '半道橋方面':['都市高速を降り、博多駅へ','Leave the expressway for Hakata Station.']
 }
+const blocked=a=>Math.abs(trafficPose(a,traffic.indexOf(a)).x-x)<(a.width+2)/2+.2
 function trafficPose(a,i,m=a.d){
  const p=pose(a,i,lanes.extra,m)
  if(visibleFork)p.x=approachCar(visibleFork,m-visibleFork.at,p.x,i)
@@ -802,11 +810,19 @@ function driveStep(dt){
  if(auto){
  const limit=demoLimit(plan,tour?tour.distance(d):d,v,dt,wet)
  gasOn=v<limit-.2;footBrake=v>limit+.5
- v=accelerate(plan,v,limit,fast,dt)
  const leaving=tour&&visibleFork&&d>=visibleFork.at&&d<visibleFork.at+165
  const target=leaving&&visibleFork.own===1?-2*visibleFork.side:
   tour&&choice&&d<=choice.at+120?tourLane(choice):2
- turn=parking?.approach?.(d)?clamp((-2-x)*1.4,-1,1):tour?clamp((target-x)*1.4,-1,1):x<1.98?clamp((2-x)*1.4):0
+ // Overtake only where the route leaves both lanes open.
+ const nearFork=choice&&d>choice.at-Math.max(320,v*6)||visibleFork&&d<visibleFork.at+330
+ const cars=traffic.flatMap((a,i)=>visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i)?[]:
+  [{d:a.d,v:a.v,length:a.length,width:a.width,x:trafficPose(a,i).x}])
+ const path=avoid({d,x,v,limit,brake:plan.brake,cars,want:target,must:!!choice&&choice.at-d<150,
+  hold:!!(nearFork||parking||idx===6&&network[rid].access)})
+ if(path.cap<v)footBrake=true
+ if(path.cap<=v)gasOn=false
+ v=Math.max(0,accelerate(plan,v,Math.min(limit,path.cap),fast,dt))
+ turn=parking?.approach?.(d)?clamp((-2-x)*1.4,-1,1):clamp((path.lane-x)*1.4,-1,1)
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,1000/3.6)}
  if(parkingQueue.length&&d>=parking.stop[0]+338)parking=parkingQueue.shift()
@@ -831,6 +847,9 @@ function driveStep(dt){
  if(!inside&&!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
  const before=d
  d+=v*dt
+ // Sound each painted joint as the front axle reaches it.
+ const axle=wheelbase/2-offset
+ if(!inside&&!muted&&ctx?.state==='running'&&crossedJoint(before+axle,d+axle))thump(v,localRain(d-offset,wet))
  if(parking?.enter(before,d,x)||inside){
   x=parking.point(d).x
   steer=0
@@ -876,7 +895,7 @@ function driveStep(dt){
  }
  if(idx===6&&network[rid].code.startsWith('HR'))addRotaryEntry(network[rid],traffic,d,auto,dimensions)
  dispatch(trips,traffic,d,v)
- advance(traffic,d,dt,gates,{d,x,v,length:4.7})
+ advance(traffic,d,dt,gates,{d,x,v,length:4.7,blocks:auto?blocked:null})
  for(const [i,a] of traffic.entries()){
   if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i))continue
   if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficPose(a,i).x)<1+a.width/2&&penalty<0){
