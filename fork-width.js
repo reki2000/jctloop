@@ -9,7 +9,9 @@ export function forkView(choice,link){
  const spec=sections[choice?.section||link.section]
  const target=link||(choice.shared?choice.left:choice.right||choice.left)
  const side=link?.side??choice.side
- return {shared:!!(link?.shared||choice?.shared),shift:spec.shift,closed:!!choice?.closed,section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
+ // A leg with a grade of its own is drawn on it before it is chosen, too.
+ const {spiral,slope,start}=target
+ return {taken:!!link,grade:link||!spiral&&!slope?null:{spiral,slope,start},shared:!!(link?.shared||choice?.shared),shift:spec.shift,closed:!!choice?.closed,section:choice?.section||link.section,at:link?.start??choice.at,path:link?link.alt:target.path.slice(target.start/25,target.start/25+13),
   side,nose:spec.nose,own:spec.lanes[side>0?0:1],other:spec.lanes[side>0?1:0]}
 }
 // Width available beyond the original centre line, toward the gore.

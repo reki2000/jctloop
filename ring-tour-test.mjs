@@ -23,7 +23,7 @@ for(const done of [false,null,0,...new Set(checkpoints.filter(m=>m!==complete))]
  const full=done!==false
  const tour=ringTour(roads,east,take,full,done===false?null:done)
  const {legs,path,length}=tour
- if(!done)assert.equal(length,!full?17000:done===null?280700:241650)
+ if(!done)assert.equal(length,!full?17000:done===null?280850:241725)
  if(done)assert(length<first.length)
  assert.deepEqual(path[0],path.at(-1))
  tour.ahead=tourStops(tour,l=>roads[l.rid].ev.map(([m,j,en])=>[l.rev?(l.points.length-1)*25-m:m,j,en]))

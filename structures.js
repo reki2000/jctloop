@@ -36,8 +36,8 @@ const {spacing,lining,liningPanel}=carriageway
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
 export function underground(options){for(const _ of tunnelStages(options)){} }
 export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,ramps=[]}){
- const entries=ramps.filter(r=>r.portal)
- const entryAt=m=>entryEnvelope(entries,m-offset)
+ // The lining steps out around every side ramp that meets the tunnel.
+ const entryAt=m=>entryEnvelope(ramps,m-offset)
  const mouth=d=>(fork?.section==='bayNine'||fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi')||fork?.section.startsWith('nishi'))&&d>=fork.at-15&&d<fork.at+165
  // A ramp leaves beside the portal, where the retaining walls would stand.
  const gore=(d,s)=>fork&&!fork.only&&s===fork.side&&d>=fork.at&&d<fork.at+330
@@ -57,14 +57,18 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
      for(let i=0;i<n;i+=2){
       const len=Math.min(2,n-i),q=d+i+len/2
       const {outer,inner,height,u}=entryAt(q)||{outer:-lining,inner:0,height:0,u:0}
-      bar(q,outer,4.9+height/2,.48,10.2-height,len+.5,wallLining)
-      bar(q,outer+.27,1.79+height,.08,.35,len+.33,slate)
+      // Turn each panel along the sweep so that the wall runs without steps.
+      const skew=(entryAt(q+1)&&entryAt(q-1))?Math.atan((entryAt(q-1).outer-entryAt(q+1).outer)/2):0
+      bar(q,outer,4.9+height/2,.48,10.2-height,len+.5,wallLining).rotateY(skew)
+      bar(q,outer+.27,1.79+height,.08,.35,len+.33,slate).rotateY(skew)
       const w=-outer-4.8
       bar(q,outer+w/2,9.85,w+.6,.6,len+.6,ceiling)
       bar(q,outer+.75,8.55,.24,.14,len+.1,lamps)
       if(u>98){
        bar(q,inner+.35,4.9+height/2,.42,10-height,len+.5,wallLining)
        bar(q,-lining,4.9,.52,10,len+.5,wallLining)
+       // The nose where the two linings part, and the far end of the ramp.
+       if(u<=100)bar(q,(inner+.35-lining)/2,4.9+height/2,-inner-.35-lining,10-height,.5,wallLining)
       }
      }
     }else{

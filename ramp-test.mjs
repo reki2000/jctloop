@@ -84,7 +84,7 @@ for(const s of approaches){
      assert(Math.abs(x-car.x)>w/2+.9,s.name+' wall at '+d)
      walls++
     }
-    return {rotateZ(){},translateX(){}}
+    return {rotateY(){},rotateZ(){},translateX(){}}
    }})
   assert(walls>0,s.name)
  }

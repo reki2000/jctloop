@@ -1,12 +1,16 @@
 import * as T from 'three'
 import {flat} from './kit.js'
+import {lampPosts,postAt} from './lamp-post.js'
 import {carriageway} from './cross-section.js'
 import {roadMat,wall,lanePaint} from './surfaces.js'
 const {line:edgeLine,lineWidth,half}=carriageway
 
 // Both carriageways: asphalt, edge lines, parapets, joints and girders.
 export function* roadDeck(plan){
- const {origin,L,at,layout,widen,ranges,shelters,open,fork,split,edge,added,gap,junctionTraits,joints,strip,walls,block,lamps}=plan
+ const {origin,L,at,layout,widen,ranges,shelters,open,fork,split,edge,added,gap,junctionTraits,joints,strip,walls,block,lamps,o,align,track}=plan
+ const posts=[]
+ // The post faces the traffic beside it, on either side of the road.
+ const post=(d,x,y,s)=>{align(o,d,x,y);o.scale.set(1,1,1);if(s<0)o.rotateY(Math.PI);o.updateMatrix();posts.push(o.matrix.clone())}
  yield* strip(-half,0,half,0,roadMat,18)
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
@@ -49,13 +53,14 @@ export function* roadDeck(plan){
  if(s<0&&(d+40)%400===0)yield
  if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
- block(d,s*half,1.05,.11,.55,.14,0x7b8183)
+ // A street light takes the place of a rail post.
+ const lit=(d+(s===1?20:0))%40===0
+ if(!lit)block(d,s*half,1.05,.11,.55,.14,0x7b8183)
  if(d%12===0)block(d,s*carriageway.delineator,.7,.12,.115,.27,0xffb229)
- if((d+(s===1?20:0))%40===0&&!shelters.some(([a,b])=>d+origin>=a&&d+origin<=b)){
+ if(lit&&!shelters.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(origin+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
- block(d,s*half,4,.19,8,.19,0x868c8e)
- block(d,s*4.35,8.32,1.54,.16,.19,0x868c8e,-s*.45)
- block(d,s*3.34,8.64,1,.09,.33,0xfff2bf)
+ post(d,s*(half+postAt),0,s)
+ block(d,s*3.34,8.66,.86,.05,.24,0xfff2bf)
  lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
  }}
  for(let d=0;d<L;d+=8){
@@ -65,9 +70,9 @@ export function* roadDeck(plan){
   if((d+origin)%40===0){
    if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x8b8d89)
    else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(junctionTraits.stack==='cover'&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x8b8d89)
-   if(x>10.8||y>0){block(d,x+4.95,y+4,.22,8,.22,0x868c8e)
-   block(d,x+4,y+8,2.15,.19,.3,0x868c8e)
-   block(d,x+3.68,y+7.87,1.4,.1,.24,0xffe8bc)}
+   if(x>10.8||y>0){post(d,x+5.2,y+.17,1)
+   block(d,x+3.37,y+8.83,.86,.05,.24,0xffe8bc)}
   }
  }
+ if(posts.length)track.add(lampPosts(posts))
 }

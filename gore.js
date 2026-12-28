@@ -2,6 +2,7 @@ import * as T from 'three'
 import {add,flat,tex,geometry} from './kit.js'
 import {carriageway} from './cross-section.js'
 import {noseClearance,extent,grade,onOtherLeg} from './fork-width.js'
+import {spiralHeight,rampHeight} from './ohashi.js'
 import {curveWall} from './curve-panels.js'
 import {roadMat,lanePaint,cushionMaterials} from './surfaces.js'
 const V=T.Vector3,up=new V(0,1,0),{line:edgeLine,lineWidth,half}=carriageway
@@ -12,16 +13,18 @@ export function* gore(plan){
  const {track,origin,L,at,level,correction,fork,split,edge,outerExit,exitOffset,junctionTraits,o,piece,lamps,walls}=plan
  if(!fork||split< -300||split>=L+50)return
  const samples=fork.path.slice(0,13)
- const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>{
+ // Legs that cross again soon after the nose need their height sooner.
+ const gap=(i,j)=>{const p=at(split+i*25);return Math.hypot(samples[j][0]-p.x,samples[j][1]-p.z)}
+ const crossing=samples.length>9&&[5,6,7,8,9].some(i=>[i-1,i,i+1].some(j=>gap(i,j)<9&&gap(3,3)>8))
+ const [rise,run]=crossing?[36,70]:[junctionTraits.level?fork.nose+25:fork.nose-12,150]
+ const alt=new T.CatmullRomCurve3(samples.map(([x,z,h,lift=0],i)=>{
   const m=i*25,station=fork.at+m
-  let y=level(station,h*.28)+correction(station)+grade(fork,m,fork.side)
+  const own=at(split+m).y
+  const plain=level(station,h*.28)+correction(station),{grade:ramp}=fork
+  let y=(ramp?rampHeight(ramp.slope,ramp.start+m,spiralHeight(ramp.spiral,ramp.start+m,plain)):plain)+grade(fork,m,fork.side)+lift
   // The sampled height of an unused connector is provisional. Keep both
   // edges of the painted gore level until the decks actually separate.
-  if(junctionTraits.level){
-   const shared=at(split+m).y
-   const t=T.MathUtils.clamp((m-fork.nose-25)/150,0,1)
-   y=shared+(y-shared)*t*t*(3-2*t)
-  }
+  y=own+(y-own)*T.MathUtils.smoothstep(m,rise,rise+run)
   return new V(x,y,z)
  }))
  function point(d,x,y,physical=false,centerline=false){
@@ -31,6 +34,20 @@ export function* gore(plan){
   const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
   p.y+=y-.03
   return p
+ }
+ // Where the legs meet again at nearly the same height, the drawn one stops.
+ // While it may still be chosen it is needed whole.
+ let end=300,apart=false
+ if(fork.taken)for(let m=fork.nose;m<300;m+=4){
+  const p=point(m,0,0,true),need=extent(m,fork.own,fork)+extent(m,fork.other,fork)+1.2
+  let near=Infinity,rise=0
+  for(let k=-60;k<=60;k+=4){
+   if(split+m+k<0||split+m+k>L)continue
+   const q=at(split+m+k),r=Math.hypot(p.x-q.x,p.z-q.z)
+   if(r<near){near=r;rise=Math.abs(p.y-q.y)}
+  }
+  if(near>need+1.5)apart=true
+  else if(apart&&near<need&&rise<4.8){end=m-8;break}
  }
  plan.branchPoint=point
  plan.alternatePoint=(d,x,h,i)=>d>=split&&d<=split+300&&onOtherLeg(fork,x,i)?point(d-split,x,h):at(d,x,h,false,true)
@@ -53,7 +70,7 @@ export function* gore(plan){
  }
  function ribbon(x,y,X,Y,mat,start,dashed=false){
   const points=[],uv=[]
-  for(let m=start;m<300;m+=4){
+  for(let m=start;m<end;m+=4){
    if(dashed&&(m%12||extent(m,fork.other,fork)<4.5))continue
    const a=point(m,x,y),b=point(m,X,Y),c=point(m+4,X,Y),e=point(m+4,x,y)
    for(const p of [a,b,c,a,c,e])points.push(p.x,p.y,p.z)
@@ -160,6 +177,6 @@ export function* gore(plan){
  for(const s of [-1,1]){
   const start=s===fork.side?0:fork.nose
   ribbon(s*edgeLine,.04,s*(edgeLine+lineWidth),.04,lanePaint,start)
-  yield* walls.stages(start,300,(m,x,h)=>point(m,s*(carriageway.far.wall+x),h),1,-.6)
+  yield* walls.stages(start,end,(m,x,h)=>point(m,s*(carriageway.far.wall+x),h),1,-.6)
  }
 }

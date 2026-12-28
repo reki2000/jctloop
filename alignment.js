@@ -61,10 +61,10 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
  const mountain=roadCode==='E1',longDrive=mountain&&spacing===75
  let profileRanges=ranges
  if(mountain){
-  ranges=mountainBores(longDrive?0:total,reverse)
+  ranges=mountainBores(total,reverse,longDrive)
   profileRanges=[]
   if(longDrive)for(const [m,len] of [[477000,1100],[531000,900],[794000,1900],[904000,1200]]){
-   const a=westDistance(m);ranges.push([a,a+len]);profileRanges.push([a,a+len])
+   const near=westDistance(m),a=reverse?total-near-len:near;ranges.push([a,a+len]);profileRanges.push([a,a+len])
   }
  }
  const depth=tunnelProfile(longDrive?'west':roadCode,total,reverse?profileRanges.map(([a,b])=>[total-b,total-a]):profileRanges)
@@ -81,12 +81,13 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
  if(spiral||slope)ranges.sort((a,b)=>a[0]-b[0])
  const shelters=rainShelters(roadCode,total,reverse,ranges)
  const level=(m,h)=>rampHeight(slope,m,spiralHeight(spiral,m,depth(reverse?total-m:m,bridgeElevation(roadCode,reverse?total-m:m,h))))
- const curve=new T.CatmullRomCurve3(path.map(([x,z,h],i)=>{
+ const curve=new T.CatmullRomCurve3(path.map(([x,z,h,lift=0],i)=>{
   const m=i*spacing+origin
   let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
   if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
   elevation=level(m,elevation)
   if(fork)elevation+=grade(fork,m-fork.at,-fork.side)
+  elevation+=lift
   if(outerExit&&fork.side>0){
    const a=path[Math.max(0,i-1)],b=path[Math.min(path.length-1,i+1)]
    const delta=exitOffset(m-fork.at)/Math.hypot(b[0]-a[0],b[1]-a[1])

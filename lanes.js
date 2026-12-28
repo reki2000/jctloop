@@ -63,3 +63,11 @@ export function kosugeLanes(lanes,code,rev,total,link){
   return Math.max(extra(m),laneWidth*smooth(t))
  }
 }
+
+// A right-hand leg starts with its left edge drawn in towards the gore. Open
+// the extra lanes only once that edge has reached its full width.
+export function legLanes(lanes,link){
+ if(link?.side!==-1||link.shared||link.shift)return
+ const extra=lanes.extra,open=link.start+228
+ lanes.extra=m=>m<open-300||m>open+150?extra(m):extra(m)*smooth((m-open)/150)
+}

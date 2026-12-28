@@ -33,7 +33,7 @@ export function arrivals(events,plan,d,v,run,wet,weather,fast){
 export function itinerary(ev,extra,L,reverse,west){
  const rest=extra.filter(r=>!r[3]||r[3]===(reverse?-1:1)).map(([s,j,e])=>[reverse?L-s:s,j,e,'rest'])
  const data=ev.filter(a=>!rest.some(b=>Math.abs(a[0]-b[0])<400&&/[SP]A/.test(a[1])))
- return [...data,...rest].filter(a=>a[0]>0&&a[0]<L-20).sort((a,b)=>a[0]-b[0]).concat([[L,west?'博多駅':'ゴール',west?'Hakata':'Finish','goal']])
+ return [...data,...rest].filter(a=>a[0]>0&&a[0]<L-20).sort((a,b)=>a[0]-b[0]).concat([[L,...west?reverse?['東京IC','Tokyo IC']:['博多駅','Hakata']:['ゴール','Finish'],'goal']])
 }
 function duration(t){
  const s=Math.max(1,Math.ceil(t)),two=x=>String(x).padStart(2,'0')

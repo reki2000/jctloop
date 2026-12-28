@@ -2,8 +2,10 @@ import {carriageway} from './cross-section.js'
 import {add,geometry} from './kit.js'
 import {roadMat,lanePaint} from './surfaces.js'
 // Emergency lay-bys widen the deck and carry the parapet around them.
+// How far an emergency bay widens the road, by distance from its middle.
+export const bayWidth=u=>Math.max(0,Math.min(3.8,(46-Math.abs(u))*.19))
 export function* layBys({track,at,walls,bays}){
- const width=u=>Math.max(0,Math.min(3.8,(46-Math.abs(u))*.19))
+ const width=bayWidth
  for(const d of bays){
   yield
   const ribbon=(mat,edges,from,to,period)=>{

@@ -44,11 +44,11 @@ let base=[
 [3970,'浜崎橋JCT','Hamazakibashi JCT','C1',4,'浜松町駅の南東。汐留へはC1を北上、南は羽田方面','Southeast of Hamamatsucho. C1 turns north, Route 1 south.'],
 [5240,'汐留 出口','Shiodome Exit','C1',5,'汐留駅の東。内回りは出口、外回りは入口','East of Shiodome. Exit on the inner loop, entry on the outer loop.']]
 let south=[...base.slice(0,5),[3970,'浜崎橋JCT','Hamazakibashi JCT','1',4,'浜松町駅の南東で1号羽田線へ。南へ進む','Take Route 1 south, southeast of Hamamatsucho.']]
-export function events(i){
+export function events(i,back=false){
  if(i===0)return base
  if(i===1)return [...south,[4620,'芝浦JCT','Shibaura JCT','1',11,'日の出駅を過ぎたら台場線と分岐。1号線を南下','After Hinode, stay on Route 1 as Route 11 branches off.'],[5310,'芝浦 出入口','Shibaura Ramps','1',6,'田町駅の南東。芝浦は上下線とも出入口あり','Southeast of Tamachi. Ramps serve both directions.']]
  if(i===2)return [...base.slice(0,2),[1830,'一ノ橋JCT','Ichinohashi JCT','2',2,'麻布十番駅付近から2号線で南へ','Take Route 2 south near Azabu-juban.'],[2850,'古川橋付近','Furukawabashi','2',7,'白金高輪駅の北を西へ','Westbound, north of Shirokane-takanawa.'],[3760,'天現寺 出口','Tengenji Exit','2',14,'広尾駅の南東。下りは出口、上りは入口','Southeast of Hiro-o. Exit outbound, enter inbound.'],[5410,'目黒 出口','Meguro Exit','2',13,'目黒駅の北東。下りは出口、上りは入口','Northeast of Meguro. Exit outbound, enter inbound.']]
  if(i===3)return [[720,'高樹町 入口','Takagicho Entry','3',10,'表参道駅の南東。上りは入口、下りは出口','Southeast of Omotesando. Enter inbound, exit outbound.'],[1750,'六本木付近','Roppongi','3',9,'六本木駅付近から六本木通りに沿って北東へ','Head northeast along Roppongi-dori near the station.'],[2500,'谷町JCT','Tanimachi JCT','C1',0,'六本木一丁目駅の北でC1内回りに合流','Join C1 north of Roppongi-itchome toward Iikura.'],...base.slice(1).map(e=>[e[0]+1925,...e.slice(1)])]
  if(i===4)return [...south,[4620,'芝浦JCT','Shibaura JCT','11',11,'日の出駅の南で1号線から11号台場線へ','South of Hinode, take Route 11 toward Daiba.'],[5700,'レインボーブリッジ','Rainbow Bridge','11',12,'芝浦ふ頭駅の先で東に曲がり、お台場方面へ','Turn east past Shibaura-futo toward Odaiba.']]
- return westernEvents()
+ return westernEvents(back?(W.length-1)*75:0)
 }

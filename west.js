@@ -161,8 +161,14 @@ const branches=`
 1150425 月隈 Tsukiguma 福岡都市高速環状線 Fukuoka-Loop
 `
 const through=m=>m<346695?['E1','東名','Tomei']:m<518100?['E1','名神','Meishin']:m<1056300?['E2A','中国道','Chugoku']:m<1065675?['E2A','関門道','Kanmon']:m<1145175?['E3','九州道','Kyushu']:m<1150425?['2','都市高速2号','Route 2']:['C','環状線','Loop']
+const back={
+ '半道橋':['環状線から都市高速2号へ','Take Route 2 from the loop'],
+ '太宰府':['都市高速から九州道へ　関門方面','Join the Kyushu Expressway for Kanmon'],
+ '小牧':['名神から東名へ　東京方面','Continue on the Tomei for Tokyo']
+}
 const lines=s=>s.trim().split('\n').map(r=>r.split(' '))
-export function westernEvents(){
+// total: length of the drive, given for the run back to Tokyo.
+export function westernEvents(total=0){
  const out=[
  [68300,'都夫良野トンネル','Toburano Tunnel','E1'],
  [136000,'由比海岸','Yui Coast','E1'],
@@ -171,11 +177,12 @@ export function westernEvents(){
  [1058625,'関門橋','Kanmon Bridge','E2A']]
  for(const [m,name,en] of lines(ramps)){
   const [code,road,english]=through(+m)
-  const entry=name.startsWith('+'),exit=name.startsWith('-'),ic=name.endsWith('SIC')?'SIC':'IC'
+  const entry=name.startsWith(total?'-':'+'),exit=name.startsWith(total?'+':'-'),ic=name.endsWith('SIC')?'SIC':'IC'
   const j=name.replace(/^[-+]/,'').replace(/SIC$/,'')
   let ja=entry?'入口合流':exit?'出口':'出入口',eng=entry?'Entry':exit?'Exit':'Ramps'
   const msg=entry?['本線に合流','Merge ahead']:['出口は'+j+'方面','Exit for '+en]
-  if(j==='半道橋')msg.splice(0,2,'ここで降りて博多駅へ','Exit here for Hakata Station')
+  if(total&&['半道橋','太宰府','小牧'].includes(j))msg.splice(0,2,...back[j])
+  else if(j==='半道橋')msg.splice(0,2,'ここで降りて博多駅へ','Exit here for Hakata Station')
   else if(j==='太宰府')msg.splice(0,2,'九州道から都市高速2号へ','Leave Kyushu for Route 2')
   else if(j==='小牧')msg.splice(0,2,'東名から名神へ　京都方面','Continue on Meishin for Kyoto')
   else if(j==='横浜青葉')msg.splice(0,2,'K7横浜北西線はここで分岐','K7 branches here')
@@ -188,5 +195,5 @@ export function westernEvents(){
   const suffix=['瀬田東','大山崎'].includes(j)?'JCT/IC':'JCT'
   out.push([+m,j+suffix,e+' '+suffix,code,null,road+'へ　'+other+'と分岐',english+' • Branch: '+en])
  }
- return out.sort((a,b)=>a[0]-b[0]).map(([d,...row])=>[westDistance(d),...row])
+ return out.map(([d,...row])=>[total?total-westDistance(d):westDistance(d),...row]).sort((a,b)=>a[0]-b[0])
 }

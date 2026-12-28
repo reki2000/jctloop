@@ -1,6 +1,7 @@
 import {finish} from './auto-finish.js'
 import * as T from 'three'
 import {coach} from './coach.js'
+import {exhaust} from './exhaust.js'
 import {liveries,cargoMaterial,cargoGeometry} from './liveries.js'
 import {spokeGeometry,blurDisc} from './wheels.js'
 
@@ -64,6 +65,12 @@ export function playerVehicle(k,color){
     face.position.x=s*.022
     hub.add(face,blurDisc(radius*.66,s,s*.034))
     group.add(hub);hubs.push(hub)
+  }
+  // Polished twin finishers either side of the skid plate.
+  if(k===6){
+    const rear=designs[k].rail.at(-1)[2]
+    group.add(exhaust([-1,1].flatMap(s=>[.55,.68].map(x=>({x:s*x,y:.304,z:rear+.15,r:.055,slash:.3,heat:false}))),
+      [-1,1].map(s=>({x:s*.615,y:.304,z:rear+.088,w:.142,h:.07}))))
   }
   return group
 }

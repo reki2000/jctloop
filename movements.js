@@ -4,7 +4,8 @@ import {sweep,flyover} from './sweep.js'
 // Traits of the generated forks. The far left lane leaves the Bayshore, which
 // has three lanes each way; elsewhere the ramp leaves from the left lane.
 export const movementSections={
- exit:{lanes:[1,2],nose:68},
+ // The second through lane opens only as fast as the ramp moves away.
+ exit:{lanes:[1,2],nose:74,widen:{from:0,start:32,length:50}},
  bayExit:{lanes:[1,2],nose:70,shift:4},
  // Four lanes each way around Kasai.
  wideExit:{lanes:[1,2],nose:78,shift:7.5},

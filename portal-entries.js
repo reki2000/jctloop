@@ -17,9 +17,9 @@ export function hasPortalEntry(code,label){
 // ramp and its traffic. Allow for the booth's two column bases.
 export function entryEnvelope(entries,m){
  for(const r of entries){
-  const u=r.from-m
+  const u=(m-r.from)*(r.dir??-1)
   if(u<0||u>r.length+4)continue
-  const {edge,width,height}=crossSection(Math.min(u,r.length),false)
+  const {edge,width,height}=crossSection(Math.min(u,r.length),r.linked)
   return {outer:Math.min(-carriageway.lining,edge-width-.91),inner:edge,height,u}
  }
 }

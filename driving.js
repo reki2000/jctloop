@@ -35,14 +35,29 @@ export function recycle(a,cars,d){
  a.d=Math.max(d+480,...cars.filter(b=>b!==a&&a.x===b.x).map(b=>b.d+80+a.length))
  a.v=a.cruise
 }
+// The player cannot pass while one car drives in front and another holds the
+// next lane, or while a junction ahead keeps the player in lane (held). The
+// one in front then pulls away until there is room.
+export function yielding(cars,player){
+ const swift=new Map()
+ if(!player||player.v<8)return swift
+ const own=a=>Math.abs(a.x-player.x)<1.9
+ const ahead=cars.filter(a=>!a.trip&&own(a)&&a.d>player.d&&a.d<player.d+110)
+ if(!ahead.length)return swift
+ const front=Math.min(...ahead.map(a=>a.d))
+ const beside=player.held?ahead[0]:cars.find(b=>!b.trip&&!own(b)&&b.d>player.d-16&&b.d<front+22)
+ if(beside)for(const a of ahead)swift.set(a,Math.min(40,Math.max(a.cruise,beside.cruise)+8))
+ return swift
+}
 // Process leaders before followers. A hard bound also protects against long frames.
 export function advance(cars,d,dt,gates=[],player=null){
  for(const a of cars)if(a.d<d-35||a.d>d+1150||(a.trip?.b===null&&a.d>=a.trip.end-8))recycle(a,cars,d)
- const leaders=new Map()
+ const leaders=new Map(),swift=yielding(cars,player)
  for(const a of [...cars].sort((a,b)=>b.d-a.d)){
   const key=stream(a,cars,player)
   const front=leaders.get(key)
-  let accel=1.7*(1-(a.v/a.cruise)**4),limit=Infinity
+  const wish=swift.get(a)
+  let accel=wish?3.4*(1-(a.v/wish)**4):1.7*(1-(a.v/a.cruise)**4),limit=Infinity
   // The auto demo also occupies its lane, so vehicles behind it keep back.
   if(player?.blocks&&a.d<player.d&&player.blocks(a)){
    const gap=player.d-a.d-(player.length+a.length)*.5

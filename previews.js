@@ -1,16 +1,9 @@
 import {drawHighways,onHighways} from './map-roads.js'
 // North-up thumbnails use the same sampled centreline as the simulation.
-export function preview(button,path,reverse=false,start=0,spacing=25,grid='network'){
- const canvas=document.createElement('canvas')
- canvas.width=300;canvas.height=168
- canvas.setAttribute('aria-hidden','true')
- const caption=document.createElement('span')
- caption.append(...button.childNodes)
- button.classList.add('withRoute')
- button.append(canvas,caption)
+export function routeMap(canvas){
  const g=canvas.getContext('2d')
- const route=reverse?[...path].reverse():path
- function render(m){
+ let shown
+ function render(route,m,spacing,grid){
   const points=route.slice(Math.min(route.length-2,Math.max(0,Math.floor(m/spacing))))
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
   const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y
@@ -39,9 +32,6 @@ export function preview(button,path,reverse=false,start=0,spacing=25,grid='netwo
   g.beginPath();g.moveTo(13,0);g.lineTo(-9,-10);g.lineTo(-5,0);g.lineTo(-9,10);g.closePath()
   g.strokeStyle='#081827';g.stroke();g.fillStyle='#d4ff36';g.fill();g.restore()
  }
- let shown=start
- const draw=m=>render(shown=m)
- draw(start)
- onHighways(()=>render(shown))
- return draw
+ onHighways(()=>{if(shown)render(...shown)})
+ return (route,start,spacing,grid)=>render(...shown=[route,start,spacing,grid])
 }
