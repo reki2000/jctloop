@@ -11,7 +11,7 @@ export function mergeApproaches(roads){
   ['1U','上野',true],['1H','勝島'],['2','目黒',true],['3','三軒茶屋',true],
   ['4','代々木',true],['5','護国寺',true],['6M','駒形',true],
   ['7','一之江',true],['9','木場',true],['9','塩浜'],['10','豊洲'],
-  ['B','磯子'],['K1','浜川崎',true],['K3','永田',true],['S1','加賀',true]
+  ['B','磯子'],['K1','浜川崎',true],['K3','永田',true],['S1','加賀',true],['6S','八潮',true]
  ].map(([code,name,reverse=false,translation])=>{
   const rid=roads.findIndex(r=>r.code===code),road=roads[rid]
   const [m,,english,,,stationJa,stationEn]=road.ev.find(e=>e[1]===name)

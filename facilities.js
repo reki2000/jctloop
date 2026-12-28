@@ -1,6 +1,9 @@
 // Approximate distances along the game's reference direction, in metres.
 // +/- restricts one-sided mainline plazas to the relevant carriageway.
 const plazas={
+ '6S':[[7050,'八潮','Yashio',-1]],
+ '3':[[11225,'用賀','Yoga',-1]],
+ '4':[[8925,'永福','Eifuku',-1]],
  E1:[[6500,'東京','Tokyo']],
  E17:[[5900,'新座','Niiza']],
  E20:[[24000,'八王子','Hachioji']],

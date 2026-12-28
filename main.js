@@ -16,7 +16,7 @@ import {kandabashi} from './kandabashi.js'
 import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
 import {parkingAccess} from './parking.js'
-let parking,hakoApproach
+let parking,hakoApproach,parkingQueue=[]
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions} from './junctions.js'
 import {tunnels} from './structures.js'
@@ -31,7 +31,7 @@ import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
 let gates=[]
 import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
-import {restStops} from './rest.js'
+import {restStops,hasParkingLane} from './rest.js'
 let guidance=[],evCar=false,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 import {municipalities} from './municipalities.js'
 let manualSong=null,currentSong=0,lap=1,markers=[]
@@ -81,7 +81,7 @@ function section(){
  const wrap=tour?tour.current.wrap:looping()?p:null
  const from=offset/spacing
  const renderPath=west?renderRoad(p,choice,wrap,from,from+4800/spacing+1):p
- let len=route(renderPath,markers.filter(e=>e[0]>=offset-300&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
+ let len=route(renderPath,markers.filter(e=>e[0]>=offset-400&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
  L=west?(p.length-1)*spacing:len
  landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork,hakoApproach?.access)
 }
@@ -202,8 +202,11 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx===6&&reverse))
  const pa=code.startsWith('HR')&&guidance.find(e=>e[1]==='箱崎PA')
+ parkingQueue=auto||pa||link?.stop?[]:guidance
+  .filter(e=>e[3]==='rest'&&e[0]-48>d&&hasParkingLane(code,e[1]))
+  .map(stop=>parkingAccess(stop,trips)).filter(Boolean)
  if(rerouting&&pa&&parking?.stop[0]===pa[0])parking.stop=pa
- else parking=pa?rotaryParking(pa,auto):parkingAccess(link?.stop,trips)
+ else parking=pa?rotaryParking(pa,auto):parkingAccess(link?.stop,trips)||parkingQueue.shift()
  if(pa)plan.parking=parking
  if(tour){
   const {start,end,base}=tour.current
@@ -704,6 +707,7 @@ function loop(now){
   }
  }
  if(idx===6&&network[rid].code==="HR")v=Math.min(v,30/3.6)
+ if(parkingQueue.length&&d>=parking.stop[0]+338)parking=parkingQueue.shift()
  const inside=parking?.active(d)
  if(inside){
   const limited=parking.speed(d,v,dt)

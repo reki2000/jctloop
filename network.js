@@ -1,3 +1,4 @@
+import {parkingLessons} from './rest.js'
 import {mergeApproaches} from './merge-practice.js'
 import {hakozakiLinks} from './hakozaki-links.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
@@ -205,5 +206,20 @@ export function quickRoutes(en,launch,demo=false){
   practice.lastChild.append(b)
  }
  box.querySelector('h3').after(practice)
+ if(!demo){
+  const parking=document.createElement('details')
+  parking.className='merges'
+  const lessons=parkingLessons(network)
+  const heading=en?'PA access · '+lessons.length+' approaches':'PAへの進入と本線復帰　'+lessons.length+'方向'
+  parking.innerHTML='<summary>'+heading+'</summary><div class="loopGrid"></div>'
+  parking.querySelector('summary').after(document.createTextNode(en?'Keep far left before the PA. Assisted return.':'分岐前に左端に寄せると、場内走行と本線復帰を補助します。'))
+  for(const {code,rid,reverse,name,english,start} of lessons){
+   const b=document.createElement('button')
+   b.textContent=code+'　'+(en?english+(reverse?' · Inbound':' · Outbound'):name+(reverse?' 上り':' 下り'))
+   b.onclick=()=>launch(rid,reverse,start)
+   parking.lastChild.append(b)
+  }
+  practice.after(parking)
+ }
  return box
 }

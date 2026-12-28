@@ -1,4 +1,5 @@
-import {advanceSign,directionSign,exitSign,takebashi} from './guide-signs.js'
+import {hasParkingLane} from './rest.js'
+import {advanceSign,directionSign,exitSign,takebashi,parkingSign} from './guide-signs.js'
 import {skyline,sites} from './landmarks.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
@@ -617,9 +618,9 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
- const pa=events.find(e=>e[3]==='rest'&&/^辰巳(第一|第二)PA$/.test(e[1]))
+ const parkingBays=events.filter(e=>e[3]==='rest'&&(/^辰巳(第一|第二)PA$/.test(e[1])||hasParkingLane(roadCode,e[1])))
  for(const {from,dir,linked,length,approach} of ramps){
-  const parkingBay=pa&&linked&&Math.abs(from+dir*length-pa[0]-145)<1
+  const parkingBay=linked&&parkingBays.some(pa=>Math.abs(from+dir*length-pa[0]-145)<1)
   const point=(u,lift,outer)=>{
    const {edge,width,height}=crossSection(u,linked)
    return at(from+dir*u,edge-outer*width,lift+height)
@@ -668,7 +669,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    parts.push([o.matrix.clone(),0xffbc36])
   }
  }
- if(pa){
+ for(const pa of parkingBays){
   const mid=pa[0]+145
   // Parking apron follows the curved deck between the two tapers.
   for(let i=-72;i<=72;i+=3){
@@ -803,6 +804,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    for(const h of [6.1,7.6])block(pos,center,h,10.7+widen(pos)-inset,.15,.32,0x8497ae)
   }
   const t=tex(1024,256,c=>{
+   if(j.endsWith("PA 入口")&&hasParkingLane(roadCode,j.slice(0,-3)))return parkingSign(c,j,e,badge==="300 m")
    if(exitNumber&&!j.includes('・'))return exitSign(c,j,e,exitNumber,badge.endsWith(' m')?badge:'')
    c.fillStyle=town?'#164a95':'#006846';c.fillRect(0,0,1024,256)
    c.strokeStyle=c.fillStyle='white';c.lineWidth=6;c.strokeRect(7,7,1010,242)

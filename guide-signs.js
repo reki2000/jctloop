@@ -84,3 +84,16 @@ export function exitSign(c,j,e,number,distance){
  }else arrow(c,360,25,-.53,165)
  c.restore()
 }
+
+export function parkingSign(c,j,e,advance){
+ c.save();c.scale(2,4/3);face(c)
+ c.fillRect(33,30,104,130)
+ c.fillStyle='#115398'
+ text(c,'P',85,139,121,96)
+ c.fillStyle='white'
+ text(c,j.replace(/PA 入口$/,''),248,90,59,193)
+ text(c,e,248,138,29,190)
+ arrow(c,370,32,-.54,advance?114:148)
+ if(advance)text(c,'300 m',420,164,32,139)
+ c.restore()
+}

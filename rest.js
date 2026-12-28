@@ -39,13 +39,15 @@ const west=[
  ...rows('6.2/吉志/Kishi -34.9/直方/Nogata +36.3/鞍手/Kurate 54.5/古賀SA/Koga 73.4/須恵/Sue',1065.77)
 ]
 
+// Separate the game tapers from adjacent ramps. These are diversion
+// points, not the coordinates of the buildings or measured ramp lengths.
 const network={
- '1H':rows('8.7/平和島/Heiwajima'),
- '3':rows('-11.2/用賀/Yoga'),
- '4':rows('-4.6/代々木/Yoyogi -9.95/永福/Eifuku'),
+ '1H':rows('+8.15/平和島/Heiwajima -8.25/平和島/Heiwajima'),
+ '3':rows('-10.95/用賀/Yoga'),
+ '4':rows('-4.6/代々木/Yoyogi -9.4/永福/Eifuku'),
  '5':rows('-5.85/南池袋/Minami-Ikebukuro -12.5/志村/Shimura'),
- '6M':rows('1/箱崎/Hakozaki -4.3/駒形/Komagata'),
- '6S':rows('+2.7/加平/Kahei -7.4/八潮/Yashio'),
+ '6M':rows('1/箱崎/Hakozaki -4.025/駒形/Komagata'),
+ '6S':rows('+2.15/加平/Kahei -6.775/八潮/Yashio'),
  // Tatsumi PA access depends on the incoming Bayshore ramp (city-links.js).
  '11':rows('-0.32/芝浦/Shibaura'),
  B:rows('17.4/大黒/Daikoku 39.7/大井/Oi -60.8/市川/Ichikawa'),
@@ -79,4 +81,19 @@ const network={
 export function restStops(idx,code){
   const list=idx===5?west.map(([m,...row])=>[westDistance(m),...row]):idx===6?network[code]:null
   return Array.isArray(list)?list.map(row=>row.slice()):[]
+}
+
+export function hasParkingLane(code,name){
+ return network[code]?.some(([,j])=>j===name)&&
+  ['1H','3','4','6M','6S'].includes(code)&&name!=='箱崎PA'
+}
+
+export function parkingLessons(roads){
+ return roads.flatMap(({code,path},rid)=>restStops(6,code)
+  .filter(([,j])=>hasParkingLane(code,j))
+  .map(([m,j,e,dir])=>{
+   const reverse=dir<0
+   const station=reverse?(path.length-1)*25-m:m
+   return {code,rid,reverse,station,name:j,english:e,start:Math.max(0,station-640)}
+  }))
 }

@@ -39,7 +39,7 @@ for(const dt of [.016,.13]){
 }
 
 import {rotaryEvents,rotaryParking} from './hakozaki.js'
-import {arrivals} from './navigation.js'
+import {arrivals,itinerary} from './navigation.js'
 const rotaryStop=rotaryEvents().find(e=>e[1]==='箱崎PA')
 assert(!rotaryParking(rotaryStop,false).enter(402,403,-2))
 for(const dt of [.016,.05,.13])for(const auto of [true,false]){
@@ -65,3 +65,36 @@ for(const dt of [.016,.05,.13])for(const auto of [true,false]){
  assert(!pa.active(d))
 }
 console.log('Hakozaki parking, stop, ETA and re-entry passed')
+
+import {parkingLessons,restStops} from './rest.js'
+
+import {facilities} from './facilities.js'
+import {rampType} from './interchanges.js'
+import {tunnels} from './structures.js'
+const roads=JSON.parse(readFileSync('public/network.json'))
+const lessons=parkingLessons(roads)
+assert.equal(lessons.length,8)
+for(const {rid,code,station,reverse,name,start} of lessons){
+ const road=roads[rid],total=(road.path.length-1)*25
+ const access=road.ev.flatMap(([m,j,e,,,,,,,,directions])=>{
+  if(!directions)return []
+  const kind=rampType(road,j,m,reverse,directions)
+  return kind?[[reverse?total-m:m,j,e,code,,,,,,kind]]:[]
+ })
+ const gates=facilities(code,total,reverse).filter(a=>a[3]==='toll')
+ const markers=itinerary([...access,...gates],restStops(6,code),total,reverse,false)
+ const stop=markers.find(e=>e[1]===name&&e[0]===station)
+ const {ramps}=junctions(markers,total,false)
+ const trips=itineraries(ramps,tunnels(code,total,reverse))
+ const pa=parkingAccess(stop,trips)
+ assert(pa&&start<station-48,name)
+ assert(pa.enter(station-49,station-47,-3.1))
+ assert(pa.active(station+145)&&!pa.active(station+338))
+ for(const [g] of gates)assert(g<station-48||g>station+338,name)
+ if(['八潮PA','用賀PA'].includes(name)){
+  const [g]=gates[0]
+  assert(start<g&&g<station)
+  assert(trips.some(t=>t.a===null&&t.b>start&&t.b<g))
+ }
+ if(name==='永福PA')assert(gates[0][0]>station+338)
+}

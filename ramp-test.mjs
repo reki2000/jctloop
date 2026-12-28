@@ -64,7 +64,7 @@ import {rampType} from './interchanges.js'
 import {tunnels,underground} from './structures.js'
 import roads from './public/network.json' with {type:'json'}
 const approaches=mergeApproaches(roads)
-assert.equal(approaches.length,28)
+assert.equal(approaches.length,29)
 for(const s of approaches){
  const r=roads[s.rid],length=(r.path.length-1)*25
  const row=r.ev.find(e=>e[1]===s.name)
