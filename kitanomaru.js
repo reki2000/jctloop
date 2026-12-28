@@ -2,15 +2,21 @@ import {entryEnvelope} from './portal-entries.js'
 import * as T from 'three'
 const mat=color=>new T.MeshLambertMaterial({color,flatShading:true})
 const bark=mat(0x473d36),slope=mat(0x415438),stone=mat(0x707777),joint=mat(0x495557)
-const palette=[0x173d32,0x2d5835,0x426d3a,0x597b40,0x244c31,0x668743].map(mat)
-const crown=new T.IcosahedronGeometry(1,1)
-const pos=crown.attributes.position
-for(let i=0;i<pos.count;i++){
- const u=new T.Vector3().fromBufferAttribute(pos,i)
- u.multiplyScalar(.96+.12*Math.sin(u.x*16+u.y*23+u.z*11))
- pos.setXYZ(i,u.x,u.y,u.z)
+const palette=[0x173d32,0x2d5835,0x426d3a,0x597b40,0x244c31,0x668743]
+const leaves=mat(0xffffff)
+function crownShape(detail,size){
+ const g=new T.IcosahedronGeometry(1,detail),pos=g.attributes.position
+ for(let i=0;i<pos.count;i++){
+  const u=new T.Vector3().fromBufferAttribute(pos,i)
+  u.multiplyScalar(size+.12*Math.sin(u.x*16+u.y*23+u.z*11))
+  pos.setXYZ(i,u.x,u.y,u.z)
+ }
+ g.computeVertexNormals()
+ return g
 }
-crown.computeVertexNormals()
+// The distant crown is slightly larger to keep the same silhouette.
+const crown=crownShape(1,.96)
+crown.userData.far=crownShape(0,1.07)
 // Depth of the cut varies continuously between the moat and the portals.
 export function cutDepth(m){
  const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))
@@ -25,7 +31,8 @@ export function* park({offset,length,total,reverse,model,bar,beam,at,random,spli
   beam(P(d,x,base-.8),top,.28+height*.023,bark)
   for(let i=0;i<5;i++){
    const a=i*1.57+seed,r=i===4?0:spread*.66
-   const leaf=model(crown,palette[Math.floor(random(seed+i)*5.99)])
+   const leaf=model(crown,leaves)
+   leaf.userData.tint=palette[Math.floor(random(seed+i)*5.99)]
    leaf.position.copy(top)
    leaf.position.x+=Math.sin(a)*r
    leaf.position.z+=Math.cos(a)*r
@@ -62,7 +69,8 @@ export function* park({offset,length,total,reverse,model,bar,beam,at,random,spli
     const height=7+random(seed+i*3)*9
     tree(d+i*2,x+s*(2+i*8+random(seed)*2),h+i*1.5,height,seed+i)
    }
-   const bush=model(crown,palette[Math.floor(random(seed+.3)*5)])
+   const bush=model(crown,leaves)
+   bush.userData.tint=palette[Math.floor(random(seed+.3)*5)]
    bush.position.copy(P(d,x,h+.3))
    bush.scale.set(2,1.2+random(seed),3.7)
   }

@@ -25,7 +25,7 @@ import {laneProfile,mergeAssist} from './lanes.js'
 let lanes
 import {nav,gestures,nextJunction,exits} from './map-view.js'
 import {sites} from './landmarks.js'
-import {convert,drawHighways} from './map-roads.js'
+import {convert,drawHighways,onHighways,setHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
@@ -58,7 +58,7 @@ import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
 import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
-import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
+import {paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
@@ -79,7 +79,10 @@ function advanceTour(){
 }
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
-city(data)
+// The scanned buildings only stand along the first five courses.
+fetch('./city.json').then(r=>r.json()).then(city)
+fetch('./highways.json').then(r=>r.json()).then(setHighways)
+onHighways(()=>{prev=-Infinity})
 const windows=stream(createTrack,discardTrack)
 const rotaryWindows=stream(createTrack,discardTrack)
 const returnWindows=new Map()

@@ -31,6 +31,8 @@ import {decks} from './carriageways.js'
 import {lineup} from './driving.js'
 import {vehicle,playerVehicle,dimensions,wheels} from './fleet.js'
 import {coach} from './coach.js'
+import {lampBatch} from './lamps.js'
+import {foliageTiles,fuse} from './scenery-batch.js'
 import {spokeGeometry,blurDisc,rollPlayer,trafficWheels} from './wheels.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math,V=T.Vector3
@@ -64,6 +66,7 @@ const buildings=facadeMaterial()
 let cityGroups=[]
 export function city(data){
  cityGroups=cityGeometry(data).map(g=>add(g,buildings))
+ for(const g of cityGroups)g.visible=!active?.long
 }
 function geometry(p,u){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));return g}
 const {roadMat,wall,paint:lanePaint,parapetMat,weather:surfaceWeather}=roadSurfaces(tex)
@@ -83,6 +86,7 @@ const cube=new T.BoxGeometry()
 function box(group,x,y,z,w,h,d,mat){let o=add(cube,mat,group);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
 const glowTex=tex(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'white');g.addColorStop(.15,'#ffffffe0');g.addColorStop(.38,'#ffffff48');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,128,128)})
 function glow(group,x,y,z,w,h,color){let o=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,blending:T.AdditiveBlending,depthWrite:false}));o.position.set(x,y,z);o.scale.set(w,h,1);group.add(o);return o}
+const lampLights=lampBatch(glowTex)
 const metal=(color)=>new T.MeshPhongMaterial({color,shininess:85,specular:0xaabbcc,side:T.DoubleSide})
 const cityEntry=metal(0xa23939),ringEntry=metal(0x225996)
 const black=metal(0x0c1020),red=flat(0xff1425),white=flat(0xfff7dc)
@@ -107,7 +111,7 @@ function car(){
   for(let j=0;j<10;j++)for(let i=0;i<16;i++){c.beginPath();c.arc(i*8+j%2*4,j*7,3,0,PI*2);c.stroke()}
  })
  grille.repeat.set(6,1)
- const meshMat=flat(0xffffff,grille)
+ const meshMat=flat(0xffffff,grille),ledMat=flat(0xffb896),pipeMat=metal(0x909aab)
  const trim=tex(512,256,c=>{c.fillStyle='#f0f2ea';c.fillRect(0,0,512,256);c.fillStyle='#17402e';c.textAlign='center';c.font='bold 62px sans-serif';c.fillText('品川  ３３０',256,78);c.font='bold 137px Arial';c.fillText('20-26',278,218);c.font='bold 56px sans-serif';c.fillText('わ',49,189)})
  const number=add(new T.PlaneGeometry(.365,.174),flat(0xffffff,trim),group);number.position.set(0,.465,2.298)
  box(group,0,.465,2.26,.4,.194,.064,black)
@@ -158,9 +162,9 @@ function car(){
  for(let j=0;j<2;j++){
  let x=side*(.55+j*.228)
  let ring=add(new T.TorusGeometry(.085,.021,10,36),red,group);ring.position.set(x,.69,2.3)
- let led=add(new T.TorusGeometry(.084,.007,8,36),flat(0xffb896),group);led.position.set(x,.69,2.32)
+ let led=add(new T.TorusGeometry(.084,.007,8,36),ledMat,group);led.position.set(x,.69,2.32)
  let bore=add(new T.CircleGeometry(.071,28),rubber,group);bore.position.set(x,.266,2.318)
- let pipe=add(new T.TorusGeometry(.071,.015,8,24),metal(0x909aab),group);pipe.position.set(x,.266,2.32)
+ let pipe=add(new T.TorusGeometry(.071,.015,8,24),pipeMat,group);pipe.position.set(x,.266,2.32)
  }
  lightBloom.push(glow(group,side*.68,.7,2.34,.94,.49,0xff1510))
  for(let z of [-1.46,1.46]){
@@ -173,7 +177,8 @@ function car(){
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
  }
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
- return group
+ for(const hub of spinners)fuse(hub)
+ return fuse(group)
 }
 const vela=car(),model3=tesla(),suv=playerVehicle(6,0x8fa6b8)
 vela.userData.hubs=spinners
@@ -282,7 +287,7 @@ const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
 for(const car of [...rivals,...incoming])shadeCar(car)
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
- const {at,align,base,lamps,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
+ const {at,align,base,foliage,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
  const [player,playerWidth,playerLength,radius]=garage[mine]
  for(const [car] of garage)car.visible=false
  for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
@@ -333,7 +338,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet);setWater(performance.now()/1000,day,wet)
  surfaceWeather(precipitation,day)
- for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
+ lampLights.update(day,elapsed)
+ for(const set of foliage)set.userData.lod(cam.position)
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
  spray.begin();rolling.begin()
@@ -437,7 +443,8 @@ function* buildTrack(track,road,scenery){
  const signFaces=[],joints=[]
  let rotaryPlate=null
  let alternatePoint,branchPoint
- let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,lamps=[],long=false,layout,base=0
+ const lamps=[],foliage=[]
+ let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,long=false,layout,base=0
  let samples=new Map()
  yield* route(...road)
  yield
@@ -449,7 +456,7 @@ function* buildTrack(track,road,scenery){
   if(!soft&&child.material?.map?.userData.sign)renderer.initTexture(child.material.map)
   if(child.isMesh)yield
  }
- return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,joints,select,cut:()=>cutGround(road[10])}
+ return {track,L,at,align,base,foliage,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,joints,select,cut:()=>cutGround(road[10])}
 // The same asphalt, gore, signs and barriers remain visible on both
 // sides of the decision. Use the selected ribbon for camera and player.
 function select(link,split){
@@ -857,7 +864,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  block(d,s*5,4,.19,8,.19,0x404b60)
  block(d,s*4.35,8.32,1.54,.16,.19,0x566178,-s*.45)
  block(d,s*3.34,8.64,1,.09,.33,0xfff2bf)
- let lamp=glow(track,0,0,0,3.3,2.5,0xffc175);lamp.position.copy(at(d,s*3.34,8.58));lamps.push(lamp)
+ lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
  }}
  for(let d=0;d<L;d+=8){
   if(d%400===0)yield
@@ -978,9 +985,8 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    for(const y of [-.12,.16])shell(.417,y,.135,2)
    shell(.425,.43,.08,3)
    for(const y of [.22,.35]){
-    const light=glow(track,0,0,0,.67,.67,0xffae12)
-    light.position.copy(middle);light.position.y+=y+.36
-    light.userData.warning=true;lamps.push(light)
+    const position=middle.clone();position.y+=y+.36
+    lamps.push({position,w:.67,h:.67,color:0xffae12,warning:true})
     o.position.copy(middle);o.position.y+=y+.36
     o.scale.set(.14,.1,.14);o.rotation.set(0,0,0);o.updateMatrix()
     parts.push([o.matrix.clone(),0xffc738])
@@ -1209,9 +1215,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
      block(m+.35,-5,1.81,.12,3.62,.13,0x899398)
      plate(m,-4.8,4.25,1.37,1.37,leftCurveWarning)
      for(const side of [-1,1]){
-      const lamp=glow(track,0,0,0,.56,.56,0xffb20a)
-      lamp.position.copy(at(m-.17,-4.8+side*.52,4.25+side*.52))
-      lamp.userData.warning=true;lamps.push(lamp)
+      lamps.push({position:at(m-.17,-4.8+side*.52,4.25+side*.52),w:.56,h:.56,color:0xffb20a,warning:true})
      }
     }
     for(const side of [-1,0,1]){
@@ -1292,6 +1296,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  }
  yield
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
+ if(lamps.length)track.add(lampLights.build(lamps))
  return L
 }
 function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null,hakoAccess=null){
@@ -1584,6 +1589,13 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null
  }
  for(const [mat,{geometry,items}] of groups){
   yield
+  if(geometry.userData.far){
+   for(const set of foliageTiles(items,geometry,geometry.userData.far,mat)){
+    if(set){track.add(set);foliage.push(set)}
+    yield
+   }
+   continue
+  }
    const m=new T.InstancedMesh(geometry,mat,items.length)
    for(let i=0;i<items.length;i++){
     if(i&&i%512===0)yield
