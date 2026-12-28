@@ -4,7 +4,7 @@ import {pins} from './pins.js'
 import {setFacadeLight} from './facade.js'
 import {setWater} from './water.js'
 import {matchesContinuation} from './road-window.js'
-import {scene,cam,renderer,sunDirection} from './stage.js'
+import {scene,cam,renderer,sunDirection,pace} from './stage.js'
 import {sunlight} from './sky.js'
 import {cutGround} from './ground.js'
 import {showCity,cullCity} from './town.js'
@@ -49,6 +49,7 @@ export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
  const {at,align,base,foliage,landmarkGrid,signFaces}=active
  const dt=Math.min(.1,Math.max(0,elapsed-lastElapsed));lastElapsed=elapsed
+ pace(dt)
  // Parking lanes follow their own path beside the main road.
  const point=parking&&((m,h)=>{
   const p=parking.point(m+base)
@@ -61,7 +62,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  const own=drive(mine,{place,x,v,steer,brake,day,hood,dt})
  aim({at,point,d,x,v,hood,shot,f})
  const precipitation=localRain(d,wet)
- sunlight(cam,at(d+9),day,wet,precipitation)
+ sunlight(cam,at(d+30),day,wet,precipitation)
  setFacadeLight(day,wet,sunDirection);setWater(performance.now()/1000,day,wet)
  surfaceWeather(precipitation,day)
  lampLights.update(day,elapsed)

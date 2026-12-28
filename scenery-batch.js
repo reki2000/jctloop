@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Foliage is split into tiles, so tiles behind the camera are culled and
 // distant ones use a simpler crown. Tiles share instances between levels.
-const tile=160,switchAt=110
+const tile=160,switches=[45,230]
 export function* foliageTiles(items,near,far,material){
  const tiles=new Map(),color=new T.Color()
  for(const o of items){
@@ -12,14 +12,15 @@ export function* foliageTiles(items,near,far,material){
  }
  for(const list of tiles.values()){
   yield
-  const full=new T.InstancedMesh(near,material,list.length),simple=new T.InstancedMesh(far,material,list.length)
+  const levels=[near,...far].map(g=>new T.InstancedMesh(g,material,list.length)),[full,...simple]=levels
   list.forEach((o,i)=>{o.updateMatrix();full.setMatrixAt(i,o.matrix);full.setColorAt(i,color.set(o.userData.tint))})
-  simple.instanceMatrix=full.instanceMatrix;simple.instanceColor=full.instanceColor
-  full.computeBoundingSphere();simple.boundingSphere=full.boundingSphere
-  const lod=new T.Group();lod.add(full,simple)
+  full.castShadow=true
+  full.computeBoundingSphere()
+  for(const s of simple){s.instanceMatrix=full.instanceMatrix;s.instanceColor=full.instanceColor;s.boundingSphere=full.boundingSphere}
+  const lod=new T.Group();lod.add(...levels)
   lod.userData.lod=eye=>{
-   const close=full.boundingSphere.distanceToPoint(eye)<switchAt
-   full.visible=close;simple.visible=!close
+   const d=full.boundingSphere.distanceToPoint(eye),level=switches.filter(s=>d>s).length
+   levels.forEach((m,i)=>m.visible=i===level)
   }
   yield lod
  }
