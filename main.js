@@ -77,6 +77,8 @@ let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=f
 city(data)
 const windows=stream(createTrack,discardTrack)
 const rotaryWindows=stream(createTrack,discardTrack)
+const returnWindows=new Map()
+let requestedReturn=null
 let stagedRotary=null
 let changeAt=Infinity,exitAt=null
 function requestSection(distance,next=choice,view=visibleFork,rolling=false){
@@ -108,7 +110,7 @@ function section(distance=d,rolling=false,next=null){
 }
 function prefetch(){
  if(idx<5)return
- const preparingRotary=prefetchRotary()
+ const preparingRotary=prefetchRotary()||prefetchReturns()
  if(exitAt===null){
   const f=pending[0],trigger=f?activate(f):Infinity
   const boundary=Math.min(trigger,changeAt)
@@ -130,14 +132,15 @@ function prefetchRotary(){
  const y=at(net.access.src.start-offset).y
  if(stagedRotary?.net!==net||Math.abs(stagedRotary.y-y)>1e-5){
   stagedRotary={net,y}
-  rotaryWindows.request(net,y,()=>{
-   const length=(net.path.length-1)*25,events=net.access.signs
-   const signs=itinerary(events,restStops(6,net.code),length,false,false).slice(0,-1)
-   return rotarySection(net,{start:rotaryEntryStation,y},events,signs,laneProfile(net.code,length))
-  })
+  rotaryWindows.request(net,y,()=>previewRotary(net,{start:rotaryEntryStation,y}))
  }
  rotaryWindows.advance(1.5)
  return true
+}
+function previewRotary(net,height){
+ const length=(net.path.length-1)*25,events=net.access.signs
+ const signs=itinerary(events,restStops(6,net.code),length,false,false).slice(0,-1)
+ return rotarySection(net,height,events,signs,laneProfile(net.code,length))
 }
 function rotarySection(net,height,events,signs,widths){
  const length=(net.path.length-1)*25,continuation=net.access.returnFork
@@ -150,8 +153,18 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  exitAt=null
  // Sample the outgoing surface before replacing the scene.
  if(!rerouting)joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
- const preparedRotary=link?.rotaryEntry&&stagedRotary?.net===network[rid]&&
-  Math.abs(stagedRotary.y-joinHeight.y)<=1e-5?rotaryWindows.takeReady():null
+ let preparedRotary=null
+ if(rerouting){
+  preparedRotary=returnWindows.get(network[rid])?.takeReady()
+  returnWindows.delete(network[rid])
+ }else{
+  for(const job of returnWindows.values())job.cancel()
+  returnWindows.clear()
+  requestedReturn=null
+  if(link?.rotaryEntry&&stagedRotary?.net===network[rid]&&Math.abs(stagedRotary.y-joinHeight.y)<=1e-5){
+   preparedRotary=rotaryWindows.takeReady()
+  }
+ }
  rotaryWindows.cancel()
  stagedRotary=null
  entryRoad=link?.rotaryLink?null:link||tour?.current.entry||null
@@ -672,13 +685,39 @@ function titleFrame(now,dt){
 }
 el('go').onclick=()=>mode==='pause'?pauseGame():start(mode==='end'&&auto);el('demo').onclick=()=>options(true);el('settings').onclick=()=>options();el('pause').onclick=pauseGame;el('close').onclick=()=>modal.close();el('map').onclick=showMap;el('lang').onclick=()=>{en=1-en;ui()};el('sound').onclick=()=>{muted=!muted;ui()}
 const returns=el('returns')
+function prefetchReturns(){
+ const current=idx===6&&network[rid],options=current?.access?.options
+ if(!options)return false
+ for(const [route,job] of returnWindows){
+  if(canSwitch(current,route,d))continue
+  job.cancel()
+  returnWindows.delete(route)
+ }
+ if(requestedReturn&&!canSwitch(current,requestedReturn,d))requestedReturn=null
+ const next=requestedReturn??options.find(route=>canSwitch(current,route,d)&&!returnWindows.get(route)?.ready())
+ if(!next)return false
+ let job=returnWindows.get(next)
+ if(!job){
+  job=stream(createTrack,discardTrack)
+  returnWindows.set(next,job)
+  job.request(next,0,()=>previewRotary(next,joinHeight))
+ }
+ job.advance(1.5)
+ if(next===requestedReturn&&job.ready())applyReturn(next)
+ return true
+}
 function selectReturn(i){
  if(mode!=='run'||modal.open||idx!==6)return
  const current=network[rid],next=current.access?.options[i]
  if(!canSwitch(current,next,d))return
+ requestedReturn=next
+ if(returnWindows.get(next)?.ready())applyReturn(next)
+ updateReturns()
+}
+function applyReturn(next){
+ requestedReturn=null
  rid=network.indexOf(next)
  reset(d,false,true,true)
- updateReturns()
 }
 const returnButtons=['向島','江戸橋','深川'].map((ja,i)=>{
  const b=document.createElement('button')
@@ -691,16 +730,18 @@ function updateReturns(){
  const current=idx===6&&network[rid],options=current?.access?.options
  if(!options&&!lastReturn)return
  const available=options?.map(next=>canSwitch(current,next,d))
- const key=options?[rid,en,...available].join():''
+ const key=options?[rid,en,options.indexOf(requestedReturn),...available].join():''
  if(lastReturn===key)return
  lastReturn=key
  returns.hidden=!available?.some(Boolean)
  if(returns.hidden)return
  returns.setAttribute('aria-label',t('箱崎・復帰先を選択','Hakozaki · Select return route'))
  returnButtons.forEach(({b,ja,english},i)=>{
-  b.textContent=t(ja,english)
+  const busy=requestedReturn===options[i]
+  b.textContent=t(ja,english)+(busy?'…':'')
   b.setAttribute('aria-label',options[i].access.target[en])
   b.setAttribute('aria-pressed',String(current===options[i]))
+  b.setAttribute('aria-busy',String(busy))
   b.disabled=!available[i]
   b.title=(i+1)+' · '+options[i].access.target[en]
  })

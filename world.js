@@ -1245,13 +1245,14 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
   for(let m=gate-105;m<gate;m+=6)bar(m,-2.66,.035,.18,.025,3.8,ivory)
  }
  if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
-  lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
+  yield* lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
    paint:{pavement:roadMat,white:lanePaint,grey:lining,blue:navy,amber:ivory,dark:slate}})
  }
  const entry601=rotaryEntry(net)
  if(entry601){
   // Follow the exact cross-section used for the merging vehicle.
   for(let u=1;u<160;u+=2){
+   if(u>1&&u%32===1)yield
    const {edge,width,height}=crossSection(u,false)
    const d=entry601-u
    bar(d,edge-width/2,height-.42,width+.12,.8,2.65,roadMat)
@@ -1265,6 +1266,7 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
   const {enter,leave,signs}=net.access
   for(let m=0;m<L;m+=2){
    if(m>=enter&&m<leave-2)continue
+   if(m&&m%64===0)yield
    const d=Math.min(m+1,L)
    bar(d,0,-.41,10.8,.8,2.45,roadMat)
    for(const side of [-1,1]){
@@ -1274,6 +1276,7 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
    if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)
   }
   for(const [m,j,e] of signs){
+   yield
    const d=m-12
    rotaryPlate(d,0,5.6,7.8,1.65,c=>{
     c.fillStyle=j==='箱崎PA'?'#174cb1':'#00613d';c.fillRect(0,0,512,192)
