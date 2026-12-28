@@ -1,7 +1,8 @@
 import {profile} from './limits.js'
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
-globalThis.fetch=async p=>({json:()=>JSON.parse(fs.readFileSync('public/'+p))})
+import {packFile} from './pack-plugin.js'
+globalThis.fetch=async p=>new Response(packFile(p.match(/(\w+)\.bin/)[1]))
 const {paths,events}=await import('./routes.js')
 for(let i=0;i<paths.length;i++){
  const west=i===5,ev=events(i)

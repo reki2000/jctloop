@@ -6,7 +6,7 @@ import {sites,skyline} from './landmarks.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
 import {facilities} from './facilities.js'
 import {entranceInfo} from './etc.js'
-import roads from './public/network.json' with {type:'json'}
+import roads from './data/network.json' with {type:'json'}
 const scene=new T.Scene(),update=skyline(scene)
 update('network',new T.Vector3(),1)
 for(const [i,g] of scene.children.entries()){

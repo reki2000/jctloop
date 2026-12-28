@@ -2,7 +2,7 @@ import {smoothRoad} from './centerline.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {CatmullRomCurve3,Vector3} from 'three'
-const data=name=>JSON.parse(readFileSync('public/'+name+'.json'))
+const data=name=>JSON.parse(readFileSync('data/'+name+'.json'))
 // Measure changes in heading every 5 m on the actual render spline.
 function chatter(p,spacing){
  const curve=new CatmullRomCurve3(p.map(([x,y])=>new Vector3(x,0,y)))

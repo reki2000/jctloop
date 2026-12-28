@@ -10,7 +10,7 @@ import {renderRoad,matchesContinuation,handoffStation,junctionHandoffDeadline} f
 import {approaches,follow} from './takebashi.js'
 import {kandabashi} from './junction-build.js'
 import {hakozakiLinks} from './hakozaki-links.js'
-const read=name=>JSON.parse(readFileSync('public/'+name+'.json'))
+const read=name=>JSON.parse(readFileSync('data/'+name+'.json'))
 const roads=buildRoadMap(read('network')),east=eastJunctions(roads)
 const {ring,bay,first,last,delta,index}=bayAlignment(roads)
 const take=approaches(roads),kanda=kandabashi(roads)

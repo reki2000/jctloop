@@ -10,7 +10,7 @@ import {ringTour,tourProfile,tourLane,tourStops} from './ring-tour.js'
 import {profile} from './limits.js'
 import {demoLimit,accelerate} from './navigation.js'
 
-const roads=buildRoadMap(JSON.parse(readFileSync('public/network.json')))
+const roads=buildRoadMap(JSON.parse(readFileSync('data/network.json')))
 // Course selection must never rewrite the network used by the next demo.
 for(const r of roads)Object.freeze(r.path)
 const east=eastJunctions(roads),take=approaches(roads)

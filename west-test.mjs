@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {westernEvents} from './west.js'
 import {restStops} from './rest.js'
 
-const [path,cuts]=JSON.parse(readFileSync(new URL('./public/west.json',import.meta.url)))
+const [path,cuts]=JSON.parse(readFileSync(new URL('./data/west.json',import.meta.url)))
 const cues=westernEvents()
 const suita=cues.find(e=>e[1]==='吹田JCT')
 assert.equal(suita[0],cuts[2])

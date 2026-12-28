@@ -5,7 +5,7 @@ import {carriageway} from './cross-section.js'
 const {laneWidth}=carriageway
 import {populate,advance} from './driving.js'
 import {dimensions} from './fleet.js'
-const network=JSON.parse(readFileSync('public/network.json'))
+const network=JSON.parse(readFileSync('data/network.json'))
 const cases={
  C1:[[2200,2],[10200,3],[11600,2],[13400,3]],
  C2:[[12500,4],[13500,2],[25600,4],[48200,3],[53000,4]],

@@ -15,7 +15,7 @@ assert(s.lane>widest/2,'trucks stay off the centre line')
 assert(s.lane+widest/2<s.line,'trucks stay inside the edge line')
 assert(s.limit+1<s.wall,'the player stops before the parapet')
 // Drivers and paint agree on lane positions wherever lanes are added.
-const roads=JSON.parse(readFileSync('public/network.json'))
+const roads=JSON.parse(readFileSync('data/network.json'))
 for(const r of roads)for(const reverse of [false,true]){
  const total=(r.path.length-1)*25,{extra}=laneProfile(r.code,total,reverse)
  for(let d=0;d<=total;d+=100)for(let i=0;i<12;i++){

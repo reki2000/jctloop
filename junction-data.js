@@ -2,7 +2,7 @@
 // here: position, legs, lanes, heights and signs. junction-build.js turns the
 // records into drivable forks and junction-check.js looks for contradictions.
 //
-// Points are samples of public/network.json: fwd(road, n) is sample n driven
+// Points are samples of data/network.json: fwd(road, n) is sample n driven
 // in the stored direction, rev(road, n) the same sample driven backwards.
 // Samples are 25 m apart and negative numbers count from the end of the road.
 // Lane allocations follow Shutoko's diagrams. Curves, tapers and heights are
