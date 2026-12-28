@@ -72,6 +72,41 @@ for(let d=hakoUp.at-400;d<hakoUp.at+400;d++){
 import {junctions} from './junctions.js'
 const {boards}=junctions([[1000,'箱崎JCT','Hakozaki','6M',,,,hakoUp.ja,hakoUp.en,'choice'],[1020,'浜町入口','Hamacho','6M',,,,,,'entry']],1600,false)
 assert.deepEqual(boards.filter(b=>b.direction&&b.j==='箱崎JCT').map(b=>b.pos),[500,850,960])
+
+// The Route 6 and Route 7 lanes stay on their respective levels through
+// both Ryogoku handoffs, including the view built after the split.
+const {ryo,ryoUp}=east
+function ryogokuDeck(rid,rev,station,fork){
+ const road=n[rid],length=(road.path.length-1)*25
+ const ev=road.ev.map(e=>[rev?length-e[0]:e[0],...e.slice(1)])
+ const deck=decks(road.code,length,rev,ev)(station)
+ return fork?forkDeck(deck,fork,station):deck
+}
+for(const [fork,link] of [[ryo,ryo.right],[ryoUp,ryoUp.left]]){
+ const approachView=forkView(fork),entryView=forkView(null,link)
+ for(let m=0;m<=75;m+=5){
+  const source=ryogokuDeck(fork.rid,fork.rev,fork.at+m,approachView)
+  const dest=ryogokuDeck(link.rid,link.rev,link.start+m,entryView)
+  for(const deck of [source,dest]){
+   const clearance=(deck.other-deck.own)*(fork.rev?1:-1)
+   assert(clearance>=8.3,`${fork.section} at +${m} m: ${clearance} m clearance`)
+  }
+  assert.equal(source.own,dest.own)
+  assert.equal(source.other,dest.other)
+ }
+}
+for(const rid of [ryo.rid,ryoUp.rid]){
+ const road=n[rid],length=(road.path.length-1)*25
+ const start=rid===ryo.rid?ryo.at-350:0,end=rid===ryo.rid?ryo.at+800:550
+ for(let m=start;m<=end;m+=5){
+  const down=ryogokuDeck(rid,false,m),up=ryogokuDeck(rid,true,length-m)
+  assert.deepEqual(up,{x:down.x,own:down.other,other:down.own})
+  if(down.x<10.5)assert(down.own-down.other>6)
+  const next=ryogokuDeck(rid,false,m+5)
+  assert(Math.abs(next.other-down.other)<.2)
+ }
+}
+
 for(const only of [east.uenoUp,east.ryoUp]){
 assert.deepEqual(upcoming(n,east,k,only.rid,true,0),only===east.ryoUp?[east.komaUp,only]:[only])
 assert.equal(forkView(only),null)
