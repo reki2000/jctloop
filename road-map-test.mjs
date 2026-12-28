@@ -6,7 +6,7 @@ import {eastJunctions,upcoming,manualForks,activate} from './east-junctions.js'
 import {tunnels,underground} from './structures.js'
 import {tunnelProfile} from './tunnel-depth.js'
 import {forkView} from './fork-width.js'
-import {renderRoad,matchesContinuation,handoffStation} from './road-window.js'
+import {renderRoad,matchesContinuation,handoffStation,junctionHandoffDeadline} from './road-window.js'
 import {approaches,follow} from './takebashi.js'
 import {kandabashi} from './kandabashi.js'
 import {hakozakiLinks} from './hakozaki-links.js'
@@ -37,6 +37,9 @@ for(const [fork,entry] of [
 const {left:toUeno}=east.ginza
 assert(matchesContinuation(toUeno,junctionWindow(east.ginza)))
 assert.equal(handoffStation(toUeno,activate(east.ueno),(toUeno.path.length-1)*25),64)
+assert.equal(junctionHandoffDeadline(toUeno.start,activate(east.ueno),east.ueno.at),110)
+assert.equal(junctionHandoffDeadline(1650,1660,east.ryo.at),1830)
+assert.equal(junctionHandoffDeadline(100,110,140),110)
 assert.equal(handoffStation(toUeno,0,(toUeno.path.length-1)*25),null)
 const bayEntry=east.bayEast.left
 assert.equal(handoffStation(bayEntry,Infinity,10000),bayEntry.start+180)
