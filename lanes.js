@@ -38,3 +38,28 @@ export function mergeAssist(x,before,after){
  if(after>=before||x>=-lane)return x
  return Math.min(-lane,x+Math.max(0,Math.min(before,-lane-x)-after))
 }
+
+// Hold all four lanes right up to the gore. The selected pair then becomes
+// a normal two-lane carriageway, with no lane-drop warning or merge assist.
+export function sharedLanes(lanes,fork,link){
+ const at=fork?.at??link.start,extra=lanes.extra
+ lanes.extra=m=>{
+  if(m<at-600||m>at+550)return extra(m)
+  if(!fork||m>=at)return 0
+  return Math.max(extra(m),2*laneWidth*Math.min(1,(m-at+600)/100))
+ }
+ lanes.warnings=lanes.warnings.filter(m=>Math.abs(m-at)>550)
+}
+
+// The Misato inbound approach has two lanes toward Horikiri and one
+// toward Kohoku. Carry the extra lane until the common section takes over.
+export function kosugeLanes(lanes,code,rev,total,link){
+ const incoming=code==='6S'&&rev
+ const joining=link?.section==='kosuUp'&&rev
+ if(!incoming&&!joining)return
+ const extra=lanes.extra
+ lanes.extra=m=>{
+  const t=Math.max(0,Math.min(1,incoming?(m-total+980)/210:(link.start+560-m)/150))
+  return Math.max(extra(m),laneWidth*smooth(t))
+ }
+}

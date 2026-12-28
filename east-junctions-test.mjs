@@ -2,7 +2,7 @@ import {buildRoadMap,bayExits} from './road-map.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {eastJunctions,upcoming,activate} from './east-junctions.js'
-import {kandabashi} from './kandabashi.js'
+import {kandabashi} from './junction-build.js'
 import {follow} from './takebashi.js'
 import {decks} from './carriageways.js'
 import {forkDeck,forkView} from './fork-width.js'
@@ -275,7 +275,7 @@ for(const [key,x,code] of [['ohashiIn',2,'3'],['ohashiOut',-2,'3'],['ohashiUp',2
  }
 }
 
-import {rampHeight} from './nishi-shinjuku.js'
+import {rampHeight} from './ohashi.js'
 const {nishiIn,nishiOut,nishiUp}=east
 assert.deepEqual(upcoming(n,east,k,nishiUp.rid,false,0),[])
 assert.deepEqual(upcoming(n,east,k,nishiIn.rid,false,0),[east.horiInner,east.kosuInner,east.kohInner,east.itaIn,east.kumaIn,nishiIn,east.ohashiIn,oiIn,...bayExits(n,east,false)])
@@ -302,7 +302,7 @@ assert.equal(follow(nishiFork,nishiFork.at-4,nishiFork.at,-2).rev,true)
 assert.equal(follow(nishiFork,nishiFork.at-4,nishiFork.at,2),undefined)
 assert.equal(upcoming(n,east,k,nishiFork.left.rid,true,nishiFork.left.start)[0],east.itaOut)
 
-import {sharedLanes} from './itabashi.js'
+import {sharedLanes} from './lanes.js'
 import {laneProfile} from './lanes.js'
 import {onOtherLeg,approachCar} from './fork-width.js'
 const {itaIn,itaUp,itaDown,itaOut,kumaUp,kumaIn}=east
@@ -382,7 +382,7 @@ for(const rev of [false,true]){
  assert.equal(deck.x,0)
  assert.equal(deck.own-deck.other,rev?10.5:-10.5)
 }
-import {kosugeLanes} from './horikiri.js'
+import {kosugeLanes} from './lanes.js'
 const approach={extra:()=>0},toHori={extra:()=>0}
 kosugeLanes(approach,'6S',true,10250)
 kosugeLanes(toHori,'C2',true,56550,east.kosuUp.left)

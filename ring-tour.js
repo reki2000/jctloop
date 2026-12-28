@@ -1,5 +1,6 @@
 import {bayExits,ringExit,ringEntry,drivePath} from './road-map.js'
 import {roundSeam} from './road-window.js'
+import {sections} from './junction-data.js'
 import {planRings,sectors} from './ring-planner.js'
 // Keep the route's own 25 m coordinates for scenery, and a continuous
 // distance for preview, progress, speed planning and the next four stops.
@@ -75,10 +76,9 @@ export function ringTour(network,east,choices,full=true,done=null,origin='H-',ar
 }
 
 export function tourLane(f){
- if(f.dir==='right'&&(f.shift||f.section==='bayNine'))return 2
- if(f.section==='bayNine')return -9
- if(f.shift)return -5.5
- if(f.section==='outer')return -5.5
+ if(f.dir==='right'&&f.shift)return 2
+ if(f.shift)return -f.shift-1.5
+ if(sections[f.section]?.addedLane)return -5.5
  if(f.shared)return f.dir==='left'?-5.5:2
  return f.dir==='left'?-2:2
 }

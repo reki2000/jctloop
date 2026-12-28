@@ -1,9 +1,3 @@
-// Photographic references in ROADMAP.md. Distances are game stations.
-export const curvePanels={
- kosuUp:{turn:1,start:78,end:194,height:3.05,tint:0x738391,spacing:4},
- hakoUp:{turn:-1,start:65,end:181,height:2.55,tint:0xbac4ca,spacing:8}
-}
-
 // Build on the outside of the bend, in the same frame on either side
 // of the route switch. Positive depth is into the parapet.
 export function curveWall(spec,sample,box){

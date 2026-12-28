@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {eastJunctions,manualForks,connectorFork} from './east-junctions.js'
 import {hakozakiLinks} from './hakozaki-links.js'
-import {kandabashi} from './kandabashi.js'
+import {kandabashi} from './junction-build.js'
 import {buildRoadMap} from './road-map.js'
 import {approaches,follow} from './takebashi.js'
 
@@ -34,7 +34,7 @@ function record(fork,via=''){
  const describe=(leg,side)=>{
   if(!leg)return `${source} 継続`
   assert(leg.path[leg.start/25]&&leg.path[leg.start/25+1],`${key} ${side}`)
-  const next=connectorFork(east,leg)
+  const next=connectorFork(leg)
   if(next){
    assert.equal(manualForks(roads,east,kanda,takebashi,leg.rid,leg.rev,leg.start,leg)[0],next,key)
    assert(next.at>leg.start,key)

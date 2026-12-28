@@ -8,7 +8,7 @@ import {tunnelProfile} from './tunnel-depth.js'
 import {forkView} from './fork-width.js'
 import {renderRoad,matchesContinuation,handoffStation,junctionHandoffDeadline} from './road-window.js'
 import {approaches,follow} from './takebashi.js'
-import {kandabashi} from './kandabashi.js'
+import {kandabashi} from './junction-build.js'
 import {hakozakiLinks} from './hakozaki-links.js'
 const read=name=>JSON.parse(readFileSync('public/'+name+'.json'))
 const roads=buildRoadMap(read('network')),east=eastJunctions(roads)
