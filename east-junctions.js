@@ -102,7 +102,9 @@ export function manualForks(network,east,kanda,takebashi,rid,rev,start,entry){
  if(entry?.coastal||['miyakeUp','taniUp','ichiUp'].includes(entry?.section)){
   list=list.filter(f=>f.name!==entry.name)
  }
- const take=takebashi.find(f=>f.rid===rid&&f.rev===rev&&f.at>=start)
+ // The Route 5 inbound ramp joins at Takebashi's C1 decision station.
+ // That decision belongs to cars approaching on C1.
+ const take=entry?.section==='up'?null:takebashi.find(f=>f.rid===rid&&f.rev===rev&&f.at>=start)
  if(take)list.push(take)
  list.sort((a,b)=>a.at-b.at)
  const next=connectorFork(east,entry)

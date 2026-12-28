@@ -2,15 +2,65 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {buildRoadMap,bayAlignment,bayExits,drivePath,direction,ringEntry} from './road-map.js'
 import {cityMap,cell} from './city-map.js'
-import {eastJunctions,upcoming} from './east-junctions.js'
+import {eastJunctions,upcoming,manualForks,activate} from './east-junctions.js'
 import {tunnels,underground} from './structures.js'
 import {tunnelProfile} from './tunnel-depth.js'
 import {forkView} from './fork-width.js'
-import {renderRoad} from './road-window.js'
-import {follow} from './takebashi.js'
+import {renderRoad,matchesContinuation,handoffStation} from './road-window.js'
+import {approaches,follow} from './takebashi.js'
+import {kandabashi} from './kandabashi.js'
+import {hakozakiLinks} from './hakozaki-links.js'
 const read=name=>JSON.parse(readFileSync('public/'+name+'.json'))
 const roads=buildRoadMap(read('network')),east=eastJunctions(roads)
 const {ring,bay,first,last,delta,index}=bayAlignment(roads)
+const take=approaches(roads),kanda=kandabashi(roads)
+const junctionWindow=(fork,path=direction(roads[fork.rid],fork.rev))=>{
+ const from=Math.max(0,fork.at/25-48)
+ const points=renderRoad(path,fork,null,from,from+193)
+ return m=>{
+  const [x,z]=points[(fork.at+m)/25-from]
+  return {x,z}
+ }
+}
+for(const [fork,entry] of [
+ [east.ryoUp],[east.uenoUp],[east.shibaUp],
+ [east.tokaiMerge,east.showa.left],[east.showaMerge,east.tokai.left]
+]){
+ const link=fork.left
+ const sample=junctionWindow(fork,drivePath(roads[fork.rid],fork.rev,entry))
+ assert(matchesContinuation(link,sample),fork.name)
+ assert(!matchesContinuation(link,m=>({...sample(m),x:sample(m).x+1})),fork.name)
+ const next=manualForks(roads,east,kanda,take,link.rid,link.rev,link.start,link)[0]
+ const length=(link.path.length-1)*25
+ assert.equal(handoffStation(link,next?activate(next):Infinity,length),link.start+180,fork.name)
+}
+const {left:toUeno}=east.ginza
+assert(matchesContinuation(toUeno,junctionWindow(east.ginza)))
+assert.equal(handoffStation(toUeno,activate(east.ueno),(toUeno.path.length-1)*25),64)
+assert.equal(handoffStation(toUeno,0,(toUeno.path.length-1)*25),null)
+const bayEntry=east.bayEast.left
+assert.equal(handoffStation(bayEntry,Infinity,10000),bayEntry.start+180)
+assert.equal(handoffStation(bayEntry,bayEntry.start+160,10000),null)
+const takeUp=take.find(fork=>fork.section==='up')
+assert(matchesContinuation(takeUp.left,junctionWindow(takeUp,takeUp.path)))
+for(const link of [takeUp.left,takeUp.right]){
+ const list=manualForks(roads,east,kanda,take,link.rid,link.rev,link.start,link)
+ assert(!list.some(fork=>take.includes(fork)))
+ const next=list[0]
+ assert.equal(handoffStation(link,next?activate(next):Infinity,(link.path.length-1)*25),link.start+180)
+}
+for(const rotary of hakozakiLinks(roads)){
+ for(const route of rotary.access.options){
+  const {merge,dest,returnFork}=route.access
+  const points=renderRoad(route.path,returnFork,null)
+  assert.deepEqual(points.slice(merge/25,merge/25+4),route.path.slice(merge/25))
+  assert(matchesContinuation(dest,m=>{
+   const [x,z]=points[(merge+m)/25]
+   return {x,z}
+  }),route.code)
+ }
+}
+
 for(const road of roads)for(const rev of [false,true]){
  const path=drivePath(road,rev)
  assert(Object.isFrozen(path))

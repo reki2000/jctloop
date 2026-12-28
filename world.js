@@ -9,7 +9,7 @@ import {skyline,sites} from './landmarks.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
 import {spiralHeight} from './ohashi.js'
-import {noseClearance,forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
+import {noseClearance,forkDeck,extent,grade,approachWidth,branchLaneShift,onOtherLeg} from './fork-width.js'
 import {cell} from './city-map.js'
 import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
@@ -17,6 +17,7 @@ import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
 import {interchange,tunnelStages,tunnels,exposedRain} from './structures.js'
 import {equipment} from './roadside.js'
+import {matchesContinuation} from './road-window.js'
 import {bridgeElevation,roadside,rainShelters} from './waterfront.js'
 import {junctions} from './junctions.js'
 import {westDistance} from './routes.js'
@@ -338,6 +339,10 @@ let active
 export function retainBranch(link,split){
  return active.select(link,split)
 }
+export function retainWrap(path,split){
+ return split>=0&&split+225<=active.L&&
+  matchesContinuation({path,start:0},m=>active.at(split+m))
+}
 export const at=(...args)=>active.at(...args)
 export function discardTrack(track){
  track.traverse(o=>{
@@ -380,23 +385,24 @@ function* buildTrack(track,road,scenery){
 // sides of the decision. Use the selected ribbon for camera and player.
 function select(link,split){
  const fork=road[10]
- if(!fork||!branchPoint||fork.at-base!==split||fork.section!==link.section||!link.side)return false
- const other=link.side!==fork.side
- const path=link.path
- if(!path)return false
- for(const m of [25,100,150,175,200,225]){
-  const sample=path[(link.start+m)/25]
-  if(!sample)return false
-  const p=other?branchPoint(m,0,0,true):at(split+m)
-  if(Math.hypot(p.x-sample[0],p.z-sample[1])>.25)return false
- }
+ const choice=road[14]
+ const merge=choice?.only&&choice.seam&&choice.left===link&&choice.at-base===split
+ const branch=fork&&branchPoint&&fork.at-base===split&&fork.section===link.section&&link.side
+ if(!merge&&!branch)return false
+ const other=branch&&link.side!==fork.side
+ if(split<0||split+225>L||
+    !matchesContinuation(link,m=>other?branchPoint(m,0,0,true,true):at(split+m)))return false
  if(other){
   const current=at
-  active.at=(d,x=0,y=0,opposite=false,physical=false)=>
-   !opposite&&d>=split&&d<=split+300?branchPoint(d-split,x,y,true):current(d,x,y,opposite,physical)
-  active.align=(obj,d,x,y)=>{
-   obj.position.copy(active.at(d,x,y))
-   obj.lookAt(active.at(d-2,x,y))
+  const laneShift=branchLaneShift(choice,link)
+  active.at=(d,x=0,y=0,opposite=false,physical=false)=>{
+   if(!opposite&&d>=split&&d<=split+300)return branchPoint(d-split,x,y,true)
+   // The chase camera and rear axle can still sample the old lanes.
+   return current(d,!opposite&&d<split?x-laneShift:x,y,opposite,physical)
+  }
+  active.align=(obj,d,x,y,physical=false)=>{
+   obj.position.copy(active.at(d,x,y,false,physical))
+   obj.lookAt(active.at(d-2,x,y,false,physical))
   }
  }
  return true
@@ -778,9 +784,9 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    }
    return new V(x,y,z)
   }))
-  function point(d,x,y,physical=false){
+  function point(d,x,y,physical=false,centerline=false){
    if(!physical)x=edge(d,x,-fork.side,fork.other)
-   if(bayExit)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
+   if(bayExit&&!centerline)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
