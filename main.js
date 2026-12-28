@@ -3,7 +3,7 @@ import {rotaryParking,addRotaryEntry} from './hakozaki.js'
 import {kosugeLanes} from './horikiri.js'
 import {drivePath,coastalExits} from './road-map.js'
 import {stream,rollover} from './stream.js'
-import {roadOrigin,renderRoad,handoffStation} from './road-window.js'
+import {roadOrigin,renderRoad,handoffStation,junctionHandoffDeadline} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
@@ -80,7 +80,7 @@ const rotaryWindows=stream(createTrack,discardTrack)
 const returnWindows=new Map()
 let requestedReturn=null
 let stagedRotary=null
-let changeAt=Infinity,exitAt=null
+let changeAt=Infinity,exitAt=null,junctionDeadline=null
 function requestSection(distance,next=choice,view=visibleFork,rolling=false){
  const p=paths[idx],west=idx>=5,spacing=idx===6?25:75
  const origin=rolling?Math.floor((distance-600)/spacing)*spacing:west?roadOrigin(distance,entryRoad):0
@@ -106,6 +106,7 @@ function section(distance=d,rolling=false,next=null){
  const len=showTrack(next)
  L=idx>=5?(paths[idx].length-1)*(idx===6?25:75):len
  exitAt=null
+ junctionDeadline=null
  changeAt=idx>=5?rollover(offset,markers):Infinity
 }
 function prefetch(){
@@ -151,6 +152,7 @@ function rotarySection(net,height,events,signs,widths){
 function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null){
  windows.cancel()
  exitAt=null
+ junctionDeadline=null
  // Sample the outgoing surface before replacing the scene.
  if(!rerouting)joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
  let preparedRotary=null
@@ -273,8 +275,11 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   offset+=shift
   L=length
   exitAt=handoff
-  if(handoff===nextFork)requestSection(handoff,pending[0],forkView(pending[0]))
-  else requestSection(handoff)
+  if(handoff===nextFork){
+   const next=pending[0]
+   junctionDeadline=junctionHandoffDeadline(link?.start??0,handoff,next.at)
+   requestSection(handoff,next,forkView(next))
+  }else requestSection(handoff)
  }else section(d,false,preparedRotary)
  guidance.at(-1)[0]=L
  if(choice?.path||[choice,...pending].some(f=>f?.seam))guidance.pop() // Both directions continue beyond this course boundary.
@@ -854,9 +859,13 @@ function driveStep(dt){
   reset(link.start+d-choice.at,link)
  }
  if(pending.length&&d>=activate(pending[0])){
-  choice=pending.shift()
-  visibleFork=forkView(choice)
-  section(activate(choice))
+  // When a matched continuation is already visible, let a late builder
+  // finish there. Never wait until the car reaches the next split.
+  if(junctionDeadline===null||windows.ready()||d+v*dt>=junctionDeadline){
+   choice=pending.shift()
+   visibleFork=forkView(choice)
+   section(activate(choice))
+  }
  }else if(exitAt!==null&&d>=exitAt)section(exitAt)
  if(exitAt===null&&d>=changeAt&&d<L-600)section(changeAt,true)
  if(visibleFork){

@@ -59,3 +59,10 @@ export function handoffStation(link,nextFork,length){
  if(handoff<link.start+180&&(link.shared||link.shift||link.section==='bayNine'))return null
  return handoff>link.start?handoff:null
 }
+
+// The retained spline was matched through +225 m. Allow the next scene
+// to keep building through +180 m, leaving room for the camera and the
+// final 40 m approach to the next decision.
+export function junctionHandoffDeadline(start,trigger,decision){
+ return Math.max(trigger,Math.min(start+180,decision-40))
+}
