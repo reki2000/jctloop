@@ -3,7 +3,7 @@ import {rotaryParking,addRotaryEntry} from './hakozaki.js'
 import {kosugeLanes} from './horikiri.js'
 import {drivePath,coastalExits} from './road-map.js'
 import {stream,rollover} from './stream.js'
-import {roadOrigin,renderRoad} from './road-window.js'
+import {roadOrigin,renderRoad,handoffStation} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
 import {sharedLanes} from './itabashi.js'
@@ -13,7 +13,7 @@ const touchDevice=matchMedia('(any-pointer:coarse)').matches||navigator.maxTouch
 const dragHint=()=>t('左右にドラッグで操舵、上で加速、下でブレーキ。離すと巡航。','Drag sideways to steer, up to accelerate or down to brake. Release to cruise.')
 import {eastJunctions,manualForks,connectorFork,activate} from './east-junctions.js'
 import {kandabashi} from './kandabashi.js'
-import {forkView,constrain,approachWidth,onOtherLeg,approachCar} from './fork-width.js'
+import {forkView,constrain,approachWidth,branchLaneShift,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
 import {parkingAccess} from './parking.js'
 let parking,hakoApproach,parkingQueue=[]
@@ -45,13 +45,13 @@ import {dimensions} from './fleet.js'
 import {powertrain,populate,advance,recycle,rotaryTraffic,mergeRotaryTraffic} from './driving.js'
 import {createEngine} from './engine.js'
 let transmission=powertrain(),motor,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
-import {canSwitch} from './hakozaki-links.js'
+import {canSwitch,rotaryEntryStation} from './hakozaki-links.js'
 import {roadCount,hakoLinks,network,buildings,choose,prepare,quickRoutes} from './network.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
-import {city,draw,at,createTrack,discardTrack,showTrack,retainBranch,localRain} from './world.js'
+import {city,draw,at,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
@@ -76,6 +76,8 @@ let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
 const windows=stream(createTrack,discardTrack)
+const rotaryWindows=stream(createTrack,discardTrack)
+let stagedRotary=null
 let changeAt=Infinity,exitAt=null
 function requestSection(distance,next=choice,view=visibleFork,rolling=false){
  const p=paths[idx],west=idx>=5,spacing=idx===6?25:75
@@ -83,17 +85,21 @@ function requestSection(distance,next=choice,view=visibleFork,rolling=false){
  windows.request(next,origin,()=>{
   const wrap=tour?tour.current.wrap:looping()?p:null
   const from=origin/spacing
-  const path=west?renderRoad(p,next,wrap,from,from+4800/spacing+1):p
-  const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
   const net=idx===6?network[rid]:null,rev=idx===6&&reverse
-  const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight]
+  if(net?.access&&origin===0)return rotarySection(net,joinHeight,ev,markers,lanes)
+  const continuation=next??net?.access?.returnFork
+  const path=west?renderRoad(p,continuation,wrap,from,from+4800/spacing+1):p
+  const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
+  const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight,continuation]
   const landmarks=markers.filter(e=>e[9]!=='choice')
   return [road,len=>[origin,west,idx===5?1055250:idx===4?len-385:0,landmarks,net,buildings,rev,idx<5?localJunctions:null,view,hakoApproach?.access]]
  })
 }
-function section(distance=d,rolling=false){
- requestSection(distance,choice,visibleFork,rolling)
- const next=windows.take()
+function section(distance=d,rolling=false,next=null){
+ if(!next){
+  requestSection(distance,choice,visibleFork,rolling)
+  next=windows.take()
+ }
  offset=next.base
  const len=showTrack(next)
  L=idx>=5?(paths[idx].length-1)*(idx===6?25:75):len
@@ -102,20 +108,52 @@ function section(distance=d,rolling=false){
 }
 function prefetch(){
  if(idx<5)return
+ const preparingRotary=prefetchRotary()
  if(exitAt===null){
   const f=pending[0],trigger=f?activate(f):Infinity
   const boundary=Math.min(trigger,changeAt)
-  if((boundary>L-600&&boundary!==trigger)||boundary-d>2100||boundary>=L)return
-  if(trigger<=changeAt)requestSection(trigger,f,forkView(f))
+  if(boundary>=L||(boundary>L-600&&boundary!==trigger)){
+   if(tour||!looping()||L-d>1200)return
+   requestSection(0,null,null)
+  }else if(boundary-d>2100)return
+  else if(trigger<=changeAt)requestSection(trigger,f,forkView(f))
   else requestSection(changeAt,choice,visibleFork,true)
  }
- windows.advance(3)
+ windows.advance(preparingRotary?1.5:3)
 }
-function reset(start=0,link=false,continuing=false,rerouting=false){
+function prefetchRotary(){
+ const net=hakoApproach,remaining=net?.access?.src.start-d
+ if(!(remaining>0&&remaining<=650)){
+  if(stagedRotary){rotaryWindows.cancel();stagedRotary=null}
+  return false
+ }
+ const y=at(net.access.src.start-offset).y
+ if(stagedRotary?.net!==net||Math.abs(stagedRotary.y-y)>1e-5){
+  stagedRotary={net,y}
+  rotaryWindows.request(net,y,()=>{
+   const length=(net.path.length-1)*25,events=net.access.signs
+   const signs=itinerary(events,restStops(6,net.code),length,false,false).slice(0,-1)
+   return rotarySection(net,{start:rotaryEntryStation,y},events,signs,laneProfile(net.code,length))
+  })
+ }
+ rotaryWindows.advance(1.5)
+ return true
+}
+function rotarySection(net,height,events,signs,widths){
+ const length=(net.path.length-1)*25,continuation=net.access.returnFork
+ const path=renderRoad(net.path,continuation,null,0,193)
+ const road=[path,signs,0,true,25,net.code,length,false,events,widths,null,null,null,height,continuation]
+ return [road,()=>[0,true,0,signs,net,buildings,false,null,null,null]]
+}
+function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null){
  windows.cancel()
  exitAt=null
  // Sample the outgoing surface before replacing the scene.
  if(!rerouting)joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
+ const preparedRotary=link?.rotaryEntry&&stagedRotary?.net===network[rid]&&
+  Math.abs(stagedRotary.y-joinHeight.y)<=1e-5?rotaryWindows.takeReady():null
+ rotaryWindows.cancel()
+ stagedRotary=null
  entryRoad=link?.rotaryLink?null:link||tour?.current.entry||null
  hakoApproach=idx===6&&!auto&&hakoLinks.find(({access:{src}})=>src.rid===rid&&src.rev===reverse&&src.start>start)
  const shift=start-d
@@ -210,15 +248,21 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
  // generated PA ramp here would cross the Route 9 connector.
  markers=[...guidance.slice(0,-1).filter(e=>!(idx===6&&rid===east.hako.rid&&e[1]==='箱崎PA')),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
  const nextFork=pending.length?activate(pending[0]):Infinity
- const split=link&&link.start-offset-shift
- if(link&&idx===6&&!choice&&nextFork>link.start+210&&length>link.start+300&&
-    !link.shared&&!link.shift&&!['outer','bayNine'].includes(link.section)&&retainBranch(link,split)){
+ // Crossing between physics ticks leaves fractional overshoot. Recover
+ // the integer decision station on the outgoing window's distance grid.
+ const split=link?Math.round(link.start-offset-shift):wrapFrom-offset
+ const handoff=idx===6&&!choice?(link?handoffStation(link,nextFork,length):
+  wrapFrom!==null?Math.min(180,nextFork):null):null
+ if(!preparedRotary&&handoff!==null&&handoff>start&&
+    (link?retainBranch(link,split):retainWrap(paths[6],split))){
+  joinHeight??={start:0,y:at(split).y}
   joinHeight.deck=Array.from({length:10},(_,i)=>at(split+i*25).y)
   offset+=shift
   L=length
-  exitAt=link.start+180
-  requestSection(exitAt)
- }else section()
+  exitAt=handoff
+  if(handoff===nextFork)requestSection(handoff,pending[0],forkView(pending[0]))
+  else requestSection(handoff)
+ }else section(d,false,preparedRotary)
  guidance.at(-1)[0]=L
  if(choice?.path||[choice,...pending].some(f=>f?.seam))guidance.pop() // Both directions continue beyond this course boundary.
  if(idx===6&&network[rid].access){
@@ -751,7 +795,7 @@ function driveStep(dt){
  const entering=before<gate&&d>=gate&&x<=-2.75
  const merging=transit&&before<transit.merge&&d>=transit.merge
  if(entering||merging){
-  const dest=entering?{rid:network.indexOf(hakoApproach),rev:false,start:275,rotaryLink:true,only:true}:transit.dest
+  const dest=entering?{rid:network.indexOf(hakoApproach),rev:false,start:rotaryEntryStation,rotaryLink:true,rotaryEntry:true,only:true}:transit.dest
   const excess=d-(entering?gate:transit.merge)
   rid=dest.rid;reverse=dest.rev;chapter=dest.start
   reset(chapter+excess,dest)
@@ -760,21 +804,19 @@ function driveStep(dt){
  const link=!entering&&!merging&&follow(choice,before,d,tour&&choice?tourLane(choice):x)
  if(!auto&&!entering&&!merging&&!link&&!inside)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
-  const dx=choice.shared?(link===choice.left?7:0):choice.shift||(choice.section==="bayNine"?7.5:0)
+  const dx=branchLaneShift(choice,link)
   if(dx){x+=dx;drag.shift(dx)}
-  if(choice.section==="outer"){x+=4.5;drag.shift(4.5)}
   if(tour)advanceTour()
   rid=link.rid
   reverse=link.rev
   chapter=link.start
   reset(link.start+d-choice.at,link)
  }
- if(exitAt!==null&&d>=exitAt)section(exitAt)
  if(pending.length&&d>=activate(pending[0])){
   choice=pending.shift()
   visibleFork=forkView(choice)
   section(activate(choice))
- }
+ }else if(exitAt!==null&&d>=exitAt)section(exitAt)
  if(exitAt===null&&d>=changeAt&&d<L-600)section(changeAt,true)
  if(visibleFork){
   x=constrain(visibleFork,d,x)
@@ -794,16 +836,21 @@ function driveStep(dt){
  topSpeed=Math.max(topSpeed,v)
  if(d>=L&&tour){
   const overshoot=d-L
+  const wrap=tour.current.wrap,boundary=L
   advanceTour()
-  reset(overshoot,false,true)
+  reset(overshoot,false,true,false,wrap===tour.current.points?boundary:null)
  }else if(d>=L&&looping()){
-  d-=L;lap++;prev=-Infinity;stamp=''
+  const boundary=L
+  d-=boundary;lap++;prev=-Infinity;stamp=''
   pending=coastalExits(network,east,rid,reverse)
   choice=visibleFork=null
-  windows.cancel()
   for(const a of traffic){a.d-=L;a.trip=null;a.reserved=false}
   for(const t of trips)t.used=false
-  section()
+  if(retainWrap(paths[6],boundary-offset)){
+   offset-=boundary
+   exitAt=180
+   requestSection(exitAt)
+  }else section()
  }else if(d>=L){d=L;mode='end';v=0;stamp=''
  if(!auto&&!joined&&(!best||best>run)){best=run;try{localStorage.setItem('best-'+(evCar?'ev':'car')+(idx===6?rid+'net'+reverse:idx)+'-'+chapter,String(run))}catch{}}
  ui()}

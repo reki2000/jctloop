@@ -2,6 +2,8 @@ import {CatmullRomCurve3,Vector3} from 'three'
 import {decks} from './carriageways.js'
 import {rotaryPoint,rotaryEvents} from './hakozaki.js'
 
+export const rotaryEntryStation=275
+
 // Stations on the reference carriageway. The surveyed road is reused up
 // to the split and after the merge. Ramp control points are estimates.
 export function hakozakiLinks(roads){
@@ -59,10 +61,12 @@ export function hakozakiLinks(roads){
    if(m>=first&&m<last-20)signs.push([m+shift,...e.slice(1)])
   }
   const target=dest.rid===roads.findIndex(r=>r.code==='9')?['9 深川・湾岸線','9 Fukagawa / Bayshore']:dest.rev?['6 江戸橋・C1','6 Edobashi / C1']:['6 向島・両国','6 Mukojima / Ryogoku']
-  signs.push([275,'箱崎ロータリーへ','Hakozaki rotary','sight',null,'下層へ','Lower deck'],
+  signs.push([rotaryEntryStation,'箱崎ロータリーへ','Hakozaki rotary','sight',null,'下層へ','Lower deck'],
    [leave,...target,'sight',null,'本線へ合流','Return to mainline'])
   signs.sort((a,b)=>a[0]-b[0])
-  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target}}
+  const returnFork={at:merge,only:true,seam:true,left:dest,
+   tail:Array.from({length:25},(_,i)=>dest.point(i))}
+  return {code,ja,en,path,ev:[],access:{src,dest,enter,leave,merge,shift,signs,target,returnFork}}
  }
  function approach(code,ja,en,src,dest,first,station,down,up){
   return {code,ja,en,src,dest,first,station,down,up}

@@ -21,13 +21,17 @@ export function stream(create,dispose,now=()=>performance.now()){
    if(step.done){job.ready=step.value;return}
   }while(now()<end)
  }
- function take(){
-  advance(Infinity)
+ function takeReady(){
+  if(!job?.ready)return null
   const result=job.ready
   job=null
   return result
  }
- return {request,cancel,advance,take}
+ function take(){
+  advance(Infinity)
+  return takeReady()
+ }
+ return {request,cancel,advance,take,takeReady}
 }
 
 // A 4800 m window normally rolls after 3600 m. Move its boundary away

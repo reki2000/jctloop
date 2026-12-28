@@ -31,11 +31,31 @@ export function renderRoad(p,choice,wrap,from=0,to=Infinity){
  const leg=choice?.shared?choice.right:choice?.seam?choice.left:null
  const split=leg?choice.at/25:p.length
  const view=p.slice(from,Math.min(split,to))
- const tail=leg?.path||wrap
+ const tail=choice?.tail??leg?.path??wrap
  if(tail&&to>split){
-  const offset=leg?leg.start/25:1
+  const offset=choice?.tail?0:leg?leg.start/25:1
   const count=leg?25:24
   view.push(...tail.slice(offset+Math.max(0,from-split),offset+Math.min(count,to-split)))
  }
  return view
+}
+
+// The displayed spline can outlive the route change if its continuation
+// contains the same samples as the selected destination.
+export function matchesContinuation(link,sampleAt){
+ for(const m of [25,100,150,175,200,225]){
+  const point=link.path?.[(link.start+m)/25]
+  if(!point)return false
+  const {x,z}=sampleAt(m)
+  if(Math.hypot(x-point[0],z-point[1])>.25)return false
+ }
+ return true
+}
+
+export function handoffStation(link,nextFork,length){
+ if(length<=link.start+300)return null
+ const handoff=Math.min(link.start+180,nextFork)
+ // A lane-offset branch needs its full transition back to the base path.
+ if(handoff<link.start+180&&(link.shared||link.shift||link.section==='bayNine'))return null
+ return handoff>link.start?handoff:null
 }

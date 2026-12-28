@@ -57,7 +57,7 @@ export function approaches(network){
    ja:'左 C1 霞が関　／　右 5 池袋',en:'Left C1 Kasumigaseki / Right 5 Ikebukuro'},
   {section:"outer",rid:ring,rev:true,at:outAt*25,side:-1,left:down(outBranch,outer.slice(outAt,outAt+13),1),
    ja:'左端 5 池袋　／　右2車線 C1 神田橋',en:'Far left 5 Ikebukuro / Two right C1 Kandabashi'},
-  {section:"up",rid:target,rev:true,at:split*25,side:1,path:up,left:east,right:west,
+  {section:"up",rid:target,rev:true,at:split*25,side:1,path:up,left:east,right:west,seam:true,
    ja:'左 C1 神田橋・銀座　／　右 C1 霞が関・新宿',en:'Left C1 Ginza / Right C1 Shinjuku'}
  ]
 }

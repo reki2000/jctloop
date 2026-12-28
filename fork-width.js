@@ -74,6 +74,11 @@ function smooth(t){
 export function approachWidth(fork,m){
  return fork?.section==='outer'&&fork.side===-1&&m<0?4.5*smooth((m+230)/135):0
 }
+export function branchLaneShift(fork,link){
+ if(fork.shared)return link===fork.left?7:0
+ if(fork.section==='outer')return 4.5
+ return fork.shift||(fork.section==='bayNine'?7.5:0)
+}
 export function grade(fork,m,side){
  if(m<=18||m>=364)return 0
  if(fork?.section==='oiIn'&&side===1)return 6.5*smooth((m-18)/150)*(1-smooth((m-240)/124))
