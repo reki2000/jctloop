@@ -1,10 +1,11 @@
 import {carriageway} from './cross-section.js'
 import * as T from 'three'
+import {natural} from './grain.js'
 import {water} from './water.js'
 import rows from './rivers.json' with {type:'json'}
 const names=[['多摩川','Tama River'],['荒川','Arakawa River'],['江戸川','Edo River'],['鶴見川','Tsurumi River'],['旧江戸川','Old Edo River']]
-const paint=color=>new T.MeshLambertMaterial({color})
-const steel=paint(0x58879a),concrete=paint(0x89959a),edge=paint(0xc6d8e1),arch=paint(0xd8e7e8),bank=paint(0x4e754b)
+const paint=(color,finish='steel')=>natural(new T.MeshLambertMaterial({color}),finish)
+const steel=paint(0x58879a),concrete=paint(0x9b9d99,'concrete'),edge=paint(0xc6d8e1),arch=paint(0xd8e7e8),bank=paint(0x4c6231,'grass')
 const light=new T.MeshBasicMaterial({color:0xffc665})
 export function riverEvents(code,total,reverse,west=false){
  return (rows[code]||[]).map(([m,id,span,label,polys])=>{

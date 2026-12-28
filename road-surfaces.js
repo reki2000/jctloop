@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {underLamps} from './tunnel-light.js'
 import {noise as grainSheet} from './grain.js'
 
 // One set per renderer, independent of route, direction and streaming windows.
@@ -52,6 +53,7 @@ export function roadSurfaces(tex){
  // repairs with a sealed rim, wandering cracks and now and then skid marks.
  roadMat.onBeforeCompile=shader=>{
   shader.uniforms.grains=grainSheet()
+  underLamps(shader,'.5+.5*cos(vMapUv.y*18.*.5236)')
   shader.fragmentShader=`uniform sampler2D grains;
   float pick(float n){return fract(sin(n*12.9898)*43758.5453);}
   `+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -107,6 +109,7 @@ export function roadSurfaces(tex){
   }
  })
  const parapetMat=new T.MeshStandardMaterial({map:wall,side:T.DoubleSide,vertexColors:true,roughness:.94})
+ paint.onBeforeCompile=parapetMat.onBeforeCompile=shader=>underLamps(shader)
  function weather(rain,day){
   roadMat.color.setRGB(.9,.95,1).multiplyScalar(1.22-.6*rain)
   roadMat.roughness=1-.72*rain

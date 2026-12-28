@@ -5,6 +5,7 @@ import {setFacadeLight} from './facade.js'
 import {setWater} from './water.js'
 import {matchesContinuation} from './road-window.js'
 import {scene,cam,renderer,sunDirection,pace} from './stage.js'
+import {lightTunnels} from './tunnel-light.js'
 import {sunlight} from './sky.js'
 import {cutGround} from './ground.js'
 import {showCity,cullCity} from './town.js'
@@ -65,6 +66,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  sunlight(cam,at(d+30),day,wet,precipitation)
  setFacadeLight(day,wet,sunDirection);setWater(performance.now()/1000,day,wet)
  surfaceWeather(precipitation,day)
+ lightTunnels(active.shelters,active.base+d,at(d),at(d+4))
  lampLights.update(day,elapsed)
  for(const set of foliage)set.userData.lod(cam.position)
  drawTraffic(active,own,{d,v,brake,traffic,day,wet,elapsed,dt,localRain})
