@@ -61,14 +61,33 @@ assert(waiting.reserved&&waiting.v>0)
 import {mergeApproaches,paceMerge} from './merge-practice.js'
 import {rotary,rotaryEntry,addRotaryEntry} from './hakozaki.js'
 import {rampType} from './interchanges.js'
-import {tunnels} from './structures.js'
+import {tunnels,underground} from './structures.js'
 import roads from './public/network.json' with {type:'json'}
-for(const s of mergeApproaches(roads)){
+const approaches=mergeApproaches(roads)
+assert.equal(approaches.length,13)
+for(const s of approaches){
  const r=roads[s.rid],length=(r.path.length-1)*25
  const row=r.ev.find(e=>e[1]===s.name)
  assert.equal(rampType(r,s.name,row[0],s.reverse,row[10]),'entry')
  const ev=[[s.station,s.name,s.english,s.code,null,null,null,null,null,'entry']]
- const paths=itineraries(junctions(ev,length,false).ramps,tunnels(s.code,length,s.reverse))
+ const entries=junctions(ev,length,false).ramps,ranges=tunnels(s.code,length,s.reverse)
+ const paths=itineraries(entries,ranges)
+ if(entries[0].portal){
+  assert.equal(itineraries([{...entries[0],portal:false}],ranges).length,0,s.name)
+  const offset=s.start,trip=paths[0]
+  let walls=0
+  underground({ranges,offset,length:650,extra:()=>0,layout:()=>({x:0}),panel:()=>{},
+   ramps:entries.map(r=>({...r,from:r.from-offset})),
+   bar(d,x,y,w,h){
+    if(h>5&&x<0&&d>=trip.start&&d<=trip.end){
+     const car=pose({trip,x:-2,d},0,()=>0)
+     assert(Math.abs(x-car.x)>w/2+.9,s.name+' wall at '+d)
+     walls++
+    }
+    return {rotateZ(){},translateX(){}}
+   }})
+  assert(walls>0,s.name)
+ }
  assert.equal(paths.length,1,s.name)
  for(const demo of [false,true]){
   const [trip]=itineraries(junctions(ev,length,false).ramps)
@@ -108,4 +127,4 @@ for(const dt of [.016,.1,.13]){
  advance(cars,player.d,dt,[],player)
  assert(c.reserved&&c.v>0)
 }
-console.log('Six entrance practices and Hakozaki 601 gap checks passed')
+console.log(approaches.length+' entrance practices and Hakozaki 601 gap checks passed')

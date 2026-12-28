@@ -181,13 +181,16 @@ export function quickRoutes(en,launch,demo=false){
   button.onclick=()=>launch(i,rev,start,archive)
   box.lastChild.append(button)
  }
+ const practices=mergeApproaches(network)
  const practice=document.createElement('details')
  practice.className='merges'
- practice.innerHTML='<summary>'+(en?'Entrance merges · 6 approaches':'入口からの合流を覚える　6地点')+'</summary><div class="loopGrid"></div>'
+ practice.innerHTML='<summary>'+(en?'Entrance merges · '+practices.length+' approaches':'入口からの合流を覚える　'+practices.length+'地点')+'</summary><div class="loopGrid"></div>'
  if(demo)practice.querySelector('summary').after(document.createTextNode(en?'First 650 m · up to 60 km/h':'最初の650 mは上限60 km/h'))
- for(const {code,name,english,rid,reverse,start} of mergeApproaches(network)){
+ for(const {code,name,english,rid,reverse,start} of practices){
   const b=document.createElement('button')
-  const dir=code==='C1'?['内回り','Inner']:reverse?['上り','Inbound']:['下り','Outbound']
+  const dir=code==='C1'||code==='C2'?(reverse?['外回り','Outer']:['内回り','Inner'])
+   :code==='B'?(reverse?['西行き','Westbound']:['東行き','Eastbound'])
+   :reverse?['上り','Inbound']:['下り','Outbound']
   b.textContent=code+'　'+(en?english+' · '+dir[1]:name+'入口　'+dir[0])
   if(demo)preview(b,network[rid].path,reverse,start,25)
   b.onclick=()=>launch(rid,reverse,start,false,true)

@@ -1,3 +1,4 @@
+import {entryEnvelope} from './portal-entries.js'
 import * as T from 'three'
 const mat=color=>new T.MeshLambertMaterial({color,flatShading:true})
 const bark=mat(0x473d36),slope=mat(0x415438),stone=mat(0x707777),joint=mat(0x495557)
@@ -15,7 +16,7 @@ export function cutDepth(m){
  const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))
  return t*t*(3-2*t)
 }
-export function park({offset,length,total,reverse,model,bar,beam,at,random,splitActive}){
+export function park({offset,length,total,reverse,model,bar,beam,at,random,splitActive,ramps=[]}){
  const D=m=>reverse?total-m:m
  const P=(d,x,h)=>at(d-offset,x,h)
  function tree(d,x,base,height,seed){
@@ -34,6 +35,7 @@ export function park({offset,length,total,reverse,model,bar,beam,at,random,split
    leaf.scale.set(w,w*.93,w*.92)
   }
  }
+ const entries=ramps.filter(r=>r.portal)
  for(let m=2330;m<4480;m+=5){
   const d=D(m)
   if(d<offset-90||d>offset+length+90)continue
@@ -48,7 +50,9 @@ export function park({offset,length,total,reverse,model,bar,beam,at,random,split
    const h=2.4+6.3*k+random(seed)*.65
    const edge=s<0?-8:19.25
    const ramp=s<0&&((!reverse&&m>2550&&m<2760)||(reverse&&m>2880&&m<3200))
-   const x=edge+s*((1-k)*12+(ramp?7:0))
+   const lining=s<0?entryEnvelope(entries,d-offset):null
+   const bank=edge+s*((1-k)*12+(ramp?7:0))
+   const x=lining?Math.min(bank,lining.outer-2):bank
    bar(d,x,h/2-2,1.2,h+4,5.72,stone)
    for(let y=1;y<h;y+=1.6)bar(d,x-s*.62,y,.09,.068,5.58,joint)
    bar(d,x,h,1.65,.32,5.82,joint)

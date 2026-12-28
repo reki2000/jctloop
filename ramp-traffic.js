@@ -14,7 +14,7 @@ export function itineraries(ramps,tunnels=[]){
   if(r.blocked||r.linked&&r.dir<0)continue
   const a=r.dir>0?r.from:null,b=r.linked?r.from+2*r.length:r.dir<0?r.from:null
   const start=a??b-r.length,end=b??a+r.length
-  if(tunnels.some(([lo,hi])=>hi>=start&&lo<=end))continue
+  if(!r.portal&&tunnels.some(([lo,hi])=>hi>=start&&lo<=end))continue
   if(paths.some(p=>p.end>start-45&&p.start<end+45))continue
   const gates=[]
   if(r.toll)gates.push(r.dir>0?start+boothAt:end-boothAt)

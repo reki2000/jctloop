@@ -639,7 +639,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
   band(0,1,-.012,-.012,roadMat)
   if(dir<0&&!linked&&from>=0&&from<L&&!ranges.some(([a,b])=>origin+from>=a&&origin+from-length<=b)){
-   // Left-side merge warning and broken white guide line.
+   // Left-side merge warning outside tunnels.
    const m=from-94
    block(m,-5.22,2.15,.12,4.3,.12,0x7b8791)
    plate(m-.12,-5.22,3.63,1.68,1.68,c=>{
@@ -651,6 +651,8 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     c.beginPath();c.moveTo(.035,.27);c.lineTo(.035,-.25)
     c.moveTo(-.15,.17);c.lineTo(-.15,.08);c.lineTo(.035,-.08);c.stroke()
    }).material.alphaTest=.4
+  }
+  if(dir<0&&!linked&&from>=0&&from<L){
    for(let u=6;u<=54;u+=6)block(from-u,-4.28,.044,.32,.022,2.7,0xf8fbff)
   }
   if(approach)band(.13,.87,.003,.003,approach==='703'?cityEntry:ringEntry,68)
@@ -796,13 +798,14 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    continue
   }
   const overhead=layout(base+pos)
-  const side=town||open(pos)||(overhead.x<10.7&&overhead.other>overhead.own)
+  const atEntry=ramps.some(r=>r.portal&&r.from>=pos&&r.from-pos<102)
+  const side=!atEntry&&(town||open(pos)||(overhead.x<10.7&&overhead.other>overhead.own))
   const inset=fork&&pos>=split?5-extent(pos-split,fork.own,fork):0
   const center=inset?-fork.side*inset/2:-widen(pos)/2
   const x=side?(open(pos)?-11.8:-6.9):center,y=side?3.6:6.9
   if(side)block(pos,x,1.85,.16,3.7,.16,0x94a1b5)
   else{
-   for(const s of [-1,1])block(pos,s*(5.2-(s===fork?.side?inset:0)),4,.18,8,.24,0x94a1b5)
+   for(const s of [-1,1])if(!atEntry||s>0)block(pos,s*(5.2-(s===fork?.side?inset:0)),4,.18,8,.24,0x94a1b5)
    for(const h of [6.1,7.6])block(pos,center,h,10.7+widen(pos)-inset,.15,.32,0x8497ae)
   }
   const t=tex(1024,256,c=>{
@@ -1039,9 +1042,9 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
   }
  }
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
- if(net?.code==='C1')park({offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
+ if(net?.code==='C1')park({ramps:rampList,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  const isMountain=west&&(!net||net.code==='E1')
- if(!isMountain)underground({ranges,offset,length:L,bar,panel,layout,fork,extra:m=>widen(m-offset)})
+ if(!isMountain)underground({ranges,offset,length:L,bar,panel,layout,fork,ramps:rampList,extra:m=>widen(m-offset)})
  interchange({track,at,offset,length:L,net,events,bar,localCourse})
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'

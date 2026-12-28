@@ -1,3 +1,4 @@
+import {entryEnvelope} from './portal-entries.js'
 // GSI experimental_bvmap, zoom 14. Projected endpoints in the same local
 // coordinates as N06. lvOrder is a stacking order, not an absolute height.
 import {bayOffset,bayLimits} from './bay-stations.js'
@@ -32,7 +33,9 @@ export function tunnels(code,total,reverse){
 const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMaterial({color:0x414e5b})
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
-export function underground({ranges,offset,length,bar,panel,layout,extra,fork}){
+export function underground({ranges,offset,length,bar,panel,layout,extra,fork,ramps=[]}){
+ const entries=ramps.filter(r=>r.portal)
+ const entryAt=m=>entryEnvelope(entries,m-offset)
  const mouth=d=>(fork?.section==='bayNine'||fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi')||fork?.section.startsWith('nishi'))&&d>=fork.at-15&&d<fork.at+165
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
@@ -43,23 +46,42 @@ export function underground({ranges,offset,length,bar,panel,layout,extra,fork}){
    bar(m,0,9.85,12.5+extra(m),.6,n+.52,slate).translateX(-extra(m)/2)
    for(const s of [-1,1]){
     if(mouth(m)&&s===fork.side)continue
-    bar(m,s*5.57,3.7,.52,7.5,n+.54,grey)
-    bar(m,s*5.28,1.79,.08,.35,n+.37,slate)
-    bar(m,s*4.33,8.28,.46,3.9,n+.55,slate).rotateZ(s*.68)
-    bar(m,s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
+    // Keep the opposite tube untouched. Subdivide near the entry
+    // where the outer wall curves sharply away from the main deck.
+    if(s<0&&(entryAt(d)||entryAt(d+n))){
+     for(let i=0;i<n;i+=2){
+      const len=Math.min(2,n-i),q=d+i+len/2
+      const {outer,inner,height,u}=entryAt(q)||{outer:-5.57,inner:0,height:0,u:0}
+      bar(q,outer,4.9+height/2,.48,10.2-height,len+.5,grey)
+      bar(q,outer+.27,1.79+height,.08,.35,len+.33,slate)
+      const w=-outer-4.8
+      bar(q,outer+w/2,9.85,w+.6,.6,len+.6,slate)
+      bar(q,outer+.75,8.55,.24,.14,len+.1,lamps)
+      if(u>98){
+       bar(q,inner+.35,4.9+height/2,.42,10-height,len+.5,grey)
+       bar(q,-5.57,4.9,.52,10,len+.5,grey)
+      }
+     }
+    }else{
+     bar(m,s*5.57,3.7,.52,7.5,n+.54,grey)
+     bar(m,s*5.28,1.79,.08,.35,n+.37,slate)
+     bar(m,s*4.33,8.28,.46,3.9,n+.55,slate).rotateZ(s*.68)
+     bar(m,s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
+    }
     if(twin){
      bar(m,11.25+s*5.57,3.7,.45,7.5,n+.54,grey)
      bar(m,11.25+s*4.33,8.28,.46,3.9,n+.55,slate).rotateZ(s*.68)
      bar(m,11.25+s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
     }
-    if(Math.floor(d/8)%9===0)bar(m,s*5.19,2.2,.12,.32,1.6,green)
+    if((s>0||!entryAt(m))&&Math.floor(d/8)%9===0)bar(m,s*5.19,2.2,.12,.32,1.6,green)
    }
   }
   for(const d of [start,end])if(d>=offset&&d<=offset+length){
    const dir=d===start?1:-1
    for(const s of [-1,1]){
     if(mouth(d)&&s===fork.side)continue
-    const x=s===1?24:-13
+    const left=Math.min(...[0,4,8,13].map(j=>entryAt(d+dir*j)?.outer??-5.57))
+    const x=s===1?24:Math.min(-13,left-7)
     bar(d+dir*6,x,3,13,16,13,grey)
     bar(d+dir*6,x,11.5,13,.96,13,grass)
     for(let j=0;j<6;j++)bar(d+dir*3,x+j*2-5,12.6,2.2,1+(j%3),3,grass)
@@ -69,7 +91,11 @@ export function underground({ranges,offset,length,bar,panel,layout,extra,fork}){
   }
   for(const d of [start,end])if(d>=offset&&d<=offset+length){
    bar(d,0,10.43,14+extra(d),1.65,2,grey).translateX(-extra(d)/2)
-   for(const s of [-1,1])if(!mouth(d)||s!==fork.side)bar(d,s*6.4,5,1.36,10,2,grey)
+   for(const s of [-1,1])if(!mouth(d)||s!==fork.side){
+    const wall=s<0?entryAt(d):null
+    bar(d,wall?wall.outer-.85:s*6.4,5,1.36,10,2,grey)
+    if(wall)bar(d,wall.outer/2-2,10.43,-wall.outer-3,1.65,2,grey)
+   }
    if(d===start)panel(d-1.03,0,10.44,6.6,1.45,c=>{
     c.fillStyle='#144938';c.fillRect(0,0,1024,256)
     c.textAlign='center';c.fillStyle='white';c.font='bold 110px sans-serif'

@@ -1,3 +1,4 @@
+import {hasPortalEntry} from './portal-entries.js'
 // Chainage is local to the current streaming window. Keep complete tapers
 // across window boundaries, including the advance signs for the next window.
 export function junctions(events,length,rural){
@@ -34,6 +35,7 @@ export function junctions(events,length,rural){
   if(exit)ramp(d,false,!rest&&!fork&&rural,link,fork)
   if(enter){
    ramp(d,true,true,0,false,site?.etc)
+   if(hasPortalEntry(code,j))ramps.at(-1).portal=true
    if(badge==='703'||badge==='C45')ramps.at(-1).approach=badge
   }
   const name=rest?j+' 入口':pair?j.replace('出入口','').trim()+' 出口':j
