@@ -1,0 +1,193 @@
+import * as T from 'three'
+import {add,flat,tex,cube} from './kit.js'
+import {cell} from './city-map.js'
+import {sites} from './landmarks.js'
+import {lowerDeck,rotaryEntry} from './hakozaki.js'
+import {crossSection} from './ramp-traffic.js'
+import {carriageway} from './cross-section.js'
+import {waterways} from './rivers.js'
+import {park} from './kitanomaru.js'
+import {tunnelStages} from './structures.js'
+import {roadside} from './waterfront.js'
+import {tomeiScenery} from './tomei.js'
+import {tokaiScenery} from './tokai-scenery.js'
+import {foliageTiles} from './scenery-batch.js'
+import {roadMat,lanePaint} from './surfaces.js'
+import {ridge,hills,pine,green,urban,lining,ivory,navy,slate,white,red,maroon,railWhite} from './scenery-materials.js'
+const {sin}=Math
+
+// Everything beside the road. Models are collected by material and turned
+// into instanced meshes at the end.
+export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=false,fork=null,hakoAccess=null){
+ const {track,at,align,L,widen,layout,ranges,ramps,rotaryPlate,alternatePoint,foliage}=plan
+
+ const local=d=>d-offset, nearby=(d,r=1300)=>d>offset-r&&d<offset+L+r
+ const groups=new Map()
+ // Batch repeated scenery by material to keep long stretches cheap.
+ function model(geometry,material){
+   const m=new T.Object3D()
+   if(!groups.has(material))groups.set(material,{geometry,items:[]})
+   groups.get(material).items.push(m)
+   return m
+ }
+ function mountain(d,x,height,r,mat){
+   let m=model(mat===pine?hills:ridge,mat);m.position.copy(at(local(d),x,height/2-20));m.scale.set(r,height,r);return m
+ }
+ function beam(a,b,width,mat){
+   let m=model(cube,mat);m.scale.set(width,width,a.distanceTo(b));m.position.lerpVectors(a,b,.5);m.lookAt(b)
+ }
+ function bar(d,x,y,w,h,z,mat){let m=model(cube,mat);m.scale.set(w,h,z);align(m,local(d),x,y);return m}
+ function panel(d,x,y,w,h,draw){
+   const t=tex(1024,256,draw);t.userData.sign=true
+   const m=add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track)
+   m.material.alphaTest=.3
+   align(m,local(d),x,y)
+ }
+ const random=n=>.5+.5*sin(n*47.682+sin(n*1.31)*509)
+ function apartment(x,base,z,w,h,l){
+   if(net&&sites.some(([,,a,b])=>Math.abs(x-a)<w/2+32&&Math.abs(z-b)<l/2+26))return
+   const b=model(cube,urban);b.position.set(x,base+h/2,z);b.scale.set(w,h,l)
+   if(h>36){
+     const trim=model(cube,urban)
+     trim.position.set(x,base+h,z);trim.scale.set(w+.48,.58,l+.48)
+     const plant=model(cube,urban)
+     plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
+   }
+ }
+ if(hakoAccess&&nearby(hakoAccess.src.start,300)){
+  const gate=hakoAccess.src.start
+  for(const ahead of [200,35]){
+   const m=gate-ahead
+   bar(m,-5.35,3.6,.22,7.2,.22,lining)
+   bar(m,-3.6,7.12,4,.2,.21,lining)
+   panel(m-.2,-3.6,6.3,6.4,1.55,c=>{
+    c.fillStyle='#00613d';c.fillRect(0,0,1024,256)
+    c.fillStyle='white';c.font='bold 88px sans-serif';c.textAlign='center'
+    c.fillText('↖ 箱崎ロータリー  '+ahead+'m',512,105,970)
+    c.font='bold 60px sans-serif';c.fillText('Hakozaki → '+hakoAccess.target[1],512,207,960)
+   })
+  }
+  for(let m=gate-105;m<gate;m+=6)bar(m,-2.66,.035,.18,.025,3.8,ivory)
+ }
+ if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
+  yield* lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
+   paint:{pavement:roadMat,white:lanePaint,grey:lining,blue:navy,amber:ivory,dark:slate}})
+ }
+ const entry601=rotaryEntry(net)
+ if(entry601){
+  // Follow the exact cross-section used for the merging vehicle.
+  for(let u=1;u<160;u+=2){
+   if(u>1&&u%32===1)yield
+   const {edge,width,height}=crossSection(u,false)
+   const d=entry601-u
+   bar(d,edge-width/2,height-.42,width+.12,.8,2.65,roadMat)
+   bar(d,edge-width,height+.44,.25,.92,2.65,lining)
+   if(u>68)bar(d,edge,height+.44,.25,.92,2.65,lining)
+   if(u>50||u%8<4)bar(d,edge-.28,height+.022,.13,.03,2.4,lanePaint)
+   if(u>20)bar(d,edge-width+.28,height+.022,.13,.03,2.4,lanePaint)
+  }
+ }
+ if(net?.access){
+  const {enter,leave,signs}=net.access
+  for(let m=0;m<L;m+=2){
+   if(m>=enter&&m<leave-2)continue
+   if(m&&m%64===0)yield
+   const d=Math.min(m+1,L)
+   bar(d,0,-.41,carriageway.access.width,.8,2.45,roadMat)
+   for(const side of [-1,1]){
+    bar(d,side*carriageway.access.line,.026,.14,.03,2.4,lanePaint)
+    bar(d,side*5.16,.45,.35,.96,2.4,lining)
+   }
+   if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)
+  }
+  for(const [m,j,e] of signs){
+   yield
+   const d=m-12
+   rotaryPlate(d,0,5.6,7.8,1.65,c=>{
+    c.fillStyle=j==='箱崎PA'?'#174cb1':'#00613d';c.fillRect(0,0,512,192)
+    c.textAlign='center';c.fillStyle='white';c.font='bold 50px sans-serif';c.fillText(j,256,84,480)
+    c.font='bold 32px sans-serif';c.fillText(e,256,148,480)
+   },true)
+   bar(d,0,6.53,10.6,.3,.32,lining)
+   bar(d,5,3.25,.26,6.5,.26,lining)
+  }
+ }
+ yield
+ const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
+ if(net?.code==='C1')yield* park({ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
+ const isMountain=west&&(!net||net.code==='E1')
+ yield
+ if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:ramps,extra:m=>widen(m-offset)})
+ yield
+ roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
+ const isE1=net?.code==='E1'
+ yield
+ const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
+ yield
+ if(net&&!isE1){
+   const grid=new Map()
+   const key=cell
+   for(let d=0;d<=L;d+=10){
+    if(d%500===0)yield
+    const p=at(d),other=at(d,0,0,true)
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
+     const k=key(p.x+i*100,p.z+j*100)
+     if(!grid.has(k))grid.set(k,[])
+     grid.get(k).push(p,other)
+    }
+   }
+   let count=0
+   for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
+    if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
+    if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
+    apartment(x,-14,z,w,h,l);count++
+   }
+   if(net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
+    if(overWater(offset+d))continue
+    const p=at(d,side*(42+random(d)*39))
+    if(grid.get(key(p.x,p.z))?.some(v=>v.distanceTo(p)<31))continue
+    if(net.code==='CA'||net.code==='B')continue
+    if(net.group&&p.y>12){mountain(offset+d,side*100,55+random(d)*35,65,green);continue}
+    apartment(p.x,p.y-15,p.z,23,22+random(d+side)*45,24)
+   }
+ }
+ if(tokai)tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,bar,mountain,panel})
+ if(west&&bridge&&nearby(bridge,600)){
+   for(let z of [-230,230]){
+     for(let s of [-1,1])bar(bridge+z,s*7,30,3,99,4,railWhite)
+     for(let y of [16,66,76])bar(bridge+z,0,y,15,3,4,railWhite)
+     for(let s of [-1,1])beam(at(local(bridge+z),-6*s,18),at(local(bridge+z),6*s,64),.7,railWhite)
+   }
+   for(let s of [-1,1])for(let j=-460;j<460;j+=20){
+     const point=z=>at(local(bridge+z),s*6.4,12+65*Math.pow(Math.min(Math.abs(z),460-Math.abs(z))/230,2))
+     beam(point(j),point(j+20),.63,railWhite);beam(point(j),at(local(bridge+j),s*6.4),.13,railWhite)
+   }
+ }
+ for(let [d,jp] of events)if(d>offset&&d<offset+L&&/JCT/.test(jp)){
+
+   bar(d+9,-7.8,1,5,1.25,.25,white)
+   for(let j=-2;j<=2;j++)bar(d+8.8,-7.8+j,1,.49,1.22,.15,red).rotateZ(-.4)
+   if(west){
+     bar(d+9,-7.8,2.4,4,1.12,.2,maroon)
+     panel(d+8.84,-7.8,2.4,3.96,.99,c=>{
+       c.fillStyle='white';c.textAlign='center';c.font='bold 132px sans-serif';c.fillText('通行止',512,138);c.font='bold 80px Arial';c.fillText('ROAD CLOSED',512,230)
+     })
+   }
+ }
+ for(const [mat,{geometry,items}] of groups){
+  yield
+  if(geometry.userData.far){
+   for(const set of foliageTiles(items,geometry,geometry.userData.far,mat)){
+    if(set){track.add(set);foliage.push(set)}
+    yield
+   }
+   continue
+  }
+   const m=new T.InstancedMesh(geometry,mat,items.length)
+   for(let i=0;i<items.length;i++){
+    if(i&&i%512===0)yield
+    items[i].updateMatrix();m.setMatrixAt(i,items[i].matrix)
+   }
+   track.add(m)
+ }
+}

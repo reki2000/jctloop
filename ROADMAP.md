@@ -16,7 +16,7 @@
 - [x] 車線幅、白線、壁、走行範囲、対向車線の間隔を `cross-section.js` に集約し、描画・交通・運転で共有。
 - [x] 全分岐の位置、車線数、接続点、高さ、標識の文面を `junction-data.js` に1件1レコードで集約。`junction-check.js` がテストとビルドの前に、道路との位置のずれ、接続の途切れ、標識や車線数の不足を検査。
 - [ ] 箱崎ロータリーの連絡路(`hakozaki-links.js`)も同じ形式に移す。
-- [ ] `world.js` を道路面、白線、壁、標識、背景、車両、カメラに分割。
+- [x] `world.js`(1,587行)を役割ごとに分割。道路は `track.js` が次の順に組み立てる: 線形と高さ `alignment.js` → 掘割 `earthworks.js` → 路面と壁 `road-deck.js` → 白線 `road-paint.js` → 分岐 `gore.js` → ランプ `ramp-deck.js` → 標識 `sign-boards.js` → 沿道 `landscape.js`。車両は `garage.js` と `traffic-cars.js`、空と太陽は `sky.js`、視点は `camera.js`。
 - [ ] 路線データを読める元データからビルド時にバイナリへ変換し、区間単位で読み込む。
 
 ## 周回と分岐
