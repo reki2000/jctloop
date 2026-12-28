@@ -1,5 +1,6 @@
 import {network,roadCount,hakoLinks,label,access} from './network.js'
 import {roadGroups,junctions,sights,directionName,approachStart} from './courses.js'
+import {tourPlaces,tourStopsBy} from './grand-tour.js'
 import {parkingLessons} from './rest.js'
 import {mergeApproaches} from './merge-practice.js'
 import {rotary} from './hakozaki.js'
@@ -98,32 +99,34 @@ function tourCards(en,tours,start){
   const tour=()=>course??=make()
   return {name,detail,map:()=>({path:tour().path,spacing:25,grid:'network'}),starts:()=>[],go:()=>start({tour:tour()}),tour,reset(){course=null}}
  }
- let {origin,viaSix}=tours.choice
- origin=origin[0]
- const full=['-','+'].map(dir=>way(t(dir==='-'?'外回りから':'内回りから',dir==='-'?'Outer first':'Inner first'),'',()=>{
-  tours.remember(origin+dir,viaSix)
-  return tours.make(true,origin+dir,null,viaSix)
- }))
- if(tours.choice.origin[1]==='+')full.reverse()
+ // The complete course is planned from a start and a place to see first.
+ const pick=tours.choice,full=way('','',()=>tours.grand(pick.from,pick.via))
  const extra=refresh=>{
-  const box=document.createElement('div')
-  function pick(text,rows,value,change){
-   const row=document.createElement('label'),list=document.createElement('select')
-   for(const [v,ja,english] of rows)list.add(new Option(t(ja,english),v))
-   list.value=value;row.append(text,list);box.append(row)
-   list.onchange=()=>{change(list.value);for(const w of full)w.reset();refresh()}
+  const box=document.createElement('div'),info=document.createElement('p')
+  const tell=()=>{
+   const {length,called}=full.tour(),stop=tourStopsBy.find(p=>p.key===pick.via)
+   const total=(length/1000).toFixed(0)+' km',first=called?(called/1000).toFixed(1)+' km':''
+   info.textContent=t('全長 ','Total ')+total+(first?t('　'+stop.ja+'まで ',' · '+stop.en+' after ')+first:'')
   }
-  pick(t('出発','Start'),[['H','浜崎橋JCT','Hamazakibashi'],['V','谷町JCT','Tanimachi'],['T','竹橋JCT','Takebashi'],['E','江戸橋JCT','Edobashi']],origin,v=>origin=v)
-  pick(t('江戸橋から','From Edobashi'),[['9','9号 深川線・辰巳','9 Fukagawa · Tatsumi'],['6','6号 向島線・堀切','6 Mukojima · Horikiri']],viaSix?'6':'9',v=>viaSix=v==='6')
+  function field(text,places,key,none){
+   const row=document.createElement('label'),list=document.createElement('select')
+   if(none)list.add(new Option(none,''))
+   for(const p of places)list.add(new Option(t(p.ja,p.en),p.key))
+   list.value=pick[key]||'';row.append(text,list);box.append(row)
+   list.onchange=()=>{pick[key]=list.value||null;full.reset();tell();refresh()}
+  }
+  field(t('出発・帰着','Start and finish'),tourPlaces.filter(p=>!p.through),'from')
+  field(t('最初に最短で向かう先','Head straight for'),tourStopsBy,'via',t('指定なし','Anywhere'))
+  box.append(info);tell()
   return box
  }
  const pair=(title,note,ways)=>card(en,{title,note:note+' · '+km(ways[0].tour()),ways})
  return [
-  card(en,{title:t('C1 ⇄ C2　全区間制覇','C1 ⇄ C2 · Ring explorer'),
-   note:t('まだ走っていない区間を優先','Fills the gaps you have not driven')+' · '+km(full[0].tour()),ways:full,extra}),
+  card(en,{title:t('C1 + C2　全線制覇','C1 + C2 · Every road'),
+   note:t('両環状と連絡路を双方向とも走って戻る','Both loops and the roads between, both ways'),ways:[full],extra}),
   pair(t('C1 ⇄ C2　湾岸ショート','C1 ⇄ C2 · Bay sprint'),t('台場・辰巳・箱崎','Daiba · Tatsumi · Hakozaki'),[
-   way(t('台場 → 箱崎','Daiba → Hakozaki'),'',()=>tours.make(false,'E-',null)),
-   way(t('箱崎 → 台場','Hakozaki → Daiba'),'',()=>tours.make(false,'H+',['H+E','E-H']))]),
+   way(t('台場 → 箱崎','Daiba → Hakozaki'),'',()=>tours.make()),
+   way(t('箱崎 → 台場','Hakozaki → Daiba'),'',()=>tours.make(['H+E','E-H']))]),
   pair(t('C1 ⇄ C2　堀切・池袋','C1 ⇄ C2 · Horikiri and Ikebukuro'),t('6号・5号を経由','Via Routes 6 and 5'),[
    way(t('堀切 → 熊野町','Horikiri → Kumanocho'),'',()=>tours.horikiri(true,false)),
    way(t('板橋 → 堀切','Itabashi → Horikiri'),'',()=>tours.horikiri(false,false))]),

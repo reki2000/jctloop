@@ -68,7 +68,7 @@ const network={
  E20:rows('23.3/石川/Ishikawa 46.5/藤野/Fujino 56.5/談合坂SA/Dangozaka 74.7/初狩/Hatsukari 92.4/釈迦堂/Shakado 103.9/境川/Sakaigawa 118/双葉SA/Futaba 142.5/八ヶ岳/Yatsugatake'),
  E68:rows('8.1/谷村/Yamura'),
  E50:rows('11.8/波志江/Hashie 26.6/太田強戸/Ota-Godo 47.1/出流原/Izuruhara 77/壬生/Mibu 125.8/笠間/Kasama'),
- E51:rows('8.7/湾岸幕張/Wangan-Makuhari 35.1/酒々井/Shisui 51.6/大栄/Taiei 68.5/佐原/Sawara'),
+ E51:rows('8.7/湾岸幕張/Wangan-Makuhari 35.1/酒々井/Shisui +51.6/大栄/Taiei -51.75/大栄/Taiei 68.5/佐原/Sawara'),
  E81:rows('22.2/日光口/Nikkoguchi'),
  E83:rows('-7.6/都筑/Tsuzuki +15.7/保土ヶ谷/Hodogaya'),
  E83Y:rows('8.7/戸塚/Totsuka'),

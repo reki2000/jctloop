@@ -74,7 +74,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
   for(let m=gate-105;m<gate;m+=6)bar(m,-2.66,.035,.18,.025,3.8,ivory)
  }
  if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
-  yield* lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
+  yield* lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,over:net?.over,
    paint:{pavement:roadMat,white:lanePaint,grey:lining,blue:navy,amber:ivory,dark:slate}})
  }
  const entry601=rotaryEntry(net)

@@ -10,9 +10,12 @@ function local(d){
  if(d<675)return [A-(d-400),R]
  return [-A-R*Math.sin((d-675)/R),R*Math.cos((d-675)/R)]
 }
+// Metres below the upper decks. Leaves headroom under inbound Route 6, which
+// runs 8 m below the outbound deck here.
+const depth=12.8
 export function rotaryPoint(d){
  const [x,z]=local(d)
- return [3410+x*cos+z*sin,-215-x*sin+z*cos,-28]
+ return [3410+x*cos+z*sin,-215-x*sin+z*cos,-depth/.28]
 }
 const stops=[
  [60,'601 箱崎入口','601 Hakozaki entry'],
@@ -32,10 +35,10 @@ export const rotary={code:'HR',ja:'箱崎ロータリー・一周練習',en:'Hak
 export const rotaryEvents=()=>stops.map(([d,j,e])=>[d,j,e,'sight',null,'下層・右回り一方通行','Lower level · clockwise only'])
 
 // Instanced road furniture. Local x runs northeast along the Mukojima line.
-export function* lowerDeck({model,cube,paint,practice,plate,access}){
+export function* lowerDeck({model,cube,paint,practice,plate,access,over=[]}){
  function block(x,y,z,w,h,l,mat,angle=0){
   const o=model(cube,mat)
-  o.position.set(3410+x*cos+z*sin,y-(practice?7.84:12.8),-215-x*sin+z*cos)
+  o.position.set(3410+x*cos+z*sin,y-depth,-215-x*sin+z*cos)
   o.rotation.y=theta-angle;o.scale.set(w,h,l)
  }
  const {pavement,white,grey,blue,amber,dark}=paint
@@ -75,14 +78,27 @@ export function* lowerDeck({model,cube,paint,practice,plate,access}){
  block(58,4.1,R+12,23,.4,11,blue)
  for(let i=0;i<7;i++)block(49+3*i,2,R+6.95,2.6,2,.15,dark)
  if(!practice)return
- for(const s of [-1,1]){
-  block(0,8+s*1.1,s*8,500,1.35,14,grey)
-  for(let x=-220;x<230;x+=30){
-   if(access&&Math.abs(x)>90)continue
-   block(x,.05,s*8,2.6,13,3.8,grey)
-   block(x,6.24,s*8,4,1,13,dark)
-   block(x,5.67,s*13,1,.18,1,amber)
+ // Routes 6 and 9 overhead, on their own alignment.
+ for(const {a,b,posts} of over){
+  const o=model(cube,grey)
+  o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2-.52,(a[2]+b[2])/2)
+  o.lookAt(b[0],b[1]-.52,b[2]);o.scale.set(10.8,1,Math.hypot(b[0]-a[0],b[2]-a[2])+.8)
+  for(const side of [-1,1]){
+   const wall=model(cube,grey)
+   wall.position.copy(o.position);wall.quaternion.copy(o.quaternion)
+   wall.translateX(side*5.22).translateY(.9);wall.scale.set(.36,.95,o.scale.z)
   }
+  if(!posts)continue
+  const beam=model(cube,dark)
+  beam.position.copy(o.position);beam.quaternion.copy(o.quaternion)
+  beam.translateY(-.95);beam.scale.set(14.6,.9,1.7)
+  for(const [x,z] of posts){
+   const post=model(cube,grey),top=o.position.y-.6,foot=-15
+   post.position.set(x,(top+foot)/2,z);post.scale.set(1.5,top-foot,1.5)
+  }
+  const lamp=model(cube,amber)
+  lamp.position.copy(o.position);lamp.quaternion.copy(o.quaternion)
+  lamp.translateY(-1.48);lamp.scale.set(1,.16,1)
  }
  // Only the rotary and PA are playable here. Number boards identify the
  // adjoining roads without suggesting that every stub can be entered.
