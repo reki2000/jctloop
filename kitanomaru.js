@@ -16,7 +16,7 @@ export function cutDepth(m){
  const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))
  return t*t*(3-2*t)
 }
-export function park({offset,length,total,reverse,model,bar,beam,at,random,splitActive,ramps=[]}){
+export function* park({offset,length,total,reverse,model,bar,beam,at,random,splitActive,ramps=[]}){
  const D=m=>reverse?total-m:m
  const P=(d,x,h)=>at(d-offset,x,h)
  function tree(d,x,base,height,seed){
@@ -37,6 +37,7 @@ export function park({offset,length,total,reverse,model,bar,beam,at,random,split
  }
  const entries=ramps.filter(r=>r.portal)
  for(let m=2330;m<4480;m+=5){
+  if((m-2330)%80===0)yield
   const d=D(m)
   if(d<offset-90||d>offset+length+90)continue
   const k=cutDepth(m),roof=(m>2775&&m<2950)||(m>3400&&m<4125)

@@ -2,6 +2,7 @@ import {paceMerge} from './merge-practice.js'
 import {rotaryParking,addRotaryEntry} from './hakozaki.js'
 import {kosugeLanes} from './horikiri.js'
 import {drivePath,coastalExits} from './road-map.js'
+import {stream,rollover} from './stream.js'
 import {roadOrigin,renderRoad} from './road-window.js'
 import {complete,migrateRecord} from './ring-planner.js'
 import {paintRings,horikiriTour,ringTour,tourLane,tourProfile,tourStops} from './ring-tour.js'
@@ -51,7 +52,7 @@ let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
-import {city,route,draw,at,landscape,localRain} from './world.js'
+import {city,draw,at,createTrack,discardTrack,showTrack,retainBranch,localRain} from './world.js'
 import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
@@ -75,17 +76,45 @@ function advanceTour(){
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 city(data)
-function section(){
- let p=paths[idx],west=idx>=5,spacing=idx===6?25:75
- offset=west?roadOrigin(d,entryRoad):0
- const wrap=tour?tour.current.wrap:looping()?p:null
- const from=offset/spacing
- const renderPath=west?renderRoad(p,choice,wrap,from,from+4800/spacing+1):p
- let len=route(renderPath,markers.filter(e=>e[0]>=offset-400&&e[0]<offset+5900||!west).map(e=>[e[0]-offset,...e.slice(1)]),offset,west,spacing,idx===6?network[rid].code:idx===5?"E1":"",spacing*(p.length-1),idx===6&&reverse,ev,lanes,visibleFork,spiral,slope,joinHeight)
- L=west?(p.length-1)*spacing:len
- landscape(offset,west,idx===5?1055250:idx===4?L-385:0,markers.filter(e=>e[9]!=="choice"),idx===6?network[rid]:null,buildings,idx===6&&reverse,idx<5?localJunctions:null,visibleFork,hakoApproach?.access)
+const windows=stream(createTrack,discardTrack)
+let changeAt=Infinity,exitAt=null
+function requestSection(distance,next=choice,view=visibleFork,rolling=false){
+ const p=paths[idx],west=idx>=5,spacing=idx===6?25:75
+ const origin=rolling?Math.floor((distance-600)/spacing)*spacing:west?roadOrigin(distance,entryRoad):0
+ windows.request(next,origin,()=>{
+  const wrap=tour?tour.current.wrap:looping()?p:null
+  const from=origin/spacing
+  const path=west?renderRoad(p,next,wrap,from,from+4800/spacing+1):p
+  const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
+  const net=idx===6?network[rid]:null,rev=idx===6&&reverse
+  const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight]
+  const landmarks=markers.filter(e=>e[9]!=='choice')
+  return [road,len=>[origin,west,idx===5?1055250:idx===4?len-385:0,landmarks,net,buildings,rev,idx<5?localJunctions:null,view,hakoApproach?.access]]
+ })
+}
+function section(distance=d,rolling=false){
+ requestSection(distance,choice,visibleFork,rolling)
+ const next=windows.take()
+ offset=next.base
+ const len=showTrack(next)
+ L=idx>=5?(paths[idx].length-1)*(idx===6?25:75):len
+ exitAt=null
+ changeAt=idx>=5?rollover(offset,markers):Infinity
+}
+function prefetch(){
+ if(idx<5)return
+ if(exitAt===null){
+  const f=pending[0],trigger=f?activate(f):Infinity
+  const boundary=Math.min(trigger,changeAt)
+  if((boundary>L-600&&boundary!==trigger)||boundary-d>2100||boundary>=L)return
+  if(trigger<=changeAt)requestSection(trigger,f,forkView(f))
+  else requestSection(changeAt,choice,visibleFork,true)
+ }
+ windows.advance(3)
 }
 function reset(start=0,link=false,continuing=false,rerouting=false){
+ windows.cancel()
+ exitAt=null
  // Sample the outgoing surface before replacing the scene.
  if(!rerouting)joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
  entryRoad=link?.rotaryLink?null:link||tour?.current.entry||null
@@ -190,7 +219,16 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
  // The PA is accessed through the Hakozaki interchange. A separate
  // generated PA ramp here would cross the Route 9 connector.
  markers=[...guidance.slice(0,-1).filter(e=>!(idx===6&&rid===east.hako.rid&&e[1]==='箱崎PA')),...municipalities(idx,network[rid]?.code,idx===6&&reverse).map(([m,j,e])=>[m,j,e,'town'])]
- section()
+ const nextFork=pending.length?activate(pending[0]):Infinity
+ const split=link&&link.start-offset-shift
+ if(link&&idx===6&&!choice&&nextFork>link.start+210&&length>link.start+300&&
+    !link.shared&&!link.shift&&!['outer','bayNine'].includes(link.section)&&retainBranch(link,split)){
+  joinHeight.deck=Array.from({length:10},(_,i)=>at(split+i*25).y)
+  offset+=shift
+  L=length
+  exitAt=link.start+180
+  requestSection(exitAt)
+ }else section()
  guidance.at(-1)[0]=L
  if(choice?.path||[choice,...pending].some(f=>f?.seam))guidance.pop() // Both directions continue beyond this course boundary.
  if(idx===6&&network[rid].access){
@@ -754,12 +792,13 @@ function driveStep(dt){
   chapter=link.start
   reset(link.start+d-choice.at,link)
  }
+ if(exitAt!==null&&d>=exitAt)section(exitAt)
  if(pending.length&&d>=activate(pending[0])){
   choice=pending.shift()
   visibleFork=forkView(choice)
-  section()
+  section(activate(choice))
  }
- if(idx>=5&&d-offset>=3600&&d<L-600)section()
+ if(exitAt===null&&d>=changeAt&&d<L-600)section(changeAt,true)
  if(visibleFork){
   x=constrain(visibleFork,d,x)
   // Retire traffic only at the far end of the other rendered leg.
@@ -784,6 +823,7 @@ function driveStep(dt){
   d-=L;lap++;prev=-Infinity;stamp=''
   pending=coastalExits(network,east,rid,reverse)
   choice=visibleFork=null
+  windows.cancel()
   for(const a of traffic){a.d-=L;a.trip=null;a.reserved=false}
   for(const t of trips)t.used=false
   section()
@@ -800,6 +840,7 @@ function loop(now){
  if(mode==='run'&&!modal.open){
   // Keep music, weather and the timer on real time. Integrate the cars
   // in short steps so slower frames cannot skip a fork or a merge.
+  prefetch()
   run+=dt
   const steps=Math.max(1,Math.ceil(dt*rate/.13))
   for(let i=0;i<steps&&mode==='run';i++)driveStep(dt*rate/steps)

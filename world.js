@@ -15,7 +15,7 @@ import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
-import {interchange,underground,tunnels,exposedRain} from './structures.js'
+import {interchange,tunnelStages,tunnels,exposedRain} from './structures.js'
 import {equipment} from './roadside.js'
 import {bridgeElevation,roadside,rainShelters} from './waterfront.js'
 import {junctions} from './junctions.js'
@@ -70,23 +70,6 @@ soil.rotation.x=-PI/2;soil.position.y=surface-42
 const mask=document.createElement('canvas')
 mask.width=mask.height=1024
 ground.material.alphaMap=new T.CanvasTexture(mask)
-function cutGround(fork){
- const g=mask.getContext('2d'),mid=at(L/2)
- ground.position.set(mid.x,surface,mid.z)
- soil.position.set(mid.x,surface-42,mid.z)
- g.fillStyle='white';g.fillRect(0,0,1024,1024)
- g.fillStyle='black'
- const cut=p=>{
-  if(p.y>surface+4)return
-  const u=512+(p.x-mid.x)*.1024,v=512+(p.z-mid.z)*.1024
-  g.fillRect(u-3.5,v-3.5,7,7)
- }
- for(let m=0;m<L+12;m+=12){
-  cut(at(m));cut(at(m,0,0,true))
- }
- if(fork&&at(fork.at-base).y<surface+4)for(const [x,z] of fork.path)cut({x,z,y:surface})
- ground.material.alphaMap.needsUpdate=true
-}
 const cutStone=new T.MeshLambertMaterial({color:0x757f83,side:T.DoubleSide})
 const cutGrass=new T.MeshLambertMaterial({color:0x435d40,side:T.DoubleSide})
 const cube=new T.BoxGeometry()
@@ -213,15 +196,239 @@ shadeCar(vela);shadeCar(model3)
 const up=new V(0,1,0)
 sky.renderOrder=-100
 const ivory=flat(0xffe3ad),updateSkyline=skyline(scene)
-let landmarkGrid='local'
+const rain=new T.BufferGeometry(),drops=new Float32Array(1000*6)
+for(let i=0;i<drops.length;i+=6){let x=Math.random()*40-20,y=Math.random()*25,z=Math.random()*40-20;drops.set([x,y,z,x+.04,y-.55,z],i)}
+rain.setAttribute('position',new T.BufferAttribute(drops,3))
+const lines=new T.LineSegments(rain,new T.LineBasicMaterial({transparent:true,color:0xc3daff}));scene.add(lines)
+const rivals=Array.from({length:12},(_,i)=>{
+ const group=vehicle(i),[w,l]=dimensions[i%6];scene.add(group)
+ footprint(group,w,l)
+ group.userData.indicators=[-1,1].map(side=>glow(group,side*w*.42,l>6?.78:.7,l/2+.09,.65,.48,0xff9d07))
+ group.userData.lights=[-1,1].map(side=>glow(group,side*w*.36,l>6?.78:.7,l/2+.06,.82,.45,0xff2211))
+ return group})
+const incoming=Array.from({length:10},(_,i)=>{
+ const r=vehicle(i+2);scene.add(r)
+ const [w,l]=dimensions[(i+2)%6]
+ footprint(r,w,l)
+ for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
+ return r
+})
+const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
+for(const car of [...rivals,...incoming])shadeCar(car)
+export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
+export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
+ const {at,align,base,lamps,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
+ const player=ev?model3:vela
+ vela.visible=model3.visible=false
+ for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
+ function paPoint(m,h){
+  const p=parking.point(m+base)
+  return at(m,p.x,p.y+h,false,true)
+ }
+ if(parking){
+  player.position.copy(paPoint(d,.04))
+  player.lookAt(paPoint(d-2,.04))
+ }else align(player,d,x,.04,true)
+ player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
+ brakeLight.color.set(brake?0xff5245:0x731221)
+ for(const l of lightBloom)l.material.opacity=brake?1:.21+.35*(1-day)
+ for(const wheel of spinners)wheel.rotation.x=-d/.35
+ const back=hood?.3:cam.aspect<.85?10:7.55
+ cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
+ cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
+ if(parking){
+  cam.position.copy(paPoint(d-back,hood?1.34:2.45))
+  cam.lookAt(paPoint(d+9,hood?1.16:.12))
+ }
+ cam.fov=(cam.aspect<.9?68:54)+Math.min(v,95)*.14
+ if(shot>=0){
+  const portrait=cam.aspect<.95
+  const [distance,side,y,focus,level]=[
+    [6.6-f*.85,-2.15+f,1.22+f*.34,-.35,.95],
+    [8-f*1.4,3.75,3.4-f*1.2,.5,1.2],
+    [12+f*3,-2,7+f*2,6,.7],
+    [6.5+f,-2.85,1.08,0,.87],
+    [9-f*2,3,1.7+f,.3,1.2]
+  ][shot]
+  cam.position.copy(at(d-distance*(portrait?1.45:1),side,y))
+  cam.lookAt(at(d+focus,x-(portrait?0:2.4),level))
+  cam.fov=portrait?57:45
+ }
+ cam.updateProjectionMatrix()
+ sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.wet.value=wet
+ const precipitation=localRain(d,wet)
+ scene.fog.density=.00165+precipitation*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
+ sun.shadow.intensity=(.42+.58*day)*(1-.65*wet)
+ sun.target.position.copy(at(d+9))
+ sun.position.copy(sun.target.position).add(new V(-48,22+day*38,25))
+ sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
+ scene.environmentIntensity=.48+day*.84
+ light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
+ setFacadeLight(day,wet)
+ surfaceWeather(precipitation,day)
+ for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
+ lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
+ for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
+ spray.begin()
+ spray.vehicle(player,ev?1.85:2,ev?4.72:4.6,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
+ incoming.forEach((r,i)=>{
+  const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
+  const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
+  r.visible=!rotaryPlate&&dist<420&&dist>-20&&z<L
+  if(r.visible){
+   r.position.copy(at(z,side,.045,true,true))
+   r.lookAt(at(z+2,side,.045,true,true))
+   const [w,l]=dimensions[(i+2)%dimensions.length]
+   spray.vehicle(r,w,l,25,false,z,-1,wet,day,elapsed,cam,localRain,i+1)
+  }
+ })
+ rivals.forEach((r,i)=>{
+  const t=traffic[i]
+  if(!t){r.visible=false;return}
+  r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
+  if(!r.visible)return
+  const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
+  r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
+  r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
+  const [w,l]=dimensions[i%dimensions.length]
+  spray.vehicle(r,w,l,t.v,t.stop,t.d,1,wet,day,elapsed,cam,localRain,incoming.length+i+1)
+  for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
+  r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
+ })
+ spray.end()
+ updateSkyline(landmarkGrid,cam.position,day)
+ if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
+ // The reflection probe excludes both player cars to prevent feedback.
+ if(!soft&&!hood&&performance.now()-lastProbe>(innerWidth<800?420:250)){
+  player.visible=false
+  probe.position.copy(player.position);probe.position.y+=1.3
+  renderer.shadowMap.autoUpdate=false
+  probe.update(renderer,scene)
+  renderer.shadowMap.autoUpdate=true
+  player.visible=true;lastProbe=performance.now()
+  player.traverse(m=>{
+   if(!m.isMesh||m.material.envMap===reflections.texture)return
+   if(m.material.name==="paint"||m.material.name==="glass"||m.name==='paint'||m.name==='glass'){
+    m.material.envMap=reflections.texture
+    m.material.needsUpdate=true
+   }
+  })
+ }
+ renderer.render(scene,cam);pins(cam,showPins,networkPins,en,signFaces)
+}
+const ridge=new T.SphereGeometry(1,26,14)
+const pos=ridge.attributes.position
+for(let i=0;i<pos.count;i++){
+ const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i)
+ pos.setY(i,y*(.9+.08*cos(8*x+2*z)+.047*sin(22*x+15*z)+.025*cos(52*z))-.5)
+}
+ridge.computeVertexNormals()
+const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
+const railWhite=flat(0xdde4ef),urban=buildings
+const maroon=flat(0xcb322f),navy=flat(0x1c2e42),slate=flat(0x647587),lining=flat(0x999695)
+const vault=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+const pine=new T.MeshLambertMaterial({color:0x27523e,flatShading:true})
+const volcano=new T.MeshLambertMaterial({fog:false,vertexColors:true,flatShading:true,side:T.DoubleSide})
 
-const signFaces=[]
-let rotaryPlate=null
-let alternatePoint
-let widen=()=>0,ranges=[],shelters=[],rampList,track,curve,L,lamps=[],long=false,layout,base=0
-export function at(d,x=0,y=0,opposite=false,physical=false){
- let t=T.MathUtils.clamp(d/L,0,1),p=long?curve.getPoint(t):curve.getPointAt(t),dir=long?curve.getTangent(t):curve.getTangentAt(t)
- const deck=layout(base+d)
+export function createTrack(road,scenery){
+ const track=new T.Group()
+ return {track,steps:buildTrack(track,road,scenery)}
+}
+let active
+export function retainBranch(link,split){
+ return active.select(link,split)
+}
+export const at=(...args)=>active.at(...args)
+export function discardTrack(track){
+ track.traverse(o=>{
+  if(o.isInstancedMesh)o.dispose()
+  if(o.isSprite)o.material.dispose()
+  if(o.geometry&&o.geometry!==cube&&!o.isSprite&&!o.isInstancedMesh)o.geometry.dispose()
+  if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}
+ })
+}
+export function showTrack(next){
+ if(active){scene.remove(active.track);discardTrack(active.track)}
+ active=next
+ scene.add(next.track)
+ next.cut()
+ for(const g of cityGroups)g.visible=!next.long
+ return next.L
+}
+
+// No live scene changes until showTrack. Each suspended build owns its
+// spline, height profile, sign bounds, lights and alternate branch.
+function* buildTrack(track,road,scenery){
+ let landmarkGrid='local'
+ const signFaces=[]
+ let rotaryPlate=null
+ let alternatePoint,branchPoint
+ let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,lamps=[],long=false,layout,base=0
+ let samples=new Map()
+ yield* route(...road)
+ yield
+ yield* landscape(...scenery(L))
+ samples=null
+ for(const child of track.children){
+  if(child.isInstancedMesh)child.computeBoundingSphere()
+  else if(child.isMesh&&!child.geometry.boundingSphere)child.geometry.computeBoundingSphere()
+  if(!soft&&child.material?.map?.userData.sign)renderer.initTexture(child.material.map)
+  if(child.isMesh)yield
+ }
+ return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,select,cut:()=>cutGround(road[10])}
+// The same asphalt, gore, signs and barriers remain visible on both
+// sides of the decision. Use the selected ribbon for camera and player.
+function select(link,split){
+ const fork=road[10]
+ if(!fork||!branchPoint||fork.at-base!==split||fork.section!==link.section||!link.side)return false
+ const other=link.side!==fork.side
+ const path=link.path
+ if(!path)return false
+ for(const m of [25,100,150,175,200,225]){
+  const sample=path[(link.start+m)/25]
+  if(!sample)return false
+  const p=other?branchPoint(m,0,0,true):at(split+m)
+  if(Math.hypot(p.x-sample[0],p.z-sample[1])>.25)return false
+ }
+ if(other){
+  const current=at
+  active.at=(d,x=0,y=0,opposite=false,physical=false)=>
+   !opposite&&d>=split&&d<=split+300?branchPoint(d-split,x,y,true):current(d,x,y,opposite,physical)
+  active.align=(obj,d,x,y)=>{
+   obj.position.copy(active.at(d,x,y))
+   obj.lookAt(active.at(d-2,x,y))
+  }
+ }
+ return true
+}
+function cutGround(fork){
+ const g=mask.getContext('2d'),mid=at(L/2)
+ ground.position.set(mid.x,surface,mid.z)
+ soil.position.set(mid.x,surface-42,mid.z)
+ g.fillStyle='white';g.fillRect(0,0,1024,1024)
+ g.fillStyle='black'
+ const cut=p=>{
+  if(p.y>surface+4)return
+  const u=512+(p.x-mid.x)*.1024,v=512+(p.z-mid.z)*.1024
+  g.fillRect(u-3.5,v-3.5,7,7)
+ }
+ for(let m=0;m<L+12;m+=12){
+  cut(at(m));cut(at(m,0,0,true))
+ }
+ if(fork&&at(fork.at-base).y<surface+4)for(const [x,z] of fork.path)cut({x,z,y:surface})
+ ground.material.alphaMap.needsUpdate=true
+}
+function at(d,x=0,y=0,opposite=false,physical=false){
+ let sample=samples?.get(d)
+ if(!sample){
+  const t=T.MathUtils.clamp(d/L,0,1)
+  const center=long?curve.getPoint(t):curve.getPointAt(t)
+  const dir=long?curve.getTangent(t):curve.getTangentAt(t)
+  center.addScaledVector(dir,d<0?d:d>L?d-L:0)
+  sample={center,right:dir.cross(up).normalize(),deck:layout(base+d)}
+  samples?.set(d,sample)
+ }
+ const {center,right,deck}=sample
  // The median stays fixed. Move shoulder fixtures with the outer edge,
  // while car coordinates and extra markings are already in physical metres.
  if(!physical){
@@ -230,13 +437,13 @@ export function at(d,x=0,y=0,opposite=false,physical=false){
   if(!opposite&&x>=14.5)x+=widen(d)
  }
  if(opposite){x+=deck.x;y+=deck.other}else y+=deck.own
- p.addScaledVector(dir,d<0?d:d>L?d-L:0);p.addScaledVector(dir.clone().cross(up).normalize(),x);p.y+=y
+ const p=center.clone().addScaledVector(right,x);p.y+=y
  return p
 }
 function align(obj,d,x=0,y=0,physical=false){
  obj.position.copy(at(d,x,y,false,physical));obj.lookAt(at(d-2,x,y,false,physical))
 }
-export function route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null,joinHeight=null){
+function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null,joinHeight=null){
  signFaces.length=0
  alternatePoint=null
  widen=d=>lanes.extra(origin+d)
@@ -254,8 +461,6 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   layout=m=>forkDeck(normal(m),fork,m)
  }
  long=west
- if(track){scene.remove(track);track.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.isSprite)o.material.dispose();if(o.geometry&&o.geometry!==cube&&!o.isSprite)o.geometry.dispose();if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}})}
- track=new T.Group();scene.add(track);lamps=[]
  ranges=tunnels(roadCode,total,reverse)
  const mountain=roadCode==='E1',longDrive=mountain&&spacing===75
  let profileRanges=ranges
@@ -306,8 +511,25 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
   curve.points.forEach((p,i)=>p.y+=correction(origin+i*spacing))
  }
+ // Match the selected JCT deck on both sides of the handoff, then
+ // ease back to the destination's own surveyed height profile.
+ if(joinHeight?.deck&&origin<=joinHeight.start){
+  const start=joinHeight.start
+  let tail=0
+  curve.points.forEach((p,i)=>{
+   const m=origin+i*spacing,k=(m-start)/spacing
+   if(k<0)return
+   if(k<joinHeight.deck.length){
+    tail=joinHeight.deck[k]-layout(m).own-p.y
+    p.y+=tail
+   }else{
+    const t=Math.min(1,(k-joinHeight.deck.length+1)/12)
+    p.y+=tail*(1-t*t*(3-2*t))
+   }
+  })
+ }
  curve.arcLengthDivisions=3000;L=west?(path.length-1)*spacing:curve.getLength()
- cutGround(fork)
+ yield
  let parts=[]
  const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
  const o=new T.Object3D()
@@ -329,6 +551,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  rotaryPlate=roadCode.startsWith('HR')?plate:null
  if(rotaryPlate){rampList=[];return L}
+ yield
  const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
  const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
  // Sweep the retaining walls and shoulders around the excavated road.
@@ -348,6 +571,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   return {floor,top,outer}
  }
  for(let m=0;m<L;m+=6){
+  if(m%300===0)yield
   if(spiral&&origin+m>=spiral.start-60&&origin+m<=spiral.end+60)continue
   if(at(m).y>surface+1.8)continue
   if(fork&&m>split-20&&m<split+340)continue
@@ -379,9 +603,10 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   if(m<0||m>=228||side*x<3.3)return x
   return x-side*(5-extent(m,count,fork))
  }
- function strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
+ function* strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
+ if((d+48)%1200===0)yield
  if(!opp&&fork&&d>=split-4&&d<split+228){
   if(dashed&&extent(d-split,fork.own,fork)<4.5)continue
   if(x*X>0&&gap(d,Math.sign(x)))continue
@@ -401,7 +626,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  const station=origin+d;let k=station/period,l=(station+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
  let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat||mat===lanePaint;ribbon.castShadow=mat===roadMat||mat===wall}
- strip(-5,0,5,0,roadMat,18)
+ yield* strip(-5,0,5,0,roadMat,18)
  if(spiral){
   for(const pos of [spiral.start+155,spiral.end-775,spiral.end-350]){
    if(pos<origin||pos>origin+L)continue
@@ -419,11 +644,23 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
   }
  }
- strip(-.085,.022,.085,.022,lanePaint,1,true)
- const walls=parapetBatch()
+ yield* strip(-.085,.022,.085,.022,lanePaint,1,true)
+ // Fixed-size pages avoid resizing million-element JS arrays mid-frame.
+ const pages=[],pageSize=6000
+ let count=0,page
+ const walls=parapetBatch((p,u,v,shade)=>{
+  const i=count++%pageSize
+  if(!i){
+   page={xyz:new Float32Array(pageSize*3),uv:new Float32Array(pageSize*2),rgb:new Float32Array(pageSize*3)}
+   pages.push(page)
+  }
+  p.toArray(page.xyz,i*3)
+  page.uv[2*i]=u;page.uv[2*i+1]=v
+  page.rgb[3*i]=page.rgb[3*i+1]=page.rgb[3*i+2]=shade
+ })
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
- strip(s*4,.02,s*4.16,.02,lanePaint)
+ yield* strip(s*4,.02,s*4.16,.02,lanePaint)
  // End each solid at an opening instead of bridging across the ramp.
  const face=(m,x,h)=>{
   let u=s*(4.73+x)
@@ -434,14 +671,15 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let begin=-48
  for(let m=-48;m<L+64;m+=4){
   if(!gap(m,s)&&!(s<0&&open(m+2)))continue
-  walls.run(begin,m,face,.86,-.43,true)
+  yield* walls.stages(begin,m,face,.86,-.43,true)
   begin=m+4
  }
- walls.run(begin,L+64,face,.86,-.43,true)
- strip(s*4.79,.23,s*4.82,.33,flat(0x3c485c))
+ yield
+ yield* walls.stages(begin,L+64,face,.86,-.43,true)
+ yield* strip(s*4.79,.23,s*4.82,.33,flat(0x3c485c))
  }
- strip(-5,0,5,0,roadMat,18,false,true)
- strip(-.08,.026,.08,.026,lanePaint,1,true,true)
+ yield* strip(-5,0,5,0,roadMat,18,false,true)
+ yield* strip(-.08,.026,.08,.026,lanePaint,1,true,true)
  // Additional lane separators and tapered hatch marks on both carriageways.
  for(const opposite of [false,true]){
   const points=[],uv=[],side=opposite?1:-1
@@ -452,6 +690,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    uv.push(0,0,1,0,1,1,0,0,1,1,0,1)
   }
   for(let d=-48;d<L+64;d+=4){
+ if((d+48)%1200===0)yield
    const extra=widen(d)+(opposite?0:added(d))
    for(let n=0;n<(added(d)?1:2);n++){
     const extent=extra-n*laneWidth,x=4+n*laneWidth
@@ -493,13 +732,14 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  }
  const joist=flat(0x384257)
  for(const side of [-1,1]){
-  strip(side*4,.025,side*4.15,.025,lanePaint,1,false,true)
-  walls.run(-48,L+64,(m,x,h)=>at(m,side*(4.8+x),h,true),1.05,-.45)
-  strip(side*4.55,-.4,side*4.55,-1.15,joist,1,false,true)
+  yield* strip(side*4,.025,side*4.15,.025,lanePaint,1,false,true)
+  yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(4.8+x),h,true),1.05,-.45)
+  yield* strip(side*4.55,-.4,side*4.55,-1.15,joist,1,false,true)
  }
- strip(-5,-.42,5,-.42,joist,1,false,true)
- strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
+ yield* strip(-5,-.42,5,-.42,joist,1,false,true)
+ yield* strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
+ if(s<0&&(d+40)%400===0)yield
  if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
  block(d,s*5,1.05,.11,.55,.14,0x48505d)
@@ -512,6 +752,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  let lamp=glow(track,0,0,0,3.3,2.5,0xffc175);lamp.position.copy(at(d,s*3.34,8.58));lamps.push(lamp)
  }}
  for(let d=0;d<L;d+=8){
+  if(d%400===0)yield
   let profile=layout(base+d),x=profile.x,y=profile.other-profile.own
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)
   if((d+base)%40===0){
@@ -537,14 +778,15 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    }
    return new V(x,y,z)
   }))
-  function point(d,x,y){
-   x=edge(d,x,-fork.side,fork.other)
+  function point(d,x,y,physical=false){
+   if(!physical)x=edge(d,x,-fork.side,fork.other)
    if(bayExit)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
    const t=d/300
    const p=alt.getPoint(t).addScaledVector(alt.getTangent(t).cross(up).normalize(),x)
    p.y+=y-.03
    return p
   }
+  branchPoint=point
   alternatePoint=(d,x,h,i)=>d>=split&&d<=split+300&&onOtherLeg(fork,x,i)?point(d-split,x,h):at(d,x,h,false,true)
   if(fork.closed){
    const barrier=(m,x,y,w,h,z,color)=>{
@@ -677,12 +919,13 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   for(const s of [-1,1]){
    const start=s===fork.side?0:fork.nose
    ribbon(s*4,.04,s*4.16,.04,lanePaint,start)
-   walls.run(start,300,(m,x,h)=>point(m,s*(4.8+x),h),1,-.6)
+   yield* walls.stages(start,300,(m,x,h)=>point(m,s*(4.8+x),h),1,-.6)
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
  const parkingBays=events.filter(e=>e[3]==='rest'&&(/^辰巳(第一|第二)PA$/.test(e[1])||hasParkingLane(roadCode,e[1])))
  for(const {from,dir,linked,length,approach} of ramps){
+  yield
   const parkingBay=linked&&parkingBays.some(pa=>Math.abs(from+dir*length-pa[0]-145)<1)
   const point=(u,lift,outer)=>{
    const {edge,width,height}=crossSection(u,linked)
@@ -724,7 +967,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   band(.08,.115,.012,.012,lanePaint,48)
   for(const outside of [true,false]){
    const end=outside&&parkingBay?120:length
-   walls.run(outside?0:68,end,(u,x,h)=>{
+   yield* walls.stages(outside?0:68,end,(u,x,h)=>{
     const section=crossSection(u,linked)
     const lateral=section.edge+(outside?-section.width-x:x)
     return at(from+dir*u,lateral,section.height+h)
@@ -737,9 +980,28 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    parts.push([o.matrix.clone(),0xffbc36])
   }
  }
- const barriers=geometry(walls.vertices,walls.uv)
- barriers.computeVertexNormals()
- barriers.setAttribute('color',new T.Float32BufferAttribute(walls.colors,3))
+ yield
+ // Convert independent triangles in slices, keeping one final draw call.
+ const barriers=new T.BufferGeometry()
+ const xyz=new Float32Array(count*3),normals=new Float32Array(count*3)
+ const rgb=new Float32Array(count*3),uvs=new Float32Array(count*2)
+ for(let i=0;i<count;i+=pageSize){
+  const end=Math.min(i+pageSize,count),size=end-i
+  const data=pages[i/pageSize]
+  xyz.set(data.xyz.subarray(0,size*3),i*3)
+  rgb.set(data.rgb.subarray(0,size*3),i*3)
+  uvs.set(data.uv.subarray(0,size*2),i*2)
+  pages[i/pageSize]=null
+  const part=new T.BufferGeometry()
+  part.setAttribute('position',new T.BufferAttribute(xyz.subarray(i*3,end*3),3))
+  part.setAttribute('normal',new T.BufferAttribute(normals.subarray(i*3,end*3),3))
+  part.computeVertexNormals()
+  yield
+ }
+ barriers.setAttribute('position',new T.BufferAttribute(xyz,3))
+ barriers.setAttribute('normal',new T.BufferAttribute(normals,3))
+ barriers.setAttribute('uv',new T.BufferAttribute(uvs,2))
+ barriers.setAttribute('color',new T.BufferAttribute(rgb,3))
  add(barriers,parapetMat,track).castShadow=true
  for(const pa of parkingBays){
   const mid=pa[0]+145
@@ -776,6 +1038,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared,direction,exitNumber} of boards){
+  yield
   if(signs||(j.startsWith('江戸橋JCT')||j==='箱崎JCT'||j==='両国JCT'||j==='辰巳JCT'||j==='三宅坂JCT'||j==='谷町JCT'||j==='一ノ橋JCT')&&(hint.startsWith('左 ')||hint.startsWith('左端 9'))){
    const inbound=roadCode==='6M'&&reverse
    const misato=roadCode==='6S'&&reverse&&j==='小菅JCT'
@@ -919,140 +1182,14 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   align(sign,pos-.3,x,y,!side)
   rememberSign(sign)
  }
+ yield
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
 }
-const rain=new T.BufferGeometry(),drops=new Float32Array(1000*6)
-for(let i=0;i<drops.length;i+=6){let x=Math.random()*40-20,y=Math.random()*25,z=Math.random()*40-20;drops.set([x,y,z,x+.04,y-.55,z],i)}
-rain.setAttribute('position',new T.BufferAttribute(drops,3))
-const lines=new T.LineSegments(rain,new T.LineBasicMaterial({transparent:true,color:0xc3daff}));scene.add(lines)
-const rivals=Array.from({length:12},(_,i)=>{
- const group=vehicle(i),[w,l]=dimensions[i%6];scene.add(group)
- footprint(group,w,l)
- group.userData.indicators=[-1,1].map(side=>glow(group,side*w*.42,l>6?.78:.7,l/2+.09,.65,.48,0xff9d07))
- group.userData.lights=[-1,1].map(side=>glow(group,side*w*.36,l>6?.78:.7,l/2+.06,.82,.45,0xff2211))
- return group})
-const incoming=Array.from({length:10},(_,i)=>{
- const r=vehicle(i+2);scene.add(r)
- const [w,l]=dimensions[(i+2)%6]
- footprint(r,w,l)
- for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
- return r
-})
-const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
-for(const car of [...rivals,...incoming])shadeCar(car)
-export const localRain=(d,wet)=>exposedRain(shelters,base+d,wet)
-export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
- const player=ev?model3:vela
- vela.visible=model3.visible=false
- for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
- function paPoint(m,h){
-  const p=parking.point(m+base)
-  return at(m,p.x,p.y+h,false,true)
- }
- if(parking){
-  player.position.copy(paPoint(d,.04))
-  player.lookAt(paPoint(d-2,.04))
- }else align(player,d,x,.04,true)
- player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
- brakeLight.color.set(brake?0xff5245:0x731221)
- for(const l of lightBloom)l.material.opacity=brake?1:.21+.35*(1-day)
- for(const wheel of spinners)wheel.rotation.x=-d/.35
- const back=hood?.3:cam.aspect<.85?10:7.55
- cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
- cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
- if(parking){
-  cam.position.copy(paPoint(d-back,hood?1.34:2.45))
-  cam.lookAt(paPoint(d+9,hood?1.16:.12))
- }
- cam.fov=(cam.aspect<.9?68:54)+Math.min(v,95)*.14
- if(shot>=0){
-  const portrait=cam.aspect<.95
-  const [distance,side,y,focus,level]=[
-    [6.6-f*.85,-2.15+f,1.22+f*.34,-.35,.95],
-    [8-f*1.4,3.75,3.4-f*1.2,.5,1.2],
-    [12+f*3,-2,7+f*2,6,.7],
-    [6.5+f,-2.85,1.08,0,.87],
-    [9-f*2,3,1.7+f,.3,1.2]
-  ][shot]
-  cam.position.copy(at(d-distance*(portrait?1.45:1),side,y))
-  cam.lookAt(at(d+focus,x-(portrait?0:2.4),level))
-  cam.fov=portrait?57:45
- }
- cam.updateProjectionMatrix()
- sky.position.copy(cam.position);sky.material.uniforms.day.value=day;sky.material.uniforms.wet.value=wet
- const precipitation=localRain(d,wet)
- scene.fog.density=.00165+precipitation*.0023;scene.fog.color.set(0x293454).lerp(new T.Color(0xc9e7fc),day).lerp(new T.Color(0xffb487),Math.sin(day*PI)*.7).lerp(new T.Color(0x657288),wet*.72)
- sun.shadow.intensity=(.42+.58*day)*(1-.65*wet)
- sun.target.position.copy(at(d+9))
- sun.position.copy(sun.target.position).add(new V(-48,22+day*38,25))
- sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
- scene.environmentIntensity=.48+day*.84
- light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
- setFacadeLight(day,wet)
- surfaceWeather(precipitation,day)
- for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
- lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
- for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
- spray.begin()
- spray.vehicle(player,ev?1.85:2,ev?4.72:4.6,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
- incoming.forEach((r,i)=>{
-  const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
-  const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
-  r.visible=!rotaryPlate&&dist<420&&dist>-20&&z<L
-  if(r.visible){
-   r.position.copy(at(z,side,.045,true,true))
-   r.lookAt(at(z+2,side,.045,true,true))
-   const [w,l]=dimensions[(i+2)%dimensions.length]
-   spray.vehicle(r,w,l,25,false,z,-1,wet,day,elapsed,cam,localRain,i+1)
-  }
- })
- rivals.forEach((r,i)=>{
-  const t=traffic[i]
-  if(!t){r.visible=false;return}
-  r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
-  if(!r.visible)return
-  const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
-  r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
-  r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
-  const [w,l]=dimensions[i%dimensions.length]
-  spray.vehicle(r,w,l,t.v,t.stop,t.d,1,wet,day,elapsed,cam,localRain,incoming.length+i+1)
-  for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
-  r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
- })
- spray.end()
- updateSkyline(landmarkGrid,cam.position,day)
- if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
- // The reflection probe excludes both player cars to prevent feedback.
- if(!soft&&!hood&&performance.now()-lastProbe>(innerWidth<800?420:250)){
-  player.visible=false
-  probe.position.copy(player.position);probe.position.y+=1.3
-  renderer.shadowMap.autoUpdate=false
-  probe.update(renderer,scene)
-  renderer.shadowMap.autoUpdate=true
-  player.visible=true;lastProbe=performance.now()
-  player.traverse(m=>{
-   if(!m.isMesh||m.material.envMap===reflections.texture)return
-   if(m.material.name==="paint"||m.material.name==="glass"||m.name==='paint'||m.name==='glass'){
-    m.material.envMap=reflections.texture
-    m.material.needsUpdate=true
-   }
-  })
- }
- renderer.render(scene,cam);pins(cam,showPins,networkPins,en,signFaces)
-}
-const ridge=new T.SphereGeometry(1,26,14)
-const pos=ridge.attributes.position
-for(let i=0;i<pos.count;i++){
- const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i)
- pos.setY(i,y*(.9+.08*cos(8*x+2*z)+.047*sin(22*x+15*z)+.025*cos(52*z))-.5)
-}
-ridge.computeVertexNormals()
-const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
-export function landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null){
+function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null){
  long=west
  landmarkGrid=net?'network':west?'west':'local'
- for(let g of cityGroups)g.visible=!west
+
  const local=d=>d-offset, nearby=(d,r=1300)=>d>offset-r&&d<offset+L+r
  const groups=new Map()
  // Batch repeated scenery by material to keep long stretches cheap.
@@ -1141,23 +1278,30 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    bar(d,5,3.25,.26,6.5,.26,lining)
   }
  }
+ yield
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
- if(net?.code==='C1')park({ramps:rampList,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
+ if(net?.code==='C1')yield* park({ramps:rampList,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  const isMountain=west&&(!net||net.code==='E1')
- if(!isMountain)underground({ranges,offset,length:L,bar,panel,layout,fork,ramps:rampList,extra:m=>widen(m-offset)})
- interchange({track,at,offset,length:L,net,events,bar,localCourse})
+ yield
+ if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:rampList,extra:m=>widen(m-offset)})
+ yield
+ yield* interchange({track,at,offset,length:L,net,events,bar,localCourse})
+ yield
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
+ yield
  const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
+ yield
  if(net&&!isE1){
    const grid=new Map()
    const key=cell
    for(let d=0;d<=L;d+=10){
-    const p=at(d)
+    if(d%500===0)yield
+    const p=at(d),other=at(d,0,0,true)
     for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
      const k=key(p.x+i*100,p.z+j*100)
      if(!grid.has(k))grid.set(k,[])
-     grid.get(k).push(p,at(d,0,0,true))
+     grid.get(k).push(p,other)
     }
    }
    let count=0
@@ -1327,16 +1471,15 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
    }
  }
  for(const [mat,{geometry,items}] of groups){
+  yield
    const m=new T.InstancedMesh(geometry,mat,items.length)
-   items.forEach((item,i)=>{item.updateMatrix();m.setMatrixAt(i,item.matrix)})
+   for(let i=0;i<items.length;i++){
+    if(i&&i%512===0)yield
+    items[i].updateMatrix();m.setMatrixAt(i,items[i].matrix)
+   }
    track.add(m)
  }
 }
-const railWhite=flat(0xdde4ef),urban=buildings
-const maroon=flat(0xcb322f),navy=flat(0x1c2e42),slate=flat(0x647587),lining=flat(0x999695)
-const vault=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
-const pine=new T.MeshLambertMaterial({color:0x27523e,flatShading:true})
-const volcano=new T.MeshLambertMaterial({fog:false,vertexColors:true,flatShading:true,side:T.DoubleSide})
 function fuji(center){
  const vertices=[],colors=[],rings=[]
  for(let k=0;k<=24;k++){
@@ -1359,4 +1502,6 @@ function fuji(center){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
  add(g,volcano,track).position.copy(center)
+}
+
 }

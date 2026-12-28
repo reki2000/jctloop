@@ -33,13 +33,15 @@ export function tunnels(code,total,reverse){
 const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMaterial({color:0x414e5b})
 const grass=new T.MeshLambertMaterial({color:0x426649})
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
-export function underground({ranges,offset,length,bar,panel,layout,extra,fork,ramps=[]}){
+export function underground(options){for(const _ of tunnelStages(options)){} }
+export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,ramps=[]}){
  const entries=ramps.filter(r=>r.portal)
  const entryAt=m=>entryEnvelope(entries,m-offset)
  const mouth=d=>(fork?.section==='bayNine'||fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi')||fork?.section.startsWith('nishi'))&&d>=fork.at-15&&d<fork.at+165
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
   for(let d=Math.max(start,offset);d<Math.min(end,offset+length);d+=8){
+   if((d-Math.max(start,offset))%128===0)yield
    const n=Math.min(8,end-d),m=d+n/2
    const twin=layout(m).x>10&&Math.abs(layout(m).other-layout(m).own)<1
    if(twin)bar(m,11.25,9.85,12.5+extra(m),.6,n+.52,slate).translateX(extra(m)/2)
@@ -105,7 +107,7 @@ export function underground({ranges,offset,length,bar,panel,layout,extra,fork,ra
  }
 }
 const deckMat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-export function interchange({track,at,offset,length,net,events,bar,localCourse}){
+export function* interchange({track,at,offset,length,net,events,bar,localCourse}){
  if(net?.group||!net&&!localCourse)return
  const hubs=[]
  for(const [m,j] of events){
@@ -137,7 +139,9 @@ export function interchange({track,at,offset,length,net,events,bar,localCourse})
   nodes.set(key,a)
   return a
  }
+ let scanned=0
  for(const [x,z,X,Z,order,w,type] of segments){
+  if(++scanned%512===0)yield
   if(type===2704)continue
   // The bespoke stacked Goshikizakura Bridge replaces both map traces.
   if(net?.code==="C2"&&Math.min(x,X)<1080&&x>630&&Math.abs(z+9454+.56*(x-908))<44)continue
@@ -164,6 +168,7 @@ export function interchange({track,at,offset,length,net,events,bar,localCourse})
  })
  const active=runs.filter(([a,b])=>a.visible+b.visible>2||a.p.distanceTo(b.p)>50)
  for(const [a,b,w] of active){
+  if(++scanned%64===0)yield
   const v=b.p.clone().sub(a.p),span=v.length()
   if(span<.5||span>220)continue
   const tangent=v.normalize(),side=tangent.clone().cross(up).normalize()

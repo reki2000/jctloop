@@ -1,13 +1,13 @@
 // Cross-section in metres from the traffic face, positive away from traffic.
 // Estimated proportions from the Kosuge (Misato inbound) and Hakozaki photos.
-export function parapetBatch(){
+export function parapetBatch(emit){
  const vertices=[],uv=[],colors=[]
- function vertex(p,u,v,light){
+ const vertex=emit||function(p,u,v,light){
   vertices.push(p.x,p.y,p.z)
   uv.push(u,v)
   colors.push(light,light,light)
  }
- function sweep(start,end,point,height,foot,rail){
+ function* sweep(start,end,point,height,foot,rail){
   if(end<=start)return
   const profile=rail?[[.18,foot],[.18,height],[.32,height],[.32,foot]]:[[0,foot],[0,.17],[.14,height-.055],[.195,height],[.465,height],[.51,height-.045],[.51,foot]]
   const shade=rail?[1,1.28,.72,.46]:[.56,1,1.1,1.23,.94,.74,.43]
@@ -22,6 +22,7 @@ export function parapetBatch(){
   let a=ring(start)
   cap(a,true)
   for(let m=start;m<end;m+=4){
+   if((m-start)%256===0)yield
    const next=Math.min(end,m+4),b=ring(next)
    for(let i=0;i<a.length;i++){
     const j=(i+1)%a.length,c=shade[i]
@@ -32,9 +33,10 @@ export function parapetBatch(){
   }
   cap(a,false)
  }
- function run(start,end,point,height=.9,foot=-.43,rails=false){
-  sweep(start,end,point,height,foot,false)
-  if(rails)for(const y of [1,1.24])sweep(start,end,point,y+.08,y,true)
+ function* stages(start,end,point,height=.9,foot=-.43,rails=false){
+  yield* sweep(start,end,point,height,foot,false)
+  if(rails)for(const y of [1,1.24])yield* sweep(start,end,point,y+.08,y,true)
  }
- return {run,vertices,uv,colors}
+ function run(...args){for(const _ of stages(...args)){} }
+ return {run,stages,vertices,uv,colors}
 }
