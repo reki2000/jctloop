@@ -165,3 +165,6 @@ dialog{overflow-y:auto;overscroll-behavior:contain}
 #returns button:disabled{color:#8291a0}
 #returns button[aria-pressed=true]{background:#d4ff36;color:#091727;font-weight:bold}
 @media(max-width:500px){#returns button{font-size:10px;letter-spacing:-.3px}}
+.merges{margin-bottom:12px;background:#0f253c;border:1px solid #7aa9c150;border-radius:12px;padding:0 10px}
+.merges summary{cursor:pointer;padding:12px 2px;color:#a7edff;font-weight:700}
+.merges button{padding:8px 3px;font-size:14px}

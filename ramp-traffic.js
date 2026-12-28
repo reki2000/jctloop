@@ -45,13 +45,15 @@ export function dispatch(paths,cars,d,v){
   const spare=cars.find(c=>!c.trip&&c.x<0&&c.length<6&&(c.d>d+460||c.d<d-18))
   if(p.a===null){
    if(p.end<d+55||p.end>d+590)continue
-   const car=spare
+   // In manual mode the last visible left-lane vehicle may be a truck.
+   // An unseen compact from the other lane can enter independently.
+   const car=spare||cars.find(c=>!c.trip&&c.length<6&&c.d>d+460)
    if(!car)continue
    const target=p.end-Math.min(165,46+5200/Math.max(12,v))
    for(let k=0;k<=120;k+=5){
     const m=target+(k%10===0?k:-k)
     if(m<p.start+12||m>p.end-65||m<d+25)continue
-    car.d=m;car.v=p.gates.length?5:13;car.trip=p;p.used=true;break
+    car.x=-2;car.reserved=false;car.d=m;car.v=p.gates.length?5:13;car.trip=p;p.used=true;break
    }
   }else{
    const arrival=p.start+55-(p.start+20-d)*16/Math.max(16,v)
@@ -79,14 +81,28 @@ export function speedCap(trip,d){
 
 // Fully separated cars queue on the service road. A merging car reserves
 // a mainline gap while the parapet is still between the two streams.
-export function stream(car,cars){
+export function mergeConflict(car,other,canYield=false){
+ const delta=other.d-car.d
+ const closing=delta<0?other.v-car.v:car.v-other.v
+ const gap=Math.abs(delta)-(car.length+other.length)/2
+ if(canYield){
+  // A following AI vehicle can yield once the entrant joins its queue.
+  // Leave braking distance for the closing speed at 4 m/s².
+  return gap<12+Math.max(0,closing)**2/8
+ }
+ // Check the closing distance while the taper still separates the lanes.
+ const horizon=Math.min(4,(car.trip.b-car.d)/Math.max(8,car.v))
+ return gap<Math.max(15,other.v*1.1,8+Math.max(0,closing)*horizon)
+}
+export function stream(car,cars,player){
  const p=car.trip
  if(!p)return car.x
  if(p.a!==null&&car.d<p.a+61)return car.x
  if(p.b===null)return p
  if(car.d>=p.b-77){
   if(!car.reserved){
-   car.reserved=!cars.some(b=>b!==car&&b.x===car.x&&Math.abs(b.d-car.d)<Math.max(20,1.1*b.v))
+   const blocked=player&&player.x<.4&&mergeConflict(car,player)
+   car.reserved=!blocked&&!cars.some(b=>b!==car&&b.x===car.x&&mergeConflict(car,b,true))
   }
   if(car.reserved)return car.x
  }

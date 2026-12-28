@@ -1,3 +1,4 @@
+import {mergeApproaches} from './merge-practice.js'
 import {hakozakiLinks} from './hakozaki-links.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
 import {cityMap} from './city-map.js'
@@ -180,5 +181,18 @@ export function quickRoutes(en,launch,demo=false){
   button.onclick=()=>launch(i,rev,start,archive)
   box.lastChild.append(button)
  }
+ const practice=document.createElement('details')
+ practice.className='merges'
+ practice.innerHTML='<summary>'+(en?'Entrance merges · 6 approaches':'入口からの合流を覚える　6地点')+'</summary><div class="loopGrid"></div>'
+ if(demo)practice.querySelector('summary').after(document.createTextNode(en?'First 650 m · up to 60 km/h':'最初の650 mは上限60 km/h'))
+ for(const {code,name,english,rid,reverse,start} of mergeApproaches(network)){
+  const b=document.createElement('button')
+  const dir=code==='C1'?['内回り','Inner']:reverse?['上り','Inbound']:['下り','Outbound']
+  b.textContent=code+'　'+(en?english+' · '+dir[1]:name+'入口　'+dir[0])
+  if(demo)preview(b,network[rid].path,reverse,start,25)
+  b.onclick=()=>launch(rid,reverse,start,false,true)
+  practice.lastChild.append(b)
+ }
+ box.querySelector('h3').after(practice)
  return box
 }

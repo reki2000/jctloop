@@ -1,4 +1,5 @@
-import {rotaryParking} from './hakozaki.js'
+import {paceMerge} from './merge-practice.js'
+import {rotaryParking,addRotaryEntry} from './hakozaki.js'
 import {kosugeLanes} from './horikiri.js'
 import {drivePath,coastalExits} from './road-map.js'
 import {roadOrigin,renderRoad} from './road-window.js'
@@ -210,6 +211,9 @@ function reset(start=0,link=false,continuing=false,rerouting=false){
   const after=tour.ahead.find(e=>e[0]>base+end-start)
   guidance.push([after[0]-base+start,...after.slice(1)])
  }
+ // Return choices share the same approach. Keep any car already
+ // entering from 601 on its own ramp until its merge is complete.
+ if(rerouting)return
  if(!link?.rotaryLink&&(link||continuing)){
   for(const car of traffic){
    car.d+=shift
@@ -235,7 +239,9 @@ function soundtrack(id,dt){
  motor?.(on,v,drive.rpm,drive.load,footBrake,steer,localRain(d-offset,wet),evCar)
  playMusic(id,dt,on,ctx)
 }
-function start(demo,archive=false,course=null){
+let mergeLesson=null
+function start(demo,archive=false,course=null,lesson=false){
+ mergeLesson=lesson?{rid,chapter}:null
  tour=course
  if(tour){
   tour.index=0
@@ -256,7 +262,9 @@ function start(demo,archive=false,course=null){
   tour.plan=tourProfile(tour,profile,fast)
  }
  historic=archive||idx===6&&network[rid].code==="Y"
- listenMode=false;musicPaused=false;auto=demo;reset(chapter);mode='run';music();modal.close();ui()
+ listenMode=false;musicPaused=false;auto=demo;reset(chapter)
+ if(mergeLesson&&demo)paceMerge(plan,chapter)
+ mode='run';music();modal.close();ui()
 }
 function pauseGame(){
  if(modal.open){modal.close();return}
@@ -300,7 +308,7 @@ function options(demo=false){
  carSelect.onchange=()=>{evCar=!!carSelect.selectedIndex;ui()}
  article.querySelector('h3').before(carPicker)
  const btn=document.createElement('button');btn.id='openRoads';btn.textContent=t('首都高・首都圏 '+roadCount+' 路線から選ぶ　›','Explore '+roadCount+' routes　›')
- const launch=(i,r,c,archive=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive)}
+ const launch=(i,r,c,archive=false,lesson=false)=>{rid=i;reverse=r;chapter=c;idx=6;start(demo,archive,null,lesson)}
  const loops=document.createElement('section')
  loops.innerHTML='<h3>'+t(demo?'連続周回　／　オートデモ':'環状線','C1 · C2 '+(demo?' / Continuous laps':''))+'</h3><div class="loopGrid"></div>'
  if(demo){
@@ -627,7 +635,7 @@ window.onkeydown=e=>{if(modal.open||e.repeat||mode==='title')return;keys[e.code]
  if(e.code==='KeyN'&&mode==='run')nextTrack()
  if(e.code==='KeyC')hood=!hood
  if(e.code==='KeyM')showMap()
- if(e.code==='KeyR')start(auto,false,tour)
+ if(e.code==='KeyR')start(auto,false,tour,mergeLesson?.rid===rid&&mergeLesson.chapter===chapter)
  if(['Space','Escape','KeyP'].includes(e.code)){e.preventDefault();pauseGame()}
  if((e.code==='ArrowUp'||e.code==='KeyW')&&mode==='ready'){start(false);keys[e.code]=true}}
 window.onkeyup=e=>keys[e.code]=false
@@ -757,8 +765,9 @@ function loop(now){
   for(const [i,a] of traffic.entries())if(onOtherLeg(visibleFork,a.x,i)&&a.d>=visibleFork.at+290&&
     a.d<visibleFork.at+310&&d<visibleFork.at+280)recycle(a,traffic,d)
  }
+ if(idx===6&&network[rid].code.startsWith('HR'))addRotaryEntry(network[rid],traffic,d,auto,dimensions)
  dispatch(trips,traffic,d,v)
- advance(traffic,d,dt,gates)
+ advance(traffic,d,dt,gates,{d,x,v,length:4.7})
  for(const [i,a] of traffic.entries()){
   if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i))continue
   if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficPose(a,i).x)<1+a.width/2&&penalty<0){

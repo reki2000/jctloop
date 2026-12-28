@@ -43,6 +43,7 @@ export function lowerDeck({model,cube,paint,practice,plate,access}){
   const strip=(offset,y,width,height,mat,len=2.5)=>block((x+u)/2-offset*Math.sin(a),y,(z+v)/2+offset*Math.cos(a),len,height,width,mat,a)
   strip(0,-.42,10.8,.8,pavement)
   for(const s of [-1,1]){
+   if(s===-1&&practice&&(!access||access.leave-access.shift>985)&&d>=90&&d<=162)continue
    if(access){
     const fromEntry=(d+access.shift-access.enter+800)%800
     const pastExit=(d+access.shift-access.leave+800)%800
@@ -95,7 +96,7 @@ export function lowerDeck({model,cube,paint,practice,plate,access}){
   if(!pa){
    const [x,z]=local(m-10),[u,v]=local(m-9),a=Math.atan2(v-z,u-x)
    block(x,6.55,z,.32,.32,10.6,grey,a)
-   for(const s of [-1,1])block(x-5*s*Math.sin(a),3.25,z+5*s*Math.cos(a),.23,6.5,.23,grey,a)
+   for(const s of [-1,1])if(s>0||m!==145)block(x-5*s*Math.sin(a),3.25,z+5*s*Math.cos(a),.23,6.5,.23,grey,a)
   }
  }
 }
@@ -145,4 +146,22 @@ export function rotaryParking(stop,auto){
    return state.v
   }
  }
+}
+
+// Only build the 601 approach on itineraries passing its entire taper.
+// Rotary chainage wraps once on the connections from Route 9 and Route 6.
+export function rotaryEntry(net){
+ if(net?.code==='HR')return 160
+ const a=net?.access
+ if(!a)return null
+ const b=960+a.shift
+ return a.enter<=b-160&&b+25<a.leave?b:null
+}
+export function addRotaryEntry(net,cars,d,auto,sizes){
+ const b=rotaryEntry(net)
+ if(!b||d<b-177||d>b-128||cars.some(c=>c.from601))return
+ const [width,length]=sizes[cars.length]
+ const cruise=(auto?35:40)/3.6
+ cars.push({width,length,d:b-137,x:-2,v:6,cruise,stop:false,from601:true,
+  trip:{start:b-160,end:b,a:null,b,gates:[]}})
 }

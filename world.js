@@ -1,5 +1,5 @@
 import {skyline,sites} from './landmarks.js'
-import {lowerDeck} from './hakozaki.js'
+import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
 import {spiralHeight} from './ohashi.js'
 import {noseClearance,forkDeck,extent,grade,approachWidth,onOtherLeg} from './fork-width.js'
@@ -324,6 +324,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const mesh=add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track)
   align(mesh,d-.08,x,y,physical)
   rememberSign(mesh)
+  return mesh
  }
  rotaryPlate=roadCode.startsWith('HR')?plate:null
  if(rotaryPlate){rampList=[];return L}
@@ -637,6 +638,21 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const m=add(g,mat,track);m.receiveShadow=true
   }
   band(0,1,-.012,-.012,roadMat)
+  if(dir<0&&!linked&&from>=0&&from<L&&!ranges.some(([a,b])=>origin+from>=a&&origin+from-length<=b)){
+   // Left-side merge warning and broken white guide line.
+   const m=from-94
+   block(m,-5.22,2.15,.12,4.3,.12,0x7b8791)
+   plate(m-.12,-5.22,3.63,1.68,1.68,c=>{
+    c.scale(512,192)
+    c.translate(.5,.5);c.rotate(Math.PI/4)
+    c.fillStyle='#ffca18';c.fillRect(-.34,-.34,.68,.68)
+    c.lineWidth=.025;c.strokeStyle='#181b20';c.strokeRect(-.31,-.31,.62,.62)
+    c.rotate(-Math.PI/4);c.lineWidth=.07
+    c.beginPath();c.moveTo(.035,.27);c.lineTo(.035,-.25)
+    c.moveTo(-.15,.17);c.lineTo(-.15,.08);c.lineTo(.035,-.08);c.stroke()
+   }).material.alphaTest=.4
+   for(let u=6;u<=54;u+=6)block(from-u,-4.28,.044,.32,.022,2.7,0xf8fbff)
+  }
   if(approach)band(.13,.87,.003,.003,approach==='703'?cityEntry:ringEntry,68)
   band(.89,.925,.012,.012,white)
   band(.08,.115,.012,.012,white,48)
@@ -985,6 +1001,19 @@ export function landscape(offset,west,bridge,events,net,towers,reverse=false,loc
  if(rotaryPlate||net?.code==='6M'&&nearby(reverse?(net.path.length-1)*25-1050:1050,350)||net?.code==='9'&&nearby(0,350)){
   lowerDeck({model,cube,practice:!!rotaryPlate,plate:rotaryPlate,access:net?.access,
    paint:{pavement:roadMat,white,grey:lining,blue:navy,amber:ivory,dark:slate}})
+ }
+ const entry601=rotaryEntry(net)
+ if(entry601){
+  // Follow the exact cross-section used for the merging vehicle.
+  for(let u=1;u<160;u+=2){
+   const {edge,width,height}=crossSection(u,false)
+   const d=entry601-u
+   bar(d,edge-width/2,height-.42,width+.12,.8,2.65,roadMat)
+   bar(d,edge-width,height+.44,.25,.92,2.65,lining)
+   if(u>68)bar(d,edge,height+.44,.25,.92,2.65,lining)
+   if(u>50||u%8<4)bar(d,edge-.28,height+.022,.13,.03,2.4,white)
+   if(u>20)bar(d,edge-width+.28,height+.022,.13,.03,2.4,white)
+  }
  }
  if(net?.access){
   const {enter,leave,signs}=net.access

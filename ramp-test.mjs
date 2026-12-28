@@ -57,3 +57,55 @@ assert.equal(through.v,20)
 through.d+=45
 advance([waiting,through],entry.b-100,.05)
 assert(waiting.reserved&&waiting.v>0)
+
+import {mergeApproaches,paceMerge} from './merge-practice.js'
+import {rotary,rotaryEntry,addRotaryEntry} from './hakozaki.js'
+import {rampType} from './interchanges.js'
+import {tunnels} from './structures.js'
+import roads from './public/network.json' with {type:'json'}
+for(const s of mergeApproaches(roads)){
+ const r=roads[s.rid],length=(r.path.length-1)*25
+ const row=r.ev.find(e=>e[1]===s.name)
+ assert.equal(rampType(r,s.name,row[0],s.reverse,row[10]),'entry')
+ const ev=[[s.station,s.name,s.english,s.code,null,null,null,null,null,'entry']]
+ const paths=itineraries(junctions(ev,length,false).ramps,tunnels(s.code,length,s.reverse))
+ assert.equal(paths.length,1,s.name)
+ for(const demo of [false,true]){
+  const [trip]=itineraries(junctions(ev,length,false).ramps)
+  const cars=populate(s.start,demo,dimensions)
+  const player={x:demo?2:0,v:0,d:s.start,length:4.7}
+  let signal=false,merged=false
+  while(player.d<s.station+150){
+   player.v=Math.min(demo?60/3.6:26,player.v+(demo?16:6)*.1)
+   player.d+=player.v*.1
+   dispatch([trip],cars,player.d,player.v)
+   advance(cars,player.d,.1,[],player)
+   for(const [i,c] of cars.entries())if(c.trip===trip){
+    if(pose(c,i,()=>0).signal===1)signal=true
+    if(c.reserved&&c.d>trip.b)merged=true
+   }
+  }
+  assert(signal&&merged,s.name)
+ }
+}
+const plan={step:5,speed:Array(200).fill(80)}
+plan.speed[50]=10
+paceMerge(plan,100)
+assert.equal(plan.speed[50],10)
+assert.equal(plan.speed[150],60/3.6)
+assert.equal(plan.speed[151],80)
+for(const dt of [.016,.1,.13]){
+ const cars=[]
+ addRotaryEntry(rotary,cars,0,true,dimensions)
+ addRotaryEntry(rotary,cars,0,true,dimensions)
+ assert.equal(cars.length,1)
+ const c=cars[0],b=rotaryEntry(rotary)
+ c.d=b-56;c.v=0
+ const player={x:-2,v:24,d:c.d-46,length:4.7}
+ advance(cars,player.d,dt,[],player)
+ assert.equal(c.v,0,'Yield to approaching player')
+ player.d=c.d+33
+ advance(cars,player.d,dt,[],player)
+ assert(c.reserved&&c.v>0)
+}
+console.log('Six entrance practices and Hakozaki 601 gap checks passed')
