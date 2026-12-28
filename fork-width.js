@@ -1,3 +1,5 @@
+import {carriageway} from './cross-section.js'
+const {half,lane,laneWidth,spacing}=carriageway
 // Approximate lane allocations based on Shutoko junction diagrams.
 // Taper and shoulder dimensions in metres are estimates.
 export const sections={
@@ -50,12 +52,12 @@ export function forkView(choice,link){
 }
 // Width available beyond the original centre line, toward the gore.
 export function extent(m,count,fork){
- if((fork?.shared||fork?.shift||fork?.section==='bayNine')&&count===2)return 5
- if(fork?.section==='ohashiDown'&&count===2)return 5*smooth((m-78)/44)
- if(fork?.closed&&count===2)return 5
+ if((fork?.shared||fork?.shift||fork?.section==='bayNine')&&count===2)return half
+ if(fork?.section==='ohashiDown'&&count===2)return half*smooth((m-78)/44)
+ if(fork?.closed&&count===2)return half
  if(fork?.section==="outer"&&count===2)return 4.5+.5*smooth((m-26)/42)
  const t=Math.max(0,Math.min(1,count===1?(m-152)/76:(m-26)/42))
- return 5*t*t*(3-2*t)
+ return half*t*t*(3-2*t)
 }
 export function constrain(fork,d,x){
  if((fork?.shared||fork?.shift||fork?.section==='bayNine')&&fork.side<0)return x
@@ -127,7 +129,7 @@ export function forkDeck(deck,fork,m){
  if((fork.shared||fork.section==='itaIn'||fork.section==='itaUp')&&distance>=-1500&&distance<=1700){
   const lower=fork.section==='kumaSplit'||fork.section==='itaIn'
   const cover=smooth((distance+1120)/300)*(1-smooth((distance-180)/350))
-  const clearance=Math.max(10.5*smooth((11.25-deck.x)/2),10.5*cover)
+  const clearance=Math.max(10.5*smooth((spacing-deck.x)/2),10.5*cover)
   const separation=Math.max(Math.abs(deck.other-old),clearance)
   deck.other=deck.own+(lower?1:-1)*separation
   return deck
@@ -158,8 +160,8 @@ export function noseClearance(fork,main,other){
  const lanes=[]
  for(let m=0;m<=180;m+=2){
   for(const [sample,side,count] of [[main,fork.side,fork.own],[other,-fork.side,fork.other]]){
-   lanes.push(sample(m,-side*2))
-   if(count>1&&extent(m,count,fork)>=3.5)lanes.push(sample(m,side*2))
+   lanes.push(sample(m,-side*lane))
+   if(count>1&&extent(m,count,fork)>=laneWidth)lanes.push(sample(m,side*lane))
   }
  }
  return p=>lanes.every(q=>Math.abs(p.y-q.y)>2.6||(p.x-q.x)**2+(p.z-q.z)**2>1.8**2)

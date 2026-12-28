@@ -25,7 +25,8 @@ import {laneProfile,mergeAssist} from './lanes.js'
 let lanes
 import {nav,gestures,nextJunction,exits} from './map-view.js'
 import {sites} from './landmarks.js'
-import {convert,drawHighways} from './map-roads.js'
+import {carriageway} from './cross-section.js'
+import {convert,drawHighways,onHighways,setHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
@@ -58,7 +59,7 @@ import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
 import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
-import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
+import {paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
@@ -79,7 +80,10 @@ function advanceTour(){
 }
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
-city(data)
+// The scanned buildings only stand along the first five courses.
+fetch('./city.json').then(r=>r.json()).then(city)
+fetch('./highways.json').then(r=>r.json()).then(setHighways)
+onHighways(()=>{prev=-Infinity})
 const windows=stream(createTrack,discardTrack)
 const rotaryWindows=stream(createTrack,discardTrack)
 const returnWindows=new Map()
@@ -241,12 +245,12 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(idx===6&&(rid===east.bayEast.rid||rid===east.oiIn.rid)){
   // The far-left lane leaves with its ramp. Restore it progressively
   // after the gore, allowing for the fourth lane ending at Shinonome.
-  const splits=coastalExits(network,east,rid,reverse).map(f=>[f.at,lanes.extra(f.at)-3.5])
+  const splits=coastalExits(network,east,rid,reverse).map(f=>[f.at,lanes.extra(f.at)-carriageway.laneWidth])
   const extra=lanes.extra
   lanes.extra=m=>{
    const width=extra(m)
    for(const [at,remaining] of splits){
-    if(m>=at&&m<at+420)return Math.min(width,remaining+3.5*clamp((m-at-260)/160,0,1))
+    if(m>=at&&m<at+420)return Math.min(width,remaining+carriageway.laneWidth*clamp((m-at-260)/160,0,1))
    }
    return width
   }
@@ -827,7 +831,7 @@ function driveStep(dt){
  if(path.cap<v)footBrake=true
  if(path.cap<=v)gasOn=false
  v=Math.max(0,accelerate(plan,v,Math.min(limit,path.cap),fast,dt))
- turn=parking?.approach?.(d)?clamp((-2-x)*1.4,-1,1):clamp((path.lane-x)*1.4,-1,1)
+ turn=parking?.approach?.(d)?clamp((-carriageway.lane-x)*1.4,-1,1):clamp((path.lane-x)*1.4,-1,1)
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,1000/3.6)}
  if(parkingQueue.length&&d>=parking.stop[0]+338)parking=parkingQueue.shift()
@@ -840,16 +844,16 @@ function driveStep(dt){
  }
  const atGate=!auto&&gates.some(g=>g-d<80&&g-d>-9)
  if(atGate){
-  x+=((x<0?-2:2)-x)*Math.min(1,dt*8)
+  x+=((x<0?-carriageway.lane:carriageway.lane)-x)*Math.min(1,dt*8)
   turn=0
  }
  const added=visibleFork?approachWidth(visibleFork,d-visibleFork.at):0
- const left=-3.62-lanes.extra(d)-added
+ const left=-carriageway.limit-lanes.extra(d)-added
  if(!auto&&turn)drag.cancel()
  const input=auto||atGate||inside?null:drag.steer(x,dt,left+.48,3.14)
  steer=input??(steer+(turn-steer)*Math.min(1,dt*7))
- if(!inside)x=clamp(x+steer*dt*5.4,auto&&!tour?-2:left,auto?2:3.62)
- if(!inside&&!auto&&(x>3.6||x< -3.6-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
+ if(!inside)x=clamp(x+steer*dt*5.4,auto&&!tour?-carriageway.lane:left,auto?carriageway.lane:carriageway.limit)
+ if(!inside&&!auto&&(x>carriageway.shoulder||x< -carriageway.shoulder-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
  const before=d
  d+=v*dt
  // Sound each painted joint as the front axle reaches it.

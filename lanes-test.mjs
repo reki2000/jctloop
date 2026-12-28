@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {laneProfile,laneWidth,trafficX,mergeAssist} from './lanes.js'
+import {laneProfile,trafficX,mergeAssist} from './lanes.js'
+import {carriageway} from './cross-section.js'
+const {laneWidth}=carriageway
 import {populate,advance} from './driving.js'
 import {dimensions} from './fleet.js'
 const network=JSON.parse(readFileSync('public/network.json'))

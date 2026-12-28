@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 import {entryEnvelope} from './portal-entries.js'
 // Tunnel stations from GSI experimental_bvmap, zoom 14.
 import {bayOffset,bayLimits} from './bay-stations.js'
@@ -30,6 +31,7 @@ export function tunnels(code,total,reverse){
 }
 const grey=new T.MeshLambertMaterial({color:0x939eaa}),slate=new T.MeshLambertMaterial({color:0x414e5b})
 const grass=new T.MeshLambertMaterial({color:0x426649})
+const {spacing,lining,liningPanel}=carriageway
 const lamps=new T.MeshBasicMaterial({color:0xffdd9c}),green=new T.MeshBasicMaterial({color:0x29ca92})
 export function underground(options){for(const _ of tunnelStages(options)){} }
 export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,ramps=[]}){
@@ -42,7 +44,7 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
    if((d-Math.max(start,offset))%128===0)yield
    const n=Math.min(8,end-d),m=d+n/2
    const twin=layout(m).x>10&&Math.abs(layout(m).other-layout(m).own)<1
-   if(twin)bar(m,11.25,9.85,12.5+extra(m),.6,n+.52,ceiling).translateX(extra(m)/2)
+   if(twin)bar(m,spacing,9.85,12.5+extra(m),.6,n+.52,ceiling).translateX(extra(m)/2)
    bar(m,0,9.85,12.5+extra(m),.6,n+.52,ceiling).translateX(-extra(m)/2)
    for(const s of [-1,1]){
     if(mouth(m)&&s===fork.side)continue
@@ -51,7 +53,7 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
     if(s<0&&(entryAt(d)||entryAt(d+n))){
      for(let i=0;i<n;i+=2){
       const len=Math.min(2,n-i),q=d+i+len/2
-      const {outer,inner,height,u}=entryAt(q)||{outer:-5.57,inner:0,height:0,u:0}
+      const {outer,inner,height,u}=entryAt(q)||{outer:-lining,inner:0,height:0,u:0}
       bar(q,outer,4.9+height/2,.48,10.2-height,len+.5,wallLining)
       bar(q,outer+.27,1.79+height,.08,.35,len+.33,slate)
       const w=-outer-4.8
@@ -59,19 +61,19 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
       bar(q,outer+.75,8.55,.24,.14,len+.1,lamps)
       if(u>98){
        bar(q,inner+.35,4.9+height/2,.42,10-height,len+.5,wallLining)
-       bar(q,-5.57,4.9,.52,10,len+.5,wallLining)
+       bar(q,-lining,4.9,.52,10,len+.5,wallLining)
       }
      }
     }else{
-     bar(m,s*5.57,3.7,.52,7.5,n+.54,wallLining)
-     bar(m,s*5.28,1.79,.08,.35,n+.37,slate)
+     bar(m,s*lining,3.7,.52,7.5,n+.54,wallLining)
+     bar(m,s*liningPanel,1.79,.08,.35,n+.37,slate)
      bar(m,s*4.33,8.28,.46,3.9,n+.55,ceiling).rotateZ(s*.68)
      bar(m,s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
     }
     if(twin){
-     bar(m,11.25+s*5.57,3.7,.45,7.5,n+.54,wallLining)
-     bar(m,11.25+s*4.33,8.28,.46,3.9,n+.55,ceiling).rotateZ(s*.68)
-     bar(m,11.25+s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
+     bar(m,spacing+s*lining,3.7,.45,7.5,n+.54,wallLining)
+     bar(m,spacing+s*4.33,8.28,.46,3.9,n+.55,ceiling).rotateZ(s*.68)
+     bar(m,spacing+s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
     }
     if((s>0||!entryAt(m))&&Math.floor(d/8)%9===0)bar(m,s*5.19,2.2,.12,.32,1.6,green)
    }
@@ -80,7 +82,7 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
    const dir=d===start?1:-1
    for(const s of [-1,1]){
     if(mouth(d)&&s===fork.side)continue
-    const left=Math.min(...[0,4,8,13].map(j=>entryAt(d+dir*j)?.outer??-5.57))
+    const left=Math.min(...[0,4,8,13].map(j=>entryAt(d+dir*j)?.outer??-lining))
     const x=s===1?24:Math.min(-13,left-7)
     bar(d+dir*6,x,3,13,16,13,grey)
     bar(d+dir*6,x,11.5,13,.96,13,grass)

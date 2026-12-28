@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 // Approximate grade-separated envelopes in metres along the reference direction.
 // These are visual models, not surveyed deck elevations or lane assignments.
 const structures={
@@ -17,7 +18,7 @@ export function decks(code,length,reverse,events){
   .filter(j=>!sections.some(([start,,,end])=>j>=start-240&&j<=end+240))
  return station=>{
   const ref=reverse?length-station:station
-  let dy=0,dx=11.25
+  let dy=0,dx=carriageway.spacing
   for(const [a,b,c,d,h,width] of sections){
    if(ref<a||ref>d)continue
    const t=smooth((ref-a)/(b-a))*smooth((d-ref)/(d-c))

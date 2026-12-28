@@ -5,7 +5,7 @@ import {rotary,rotaryEvents} from './hakozaki.js'
 import {cityMap} from './city-map.js'
 import {entranceInfo} from './etc.js'
 import {buildRoadMap,direction} from './road-map.js'
-import {drawHighways} from './map-roads.js'
+import {drawHighways,onHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {interchanges,junction,rampType} from './interchanges.js'
 const [rows,towers]=await Promise.all(['network','towers'].map(n=>fetch('./'+n+'.json').then(r=>r.json())))
@@ -59,6 +59,7 @@ export function choose(host,en,launch){
  $('search').oninput=filter;flip.onchange=list.onchange=update
  $('launch').onclick=()=>launch(+list.value,flip.checked,+begin.value)
  filter()
+ onHighways(()=>{const chosen=begin.value;update();begin.value=chosen})
 }
 export function prepare(i,rev,paths,names,lessons,stops){
  const r=network[i],len=(r.path.length-1)*25

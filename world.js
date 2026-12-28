@@ -12,7 +12,8 @@ import {spiralHeight} from './ohashi.js'
 import {noseClearance,forkDeck,extent,grade,approachWidth,branchLaneShift,onOtherLeg} from './fork-width.js'
 import {cell} from './city-map.js'
 import {crossSection} from './ramp-traffic.js'
-import {laneWidth} from './lanes.js'
+import {carriageway,extraLine,outerLane} from './cross-section.js'
+const {laneWidth,lane:laneX,line:edgeLine,lineWidth,half}=carriageway
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
 import {tunnelStages,tunnels,exposedRain} from './structures.js'
@@ -31,6 +32,8 @@ import {decks} from './carriageways.js'
 import {lineup} from './driving.js'
 import {vehicle,playerVehicle,dimensions,wheels} from './fleet.js'
 import {coach} from './coach.js'
+import {lampBatch} from './lamps.js'
+import {foliageTiles,fuse} from './scenery-batch.js'
 import {spokeGeometry,blurDisc,rollPlayer,trafficWheels} from './wheels.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math,V=T.Vector3
@@ -64,6 +67,7 @@ const buildings=facadeMaterial()
 let cityGroups=[]
 export function city(data){
  cityGroups=cityGeometry(data).map(g=>add(g,buildings))
+ for(const g of cityGroups)g.visible=!active?.long
 }
 function geometry(p,u){let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));return g}
 const {roadMat,wall,paint:lanePaint,parapetMat,weather:surfaceWeather}=roadSurfaces(tex)
@@ -83,6 +87,7 @@ const cube=new T.BoxGeometry()
 function box(group,x,y,z,w,h,d,mat){let o=add(cube,mat,group);o.position.set(x,y,z);o.scale.set(w,h,d);return o}
 const glowTex=tex(128,128,c=>{let g=c.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'white');g.addColorStop(.15,'#ffffffe0');g.addColorStop(.38,'#ffffff48');g.addColorStop(1,'#ffffff00');c.fillStyle=g;c.fillRect(0,0,128,128)})
 function glow(group,x,y,z,w,h,color){let o=new T.Sprite(new T.SpriteMaterial({map:glowTex,color,blending:T.AdditiveBlending,depthWrite:false}));o.position.set(x,y,z);o.scale.set(w,h,1);group.add(o);return o}
+const lampLights=lampBatch(glowTex)
 const metal=(color)=>new T.MeshPhongMaterial({color,shininess:85,specular:0xaabbcc,side:T.DoubleSide})
 const cityEntry=metal(0xa23939),ringEntry=metal(0x225996)
 const black=metal(0x0c1020),red=flat(0xff1425),white=flat(0xfff7dc)
@@ -107,7 +112,7 @@ function car(){
   for(let j=0;j<10;j++)for(let i=0;i<16;i++){c.beginPath();c.arc(i*8+j%2*4,j*7,3,0,PI*2);c.stroke()}
  })
  grille.repeat.set(6,1)
- const meshMat=flat(0xffffff,grille)
+ const meshMat=flat(0xffffff,grille),ledMat=flat(0xffb896),pipeMat=metal(0x909aab)
  const trim=tex(512,256,c=>{c.fillStyle='#f0f2ea';c.fillRect(0,0,512,256);c.fillStyle='#17402e';c.textAlign='center';c.font='bold 62px sans-serif';c.fillText('品川  ３３０',256,78);c.font='bold 137px Arial';c.fillText('20-26',278,218);c.font='bold 56px sans-serif';c.fillText('わ',49,189)})
  const number=add(new T.PlaneGeometry(.365,.174),flat(0xffffff,trim),group);number.position.set(0,.465,2.298)
  box(group,0,.465,2.26,.4,.194,.064,black)
@@ -158,9 +163,9 @@ function car(){
  for(let j=0;j<2;j++){
  let x=side*(.55+j*.228)
  let ring=add(new T.TorusGeometry(.085,.021,10,36),red,group);ring.position.set(x,.69,2.3)
- let led=add(new T.TorusGeometry(.084,.007,8,36),flat(0xffb896),group);led.position.set(x,.69,2.32)
+ let led=add(new T.TorusGeometry(.084,.007,8,36),ledMat,group);led.position.set(x,.69,2.32)
  let bore=add(new T.CircleGeometry(.071,28),rubber,group);bore.position.set(x,.266,2.318)
- let pipe=add(new T.TorusGeometry(.071,.015,8,24),metal(0x909aab),group);pipe.position.set(x,.266,2.32)
+ let pipe=add(new T.TorusGeometry(.071,.015,8,24),pipeMat,group);pipe.position.set(x,.266,2.32)
  }
  lightBloom.push(glow(group,side*.68,.7,2.34,.94,.49,0xff1510))
  for(let z of [-1.46,1.46]){
@@ -173,7 +178,8 @@ function car(){
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
  }
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
- return group
+ for(const hub of spinners)fuse(hub)
+ return fuse(group)
 }
 const vela=car(),model3=tesla(),suv=playerVehicle(6,0x8fa6b8)
 vela.userData.hubs=spinners
@@ -282,7 +288,7 @@ const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
 for(const car of [...rivals,...incoming])shadeCar(car)
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
- const {at,align,base,lamps,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
+ const {at,align,base,foliage,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
  const [player,playerWidth,playerLength,radius]=garage[mine]
  for(const [car] of garage)car.visible=false
  for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
@@ -333,14 +339,15 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
  setFacadeLight(day,wet);setWater(performance.now()/1000,day,wet)
  surfaceWeather(precipitation,day)
- for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
+ lampLights.update(day,elapsed)
+ for(const set of foliage)set.userData.lod(cam.position)
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
  spray.begin();rolling.begin()
  spray.vehicle(player,playerWidth,playerLength,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
-  const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
+  const z=d+dist,side=i%2?laneX+Math.min(widen(z),laneWidth*(i%3)):-laneX
   r.visible=!rotaryPlate&&dist<420&&dist>-20&&z<L
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
@@ -437,7 +444,8 @@ function* buildTrack(track,road,scenery){
  const signFaces=[],joints=[]
  let rotaryPlate=null
  let alternatePoint,branchPoint
- let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,lamps=[],long=false,layout,base=0
+ const lamps=[],foliage=[]
+ let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,long=false,layout,base=0
  let samples=new Map()
  yield* route(...road)
  yield
@@ -449,7 +457,7 @@ function* buildTrack(track,road,scenery){
   if(!soft&&child.material?.map?.userData.sign)renderer.initTexture(child.material.map)
   if(child.isMesh)yield
  }
- return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,joints,select,cut:()=>cutGround(road[10])}
+ return {track,L,at,align,base,foliage,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,joints,select,cut:()=>cutGround(road[10])}
 // The same asphalt, gore, signs and barriers remain visible on both
 // sides of the decision. Use the selected ribbon for camera and player.
 function select(link,split){
@@ -708,7 +716,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  rampList=ramps
  function edge(m,x,side,count){
   if(m<0||m>=228||side*x<3.3)return x
-  return x-side*(5-extent(m,count,fork))
+  return x-side*(half-extent(m,count,fork))
  }
  function* strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
  let p=[],u=[]
@@ -718,14 +726,14 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   if(dashed&&extent(d-split,fork.own,fork)<4.5)continue
   if(x*X>0&&gap(d,Math.sign(x)))continue
  }
- if(!opp&&x<=-4&&X<0&&open(d+2)){
+ if(!opp&&x<=-edgeLine&&X<0&&open(d+2)){
   if(x<-4.5||d%8)continue
  }
  if(dashed&&d%12)continue
  const pos=(m,u,h)=>{
   if(!opp&&fork){
    if(d>=split)u=edge(m-split,u,fork.side,fork.own)
-   else if(u<=-4)u-=added(Math.min(m,split-.01))
+   else if(u<=-edgeLine)u-=added(Math.min(m,split-.01))
   }
   return at(m,u,h,opp)
  }
@@ -733,7 +741,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  const station=origin+d;let k=station/period,l=(station+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
  let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat||mat===lanePaint;ribbon.castShadow=mat===roadMat||mat===wall}
- yield* strip(-5,0,5,0,roadMat,18)
+ yield* strip(-half,0,half,0,roadMat,18)
  if(spiral){
   for(const pos of [spiral.start+155,spiral.end-775,spiral.end-350]){
    if(pos<origin||pos>origin+L)continue
@@ -747,7 +755,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   for(const side of [-1,1]){
    const color=side<0?0x176ba1:0xb74337
    for(let m=Math.max(origin,spiral.start+195);m<Math.min(origin+L,spiral.end);m+=5){
-    block(m-origin,side*2,.018,2.95,.022,5.15,color)
+    block(m-origin,side*laneX,.018,2.95,.022,5.15,color)
    }
   }
  }
@@ -767,10 +775,10 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  })
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
- yield* strip(s*4,.02,s*4.16,.02,lanePaint)
+ yield* strip(s*edgeLine,.02,s*(edgeLine+lineWidth),.02,lanePaint)
  // End each solid at an opening instead of bridging across the ramp.
  const face=(m,x,h)=>{
-  let u=s*(4.73+x)
+  let u=s*(carriageway.wall+x)
   if(fork&&m>=split)u=edge(m-split,u,fork.side,fork.own)
   else if(s<0)u-=added(m)
   return at(m,u,h)
@@ -783,9 +791,9 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  }
  yield
  yield* walls.stages(begin,L+64,face,.86,-.43,true)
- yield* strip(s*4.79,.23,s*4.82,.33,flat(0x3c485c))
+ yield* strip(s*carriageway.trim,.23,s*(carriageway.trim+.03),.33,flat(0x3c485c))
  }
- yield* strip(-5,0,5,0,roadMat,18,false,true)
+ yield* strip(-half,0,half,0,roadMat,18,false,true)
  yield* strip(-.08,.026,.08,.026,lanePaint,1,true,true)
  // Additional lane separators and tapered hatch marks on both carriageways.
  for(const opposite of [false,true]){
@@ -800,7 +808,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  if((d+48)%1200===0)yield
    const extra=widen(d)+(opposite?0:added(d))
    for(let n=0;n<(added(d)?1:2);n++){
-    const extent=extra-n*laneWidth,x=4+n*laneWidth
+    const extent=extra-n*laneWidth,x=extraLine(n)
     if(extent<.28)continue
     if((origin+d)%12===0)paint(d,x-.08,d+4,x-.08,.16)
     if(extent<2.65&&(origin+d)%8===0)paint(d,x+.08,d+2,x+extent-.18,.21)
@@ -821,7 +829,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   }
   const lost=Math.round((widen(d)-widen(end-origin))/laneWidth)
   for(let lane=0;lane<lost;lane++)for(const back of [340,270,204]){
-   const m=end-origin-back-(lost-1-lane)*115,edge=4+widen(d)-laneWidth*(lane+.5)
+   const m=end-origin-back-(lost-1-lane)*115,edge=outerLane(widen(d),lane)
    if(m<0||m>L)continue
    for(let k=0;k<20;k++){
     const x=-edge+k*.065
@@ -840,24 +848,24 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  }
  const joist=flat(0x384257)
  for(const side of [-1,1]){
-  yield* strip(side*4,.025,side*4.15,.025,lanePaint,1,false,true)
-  yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(4.8+x),h,true),1.05,-.45)
-  yield* strip(side*4.55,-.4,side*4.55,-1.15,joist,1,false,true)
+  yield* strip(side*edgeLine,.025,side*(edgeLine+carriageway.far.lineWidth),.025,lanePaint,1,false,true)
+  yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(carriageway.far.wall+x),h,true),1.05,-.45)
+  yield* strip(side*carriageway.far.girder,-.4,side*carriageway.far.girder,-1.15,joist,1,false,true)
  }
- yield* strip(-5,-.42,5,-.42,joist,1,false,true)
+ yield* strip(-half,-.42,half,-.42,joist,1,false,true)
  yield* strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
  if(s<0&&(d+40)%400===0)yield
  if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
- block(d,s*5,1.05,.11,.55,.14,0x48505d)
- if(d%12===0)block(d,s*4.83,.7,.12,.115,.27,0xffb229)
+ block(d,s*half,1.05,.11,.55,.14,0x48505d)
+ if(d%12===0)block(d,s*carriageway.delineator,.7,.12,.115,.27,0xffb229)
  if((d+(s===1?20:0))%40===0&&!ranges.some(([a,b])=>d+origin>=a&&d+origin<=b)){
  const overhead=layout(base+d);if(overhead.x<10.7&&overhead.other>overhead.own)continue
- block(d,s*5,4,.19,8,.19,0x404b60)
+ block(d,s*half,4,.19,8,.19,0x404b60)
  block(d,s*4.35,8.32,1.54,.16,.19,0x566178,-s*.45)
  block(d,s*3.34,8.64,1,.09,.33,0xfff2bf)
- let lamp=glow(track,0,0,0,3.3,2.5,0xffc175);lamp.position.copy(at(d,s*3.34,8.58));lamps.push(lamp)
+ lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
  }}
  for(let d=0;d<L;d+=8){
   if(d%400===0)yield
@@ -978,9 +986,8 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    for(const y of [-.12,.16])shell(.417,y,.135,2)
    shell(.425,.43,.08,3)
    for(const y of [.22,.35]){
-    const light=glow(track,0,0,0,.67,.67,0xffae12)
-    light.position.copy(middle);light.position.y+=y+.36
-    light.userData.warning=true;lamps.push(light)
+    const position=middle.clone();position.y+=y+.36
+    lamps.push({position,w:.67,h:.67,color:0xffae12,warning:true})
     o.position.copy(middle);o.position.y+=y+.36
     o.scale.set(.14,.1,.14);o.rotation.set(0,0,0);o.updateMatrix()
     parts.push([o.matrix.clone(),0xffc738])
@@ -1022,12 +1029,12 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
     parts.push([o.matrix.clone(),color])
    })
   }
-  ribbon(-5,0,5,0,roadMat,0)
+  ribbon(-half,0,half,0,roadMat,0)
   ribbon(-.08,.04,.08,.04,lanePaint,60,true)
   for(const s of [-1,1]){
    const start=s===fork.side?0:fork.nose
-   ribbon(s*4,.04,s*4.16,.04,lanePaint,start)
-   yield* walls.stages(start,300,(m,x,h)=>point(m,s*(4.8+x),h),1,-.6)
+   ribbon(s*edgeLine,.04,s*(edgeLine+lineWidth),.04,lanePaint,start)
+   yield* walls.stages(start,300,(m,x,h)=>point(m,s*(carriageway.far.wall+x),h),1,-.6)
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
@@ -1137,7 +1144,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
   for(let m=split-300;m<split-8;m+=8){
    for(const side of [-1,1]){
     const color=side<0?0xe54945:0x2496ff
-    block(m,side*2,.037,.26,.025,5,color)
+    block(m,side*laneX,.037,.26,.025,5,color)
     if((split-m)%32===12){
      for(let k=0;k<8;k++)for(const sign of [-1,1])
       block(m+2-k*.18,side*2+sign*k*.095,.053,.23,.018,.25,color)
@@ -1209,9 +1216,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
      block(m+.35,-5,1.81,.12,3.62,.13,0x899398)
      plate(m,-4.8,4.25,1.37,1.37,leftCurveWarning)
      for(const side of [-1,1]){
-      const lamp=glow(track,0,0,0,.56,.56,0xffb20a)
-      lamp.position.copy(at(m-.17,-4.8+side*.52,4.25+side*.52))
-      lamp.userData.warning=true;lamps.push(lamp)
+      lamps.push({position:at(m-.17,-4.8+side*.52,4.25+side*.52),w:.56,h:.56,color:0xffb20a,warning:true})
      }
     }
     for(const side of [-1,0,1]){
@@ -1292,6 +1297,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  }
  yield
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
+ if(lamps.length)track.add(lampLights.build(lamps))
  return L
 }
 function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null,hakoAccess=null){
@@ -1370,9 +1376,9 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null
    if(m>=enter&&m<leave-2)continue
    if(m&&m%64===0)yield
    const d=Math.min(m+1,L)
-   bar(d,0,-.41,10.8,.8,2.45,roadMat)
+   bar(d,0,-.41,carriageway.access.width,.8,2.45,roadMat)
    for(const side of [-1,1]){
-    bar(d,side*4.55,.026,.14,.03,2.4,lanePaint)
+    bar(d,side*carriageway.access.line,.026,.14,.03,2.4,lanePaint)
     bar(d,side*5.16,.45,.35,.96,2.4,lining)
    }
    if(m%8<4)bar(d,0,.025,.13,.03,2.25,white)
@@ -1584,6 +1590,13 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null
  }
  for(const [mat,{geometry,items}] of groups){
   yield
+  if(geometry.userData.far){
+   for(const set of foliageTiles(items,geometry,geometry.userData.far,mat)){
+    if(set){track.add(set);foliage.push(set)}
+    yield
+   }
+   continue
+  }
    const m=new T.InstancedMesh(geometry,mat,items.length)
    for(let i=0;i<items.length;i++){
     if(i&&i%512===0)yield

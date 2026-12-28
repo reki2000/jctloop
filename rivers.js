@@ -1,3 +1,4 @@
+import {carriageway} from './cross-section.js'
 import * as T from 'three'
 import {water} from './water.js'
 import rows from './rivers.json' with {type:'json'}
@@ -52,7 +53,7 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse}){
     continue
    }
    if(j!=='鶴見つばさ橋'&&(m-min)%60===0&&(!arched||Math.abs(m-d)>145)){
-    for(const x of arched?[0]:[0,11.25]){
+    for(const x of arched?[0]:[0,carriageway.spacing]){
      bar(m,x,-2.1,10.6,1.36,3,concrete)
      bar(m,x,-10,2.6,16,2.7,concrete)
     }

@@ -1,4 +1,12 @@
-import highways from './highways.json' with {type:'json'}
+// The nationwide backdrop is not needed to drive, so it arrives after the
+// first frames. Maps drawn earlier register to be drawn once more.
+let highways=[]
+const waiting=[]
+export function setHighways(rows){
+ highways=rows;cached.clear()
+ for(const redraw of waiting.splice(0))redraw()
+}
+export function onHighways(redraw){if(!highways.length)waiting.push(redraw)}
 
 // Input uses network.json's metric origin. The PLATEAU courses use local
 // tile coordinates and the westbound drive starts at Tokyo IC.
