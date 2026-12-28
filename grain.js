@@ -94,13 +94,23 @@ const finishes={
   float crop=hash(plot+3.1);
   vec3 field=mix(vec3(.12,.17,.045),vec3(.24,.23,.09),crop)*(.75+.5*soft);
   field=mix(field,vec3(.17,.16,.11),max(step(26.,rim.x),step(14.6,rim.y))*(1.-smoothstep(1.,5.,px)));
-  field=mix(field,vec3(.045,.085,.035)*(.45+1.3*read(P.xz/29.).g),smoothstep(.5,.56,macro));
+  field=mix(field,vec3(.045,.085,.035)*(.75+.5*read(P.xz/29.).r+.5*read(P.xz/5.1).g*near),smoothstep(.5,.56,macro));
   float edge=.78-.62*wild;
   c=mix(town,field,smoothstep(edge-.02,edge+.02,macro*.6+soft*.4));
   c*=(.62+.2*fine*near)*(.8+.4*soft);`,
+ // One tree crown. Its outline is broken up where the surface turns away.
+ leaf:`
+  vec3 w=pow(abs(n),vec3(3.));w/=w.x+w.y+w.z;
+  vec2 tuft=w.x*read(P.zy/9.3).gb+w.y*read(P.xz/9.3).gb+w.z*read(P.xy/9.3).gb;
+  float small=w.x*read(P.zy/3.7).g+w.y*read(P.xz/3.7).g+w.z*read(P.xy/3.7).g;
+  float leafy=mix(tuft.x,mix(tuft.x,small,.5),near);
+  float facing=abs(dot(n,normalize(cameraPosition-P)));
+  if(facing<.8*(1.-leafy)-.1)discard;
+  c*=(.35+1.25*leafy)*(.72+.4*smoothstep(-.6,.8,n.y));
+  n=normalize(n+vec3(0.,.6*(leafy-.4),0.));`,
  grass:`
   float macro=read(P.xz/83.).r,tuft=read(P.xz/5.3).g,fine=read(P.xz/1.7).b;
-  c=mix(c*vec3(.8,.92,.8),c*vec3(1.5,1.25,.8),smoothstep(.35,.68,macro));
+  c=mix(c*vec3(.75,.85,.8),c*vec3(1.25,1.05,.8),smoothstep(.35,.68,macro));
   c*=.72+.4*tuft*near+.2*(fine-.5)*near;`,
 }
 export function natural(material,finish){

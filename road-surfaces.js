@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {noise as grainSheet} from './grain.js'
 
 // One set per renderer, independent of route, direction and streaming windows.
 export function roadSurfaces(tex){
@@ -34,6 +35,7 @@ export function roadSurfaces(tex){
   })
  })
  // Linear data, red for aggregate height and green for micro-roughness.
+ asphalt.anisotropy=8
  const aggregate=tex(512,512,(c,w,h)=>{
   const image=c.createImageData(w,h),a=image.data
   for(let y=0,k=0;y<h;y++)for(let x=0;x<w;x++){
@@ -46,6 +48,38 @@ export function roadSurfaces(tex){
  aggregate.colorSpace=T.NoColorSpace
  const roadMat=new T.MeshStandardMaterial({map:asphalt,bumpMap:aggregate,roughnessMap:aggregate,
   side:T.DoubleSide,metalness:0})
+ // Wear that never repeats with the 18 m sheet: slow changes of tone, square
+ // repairs with a sealed rim, wandering cracks and now and then skid marks.
+ roadMat.onBeforeCompile=shader=>{
+  shader.uniforms.grains=grainSheet()
+  shader.fragmentShader=`uniform sampler2D grains;
+  float pick(float n){return fract(sin(n*12.9898)*43758.5453);}
+  `+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  {
+   vec2 q=vec2((vMapUv.x-.5)*9.4,vMapUv.y*18.);
+   float px=max(fwidth(q.x),.004),py=max(fwidth(q.y),.004),worn=1.;
+   worn*=.86+.3*texture2D(grains,vec2(q.x/31.,q.y/173.)).r;
+   float k=floor(q.y/52.),a=pick(k);
+   if(k>0.&&a<.34){
+    vec2 size=vec2(1.15+.7*pick(k+.3),2.+7.*pick(k+.6));
+    vec2 e=abs(q-vec2(a<.17?-1.9:1.9,(k+.5)*52.+20.*(pick(k+.9)-.5)))-size;
+    float inside=(1.-smoothstep(-px,px,e.x))*(1.-smoothstep(-py,py,e.y));
+    float rim=max(smoothstep(-.09-px,-.05,e.x),smoothstep(-.09-py,-.05,e.y));
+    worn*=mix(1.,mix(.74+.16*pick(k+.2),.45,rim),inside);
+   }
+   float wander=(texture2D(grains,vec2(.13,q.y/37.)).r-.5)*1.4+(texture2D(grains,vec2(.71,q.y/5.)).r-.5)*.3;
+   float crack=1.-smoothstep(.012,.03+px,abs(q.x-.35-wander));
+   worn*=1.-.5*crack*min(1.,.03/px)*smoothstep(.58,.68,texture2D(grains,vec2(.4,q.y/211.)).r);
+   float j=floor(q.y/170.),b=pick(j+.77);
+   if(j>0.&&b<.3){
+    float t=(fract(q.y/170.)-.3)*170.,run=18.+30.*pick(j+.4);
+    float x=q.x-(b<.15?-1.9:1.9)-.0009*t*t*(pick(j+.1)-.5);
+    float band=1.-smoothstep(.07,.13+px,abs(abs(x)-.74));
+    worn*=1.-.42*band*smoothstep(0.,6.,t)*smoothstep(run,run-9.,t)*(.6+.6*texture2D(grains,q/3.).b);
+   }
+   diffuseColor.rgb*=worn;
+  }`)
+ }
  const chalk=tex(64,512,(c,w,h)=>{
   pixels(c,w,h,(x,y)=>{
    const edge=Math.min(x,w-1-x)
@@ -74,7 +108,7 @@ export function roadSurfaces(tex){
  })
  const parapetMat=new T.MeshStandardMaterial({map:wall,side:T.DoubleSide,vertexColors:true,roughness:.94})
  function weather(rain,day){
-  roadMat.color.setRGB(.9,.95,1).multiplyScalar(1-.45*rain)
+  roadMat.color.setRGB(.9,.95,1).multiplyScalar(1.22-.6*rain)
   roadMat.roughness=1-.72*rain
   roadMat.bumpScale=.014-.009*rain
   paint.roughness=.72-.39*rain

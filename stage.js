@@ -7,7 +7,20 @@ document.body.append(renderer.domElement)
 const gl=renderer.getContext(),dbg=gl.getExtension('WEBGL_debug_renderer_info')
 // Software rendering gets smaller buffers and no moving reflections.
 export const soft=dbg&&/SwiftShader|llvmpipe/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL))
-function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((soft?450000:2200000)/(innerWidth*innerHeight))))}
+let detail=1,slow=0,frames=0
+function resize(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5,Math.sqrt((soft?450000:2200000)/(innerWidth*innerHeight)))*detail)}
+// Give up sharpness before smoothness: after three slow seconds render fewer
+// pixels, and from the second step on a coarser shadow.
+export function pace(dt){
+ if(soft||dt<=0||dt>=.1)return
+ frames++;if(dt>.0235)slow++
+ if(frames<130)return
+ if(slow>frames*.6&&detail>.5){
+  detail*=.84;resize()
+  if(detail<.8&&sun.shadow.mapSize.x>1024){sun.shadow.mapSize.setScalar(1024);sun.shadow.map?.dispose();sun.shadow.map=null}
+ }
+ frames=slow=0
+}
 window.addEventListener('resize',resize);resize()
 scene.fog=new T.FogExp2(0xffbea2,.002)
 export const light=new T.HemisphereLight(0xddecff,0x8b867c,1.6),sun=new T.DirectionalLight(0xffc195,2)
@@ -40,10 +53,13 @@ scene.environment=cityReflection
 renderer.shadowMap.enabled=true
 renderer.shadowMap.type=T.PCFSoftShadowMap
 sun.castShadow=true
-sun.shadow.mapSize.set(soft?512:1024,soft?512:1024)
-Object.assign(sun.shadow.camera,{left:-19,right:19,bottom:-19,top:19,near:1,far:135})
+// From a few metres behind the car to about 75 m ahead: lamp posts, parapets,
+// trees on the verge and the decks above.
+export const shadowReach=46
+sun.shadow.mapSize.setScalar(soft?1024:2048)
+Object.assign(sun.shadow.camera,{left:-shadowReach,right:shadowReach,bottom:-shadowReach,top:shadowReach,near:1,far:190})
 sun.shadow.camera.updateProjectionMatrix()
-sun.shadow.bias=-.0003;sun.shadow.normalBias=.023
+sun.shadow.bias=-.0003;sun.shadow.normalBias=.04
 scene.add(sun.target)
 export function shadeCar(group){
  group.traverse(m=>{

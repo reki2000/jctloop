@@ -1,22 +1,25 @@
 import {entryEnvelope} from './portal-entries.js'
 import * as T from 'three'
+import {natural} from './grain.js'
 const mat=color=>new T.MeshLambertMaterial({color,flatShading:true})
-const bark=mat(0x473d36),slope=mat(0x415438),stone=mat(0x707777),joint=mat(0x495557)
-const palette=[0x173d32,0x2d5835,0x426d3a,0x597b40,0x244c31,0x668743]
-const leaves=mat(0xffffff)
+export const bark=mat(0x473d36)
+const slope=natural(mat(0x4c6231),'grass'),stone=natural(mat(0x8a8d88),'concrete'),joint=mat(0x495557)
+export const palette=[0x33502f,0x3b5832,0x456236,0x50683a,0x2f4a2e,0x596b3e]
+export const leaves=natural(new T.MeshLambertMaterial(),'leaf')
 function crownShape(detail,size){
- const g=new T.IcosahedronGeometry(1,detail),pos=g.attributes.position
+ const g=new T.IcosahedronGeometry(1,detail),pos=g.attributes.position,round=pos.clone()
  for(let i=0;i<pos.count;i++){
   const u=new T.Vector3().fromBufferAttribute(pos,i)
   u.multiplyScalar(size+.12*Math.sin(u.x*16+u.y*23+u.z*11))
   pos.setXYZ(i,u.x,u.y,u.z)
  }
- g.computeVertexNormals()
+ // Rounded shading; the leaf finish supplies the small shapes.
+ g.setAttribute('normal',round)
  return g
 }
 // The distant crown is slightly larger to keep the same silhouette.
-const crown=crownShape(1,.96)
-crown.userData.far=crownShape(0,1.07)
+export const crown=crownShape(2,.98)
+crown.userData.far=[crownShape(1,1.02),crownShape(0,1.08)]
 // Depth of the cut varies continuously between the moat and the portals.
 export function cutDepth(m){
  const t=Math.min(1,Math.max(0,(m-2325)/410),Math.max(0,(4480-m)/355))

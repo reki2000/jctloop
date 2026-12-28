@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {add} from './kit.js'
-import {scene,light,sun,sunDirection} from './stage.js'
+import {scene,light,sun,sunDirection,shadowReach} from './stage.js'
 import {noise} from './grain.js'
 
 // Clouds lie on a flat layer overhead and take their light from the side of
@@ -30,6 +30,7 @@ for(let i=0;i<drops.length;i+=6){let x=Math.random()*40-20,y=Math.random()*25,z=
 rain.setAttribute('position',new T.BufferAttribute(drops,3))
 const lines=new T.LineSegments(rain,new T.LineBasicMaterial({transparent:true,color:0xc3daff}));scene.add(lines)
 
+const up=new T.Vector3(0,1,0),across=new T.Vector3(),along=new T.Vector3()
 // Time of day and weather around the camera. The sun follows the car so
 // that its small shadow frustum always covers the road ahead.
 export function sunlight(cam,ahead,day,wet,precipitation){
@@ -38,7 +39,14 @@ export function sunlight(cam,ahead,day,wet,precipitation){
  sun.shadow.intensity=(.42+.58*day)*(1-.65*wet)
  sun.target.position.copy(ahead)
  sunDirection.set(-.48,.2+.9*day*day,.89).normalize()
- sun.position.copy(sun.target.position).addScaledVector(sunDirection,66)
+ // Move in whole texels, or the edges of still shadows would crawl.
+ const texel=2*shadowReach/sun.shadow.mapSize.x
+ across.crossVectors(up,sunDirection).normalize();along.crossVectors(sunDirection,across)
+ for(const axis of [across,along]){
+  const s=ahead.dot(axis)
+  sun.target.position.addScaledVector(axis,Math.round(s/texel)*texel-s)
+ }
+ sun.position.copy(sun.target.position).addScaledVector(sunDirection,95)
  sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
  scene.environmentIntensity=.48+day*.84
  light.intensity=.62+day*1.33+wet*day*.7;sun.intensity=(.3+day*3.35)*(1-.72*wet)

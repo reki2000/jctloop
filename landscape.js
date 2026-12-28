@@ -11,6 +11,7 @@ import {tunnelStages} from './structures.js'
 import {roadside} from './waterfront.js'
 import {tomeiScenery} from './tomei.js'
 import {tokaiScenery} from './tokai-scenery.js'
+import {countryside,isCountry} from './countryside.js'
 import {foliageTiles} from './scenery-batch.js'
 import {roadMat,lanePaint} from './surfaces.js'
 import {ridge,hills,pine,green,urban,lining,ivory,navy,slate,white,red,maroon,railWhite} from './scenery-materials.js'
@@ -118,6 +119,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  yield
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
  if(net?.code==='C1')yield* park({ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
+ const banked=yield* countryside(plan,{net,reverse,cube,model,beam,random,overWater})
  const isMountain=west&&(!net||net.code==='E1')
  yield
  if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:ramps,extra:m=>widen(m-offset)})
@@ -147,7 +149,8 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    }
    if(net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
     if(overWater(offset+d))continue
-    const p=at(d,side*(42+random(d)*39))
+    const country=isCountry(net.code),lone=country&&random(d*.77+side)>.18
+    const p=at(d,side*((banked(d)?95:42)+random(d)*39))
     if(grid.get(key(p.x,p.z))?.some(v=>v.distanceTo(p)<31))continue
     if(net.code==='CA'||net.code==='B')continue
     if(net.group&&p.y>12){
@@ -156,7 +159,9 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
      if(!grid.get(key(foot.x,foot.z))?.some(off)&&!fork?.path.some(off))mountain(offset+d,side*100,55+random(d)*35,65,green)
      continue
     }
-    apartment(p.x,p.y-15,p.z,23,22+random(d+side)*45,24)
+    // Few tall buildings stand among the fields.
+    if(lone)continue
+    apartment(p.x,p.y-15,p.z,23,22+random(d+side)*(country?24:45),24)
    }
  }
  if(tokai)tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,bar,mountain,panel})
