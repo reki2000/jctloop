@@ -1,0 +1,96 @@
+import {cube} from './kit.js'
+import {renderer,soft} from './stage.js'
+import {matchesContinuation} from './road-window.js'
+import {branchLaneShift} from './fork-width.js'
+import {junctions} from './junctions.js'
+import {equipment} from './roadside.js'
+import {alignment} from './alignment.js'
+import {trackParts} from './track-parts.js'
+import {lampLights} from './surfaces.js'
+import {earthworks} from './earthworks.js'
+import {roadDeck} from './road-deck.js'
+import {roadPaint} from './road-paint.js'
+import {gore} from './gore.js'
+import {rampDecks} from './ramp-deck.js'
+import {signBoards} from './sign-boards.js'
+import {landscape} from './landscape.js'
+
+// Build one window of road off screen, in small steps between frames. The
+// plan carries positions and tools from each builder to the next.
+export function* buildTrack(track,road,scenery){
+ const plan=alignment(track,...road)
+ yield
+ Object.assign(plan,trackParts(plan),{joints:[],foliage:[],choice:road[14],alternatePoint:null,rotaryPlate:null})
+ yield* structure(plan)
+ yield
+ const site=scenery(plan.L),[,west,,,net]=site
+ plan.long=west
+ plan.landmarkGrid=net?'network':west?'west':'local'
+ yield* landscape(plan,...site)
+ plan.forget()
+ for(const child of track.children){
+  if(child.isInstancedMesh)child.computeBoundingSphere()
+  else if(child.isMesh&&!child.geometry.boundingSphere)child.geometry.computeBoundingSphere()
+  if(!soft&&child.material?.map?.userData.sign)renderer.initTexture(child.material.map)
+  if(child.isMesh)yield
+ }
+ plan.select=(link,split)=>select(plan,link,split)
+ return plan
+}
+
+function* structure(plan){
+ const {track,L,long:west,roadCode,events,origin,at,layout,widen,ranges,block,plate,lamps}=plan
+ const {ramps,boards,open:opening}=junctions(events,L,west&&(!roadCode||/^[EC][0-9]{1,2}/.test(roadCode)&&!["C1","C2"].includes(roadCode)))
+ plan.ramps=ramps
+ // The rotary under Hakozaki draws its own road.
+ if(roadCode.startsWith('HR')){plan.rotaryPlate=plate;plan.ramps=[];return}
+ yield
+ const bays=equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode})
+ const open=d=>opening(d)||bays.some(m=>Math.abs(m-d)<46)
+ Object.assign(plan,{boards,open})
+ yield* earthworks(plan)
+ yield* roadDeck(plan)
+ yield* roadPaint(plan)
+ yield* gore(plan)
+ yield* rampDecks(plan)
+ yield
+ yield* plan.finishWalls()
+ yield* signBoards(plan)
+ yield
+ plan.finishBlocks()
+ if(lamps.length)track.add(lampLights.build(lamps))
+}
+
+// The same asphalt, gore, signs and barriers remain visible on both
+// sides of the decision. Use the selected ribbon for camera and player.
+function select(active,link,split){
+ const {fork,choice,at,L,base,branchPoint}=active
+ const merge=choice?.only&&choice.seam&&choice.left===link&&choice.at-base===split
+ const branch=fork&&branchPoint&&fork.at-base===split&&fork.section===link.section&&link.side
+ if(!merge&&!branch)return false
+ const other=branch&&link.side!==fork.side
+ if(split<0||split+225>L||
+    !matchesContinuation(link,m=>other?branchPoint(m,0,0,true,true):at(split+m)))return false
+ if(other){
+  const current=at
+  const laneShift=branchLaneShift(choice,link)
+  active.at=(d,x=0,y=0,opposite=false,physical=false)=>{
+   if(!opposite&&d>=split&&d<=split+300)return branchPoint(d-split,x,y,true)
+   // The chase camera and rear axle can still sample the old lanes.
+   return current(d,!opposite&&d<split?x-laneShift:x,y,opposite,physical)
+  }
+  active.align=(obj,d,x,y,physical=false)=>{
+   obj.position.copy(active.at(d,x,y,false,physical))
+   obj.lookAt(active.at(d-2,x,y,false,physical))
+  }
+ }
+ return true
+}
+export function discardTrack(track){
+ track.traverse(o=>{
+  if(o.isInstancedMesh)o.dispose()
+  if(o.isSprite)o.material.dispose()
+  if(o.geometry&&o.geometry!==cube&&!o.isSprite&&!o.isInstancedMesh)o.geometry.dispose()
+  if(o.material?.map?.userData.sign){o.material.map.dispose();o.material.dispose()}
+ })
+}
