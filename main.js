@@ -59,7 +59,6 @@ import {data,paths,names,lessons,stops,events,cuts,westDistance} from './routes.
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,notice='',keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
-const localJunctions=network.filter(r=>['C1','1H'].includes(r.code)).flatMap(r=>r.ev.filter(e=>e[1].includes('JCT')).map(([m,j])=>[j,...r.path[m/25]]))
 const choices=approaches(network),east=eastJunctions(network)
 let tour=null,ringRecord=0,ringOrigin='H-',viaSix=false
 try{
@@ -97,7 +96,7 @@ function requestSection(distance,next=choice,view=visibleFork,rolling=false){
   const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
   const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight,continuation]
   const landmarks=markers.filter(e=>e[9]!=='choice')
-  return [road,len=>[origin,west,idx===5?1055250:idx===4?len-385:0,landmarks,net,buildings,rev,idx<5?localJunctions:null,view,hakoApproach?.access]]
+  return [road,len=>[origin,west,idx===5?1055250:idx===4?len-385:0,landmarks,net,buildings,rev,view,hakoApproach?.access]]
  })
 }
 function section(distance=d,rolling=false,next=null){

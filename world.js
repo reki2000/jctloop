@@ -15,7 +15,7 @@ import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
-import {interchange,tunnelStages,tunnels,exposedRain} from './structures.js'
+import {tunnelStages,tunnels,exposedRain} from './structures.js'
 import {equipment} from './roadside.js'
 import {matchesContinuation} from './road-window.js'
 import {bridgeElevation,roadside,rainShelters} from './waterfront.js'
@@ -1254,7 +1254,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
 }
-function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null){
+function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null,hakoAccess=null){
  long=west
  landmarkGrid=net?'network':west?'west':'local'
 
@@ -1355,8 +1355,6 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
  const isMountain=west&&(!net||net.code==='E1')
  yield
  if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:rampList,extra:m=>widen(m-offset)})
- yield
- yield* interchange({track,at,offset,length:L,net,events,bar,localCourse})
  yield
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
