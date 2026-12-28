@@ -110,6 +110,9 @@ export function approachCar(fork,m,x,index){
 // Keep the stacked carriageways separated when flattening a connector.
 // Allow room for the sign gantry and the slab beneath the upper deck.
 export function forkDeck(deck,fork,m){
+ // Ryogoku already has a matched two-level profile on Routes 6 and 7.
+ // The generic hump would raise the inbound deck through the split.
+ if(fork.section==='ryo')return deck
  const distance=m-fork.at
  const blend=smooth(Math.abs(distance)/180)
  const old=deck.own

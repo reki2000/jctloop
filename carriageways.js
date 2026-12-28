@@ -2,7 +2,10 @@
 // These are visual models, not surveyed deck elevations or lane assignments.
 const structures={
  C1:[[3650,4180,5020,5510,7.9,10.9]],
- '6M':[[700,1150,2190,2650,-8.3,10.9],[8200,8830,9290,9650,10.5,11.25]],
+ // Keep the inbound deck below the outbound deck through both Ryogoku
+ // connectors. Use the same cross-section where Routes 6 and 7 meet.
+ '6M':[[700,1150,2575,3100,-8.3,10.9],[8200,8830,9290,9650,10.5,11.25]],
+ '7':[[-250,-125,125,525,-8.3,10.9]],
  C2:[[18500,19125,19625,20250,-8.6,11.25],[23650,24200,25750,26300,8.2,10.9]],
  E1:[[57800,59200,63500,64900,6,-3],[65500,67200,71200,73200,-7,-3],[74000,75500,78500,80100,5,-3]]
 }
