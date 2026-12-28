@@ -3,6 +3,7 @@ import {entryEnvelope} from './portal-entries.js'
 import {bayOffset,bayLimits} from './bay-stations.js'
 import tubes from './structures.json' with {type:'json'}
 import * as T from 'three'
+import {wallLining,ceiling} from './tunnel-lining.js'
 // Distances are absolute stations in driving order, including reverse trips.
 // Fade outside portals, keeping both the car and trailing camera sheltered.
 export function exposedRain(ranges,m,wet){
@@ -41,8 +42,8 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
    if((d-Math.max(start,offset))%128===0)yield
    const n=Math.min(8,end-d),m=d+n/2
    const twin=layout(m).x>10&&Math.abs(layout(m).other-layout(m).own)<1
-   if(twin)bar(m,11.25,9.85,12.5+extra(m),.6,n+.52,slate).translateX(extra(m)/2)
-   bar(m,0,9.85,12.5+extra(m),.6,n+.52,slate).translateX(-extra(m)/2)
+   if(twin)bar(m,11.25,9.85,12.5+extra(m),.6,n+.52,ceiling).translateX(extra(m)/2)
+   bar(m,0,9.85,12.5+extra(m),.6,n+.52,ceiling).translateX(-extra(m)/2)
    for(const s of [-1,1]){
     if(mouth(m)&&s===fork.side)continue
     // Keep the opposite tube untouched. Subdivide near the entry
@@ -51,25 +52,25 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
      for(let i=0;i<n;i+=2){
       const len=Math.min(2,n-i),q=d+i+len/2
       const {outer,inner,height,u}=entryAt(q)||{outer:-5.57,inner:0,height:0,u:0}
-      bar(q,outer,4.9+height/2,.48,10.2-height,len+.5,grey)
+      bar(q,outer,4.9+height/2,.48,10.2-height,len+.5,wallLining)
       bar(q,outer+.27,1.79+height,.08,.35,len+.33,slate)
       const w=-outer-4.8
-      bar(q,outer+w/2,9.85,w+.6,.6,len+.6,slate)
+      bar(q,outer+w/2,9.85,w+.6,.6,len+.6,ceiling)
       bar(q,outer+.75,8.55,.24,.14,len+.1,lamps)
       if(u>98){
-       bar(q,inner+.35,4.9+height/2,.42,10-height,len+.5,grey)
-       bar(q,-5.57,4.9,.52,10,len+.5,grey)
+       bar(q,inner+.35,4.9+height/2,.42,10-height,len+.5,wallLining)
+       bar(q,-5.57,4.9,.52,10,len+.5,wallLining)
       }
      }
     }else{
-     bar(m,s*5.57,3.7,.52,7.5,n+.54,grey)
+     bar(m,s*5.57,3.7,.52,7.5,n+.54,wallLining)
      bar(m,s*5.28,1.79,.08,.35,n+.37,slate)
-     bar(m,s*4.33,8.28,.46,3.9,n+.55,slate).rotateZ(s*.68)
+     bar(m,s*4.33,8.28,.46,3.9,n+.55,ceiling).rotateZ(s*.68)
      bar(m,s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
     }
     if(twin){
-     bar(m,11.25+s*5.57,3.7,.45,7.5,n+.54,grey)
-     bar(m,11.25+s*4.33,8.28,.46,3.9,n+.55,slate).rotateZ(s*.68)
+     bar(m,11.25+s*5.57,3.7,.45,7.5,n+.54,wallLining)
+     bar(m,11.25+s*4.33,8.28,.46,3.9,n+.55,ceiling).rotateZ(s*.68)
      bar(m,11.25+s*4.57,7.25,.23,.13,Math.min(n,4.7),lamps)
     }
     if((s>0||!entryAt(m))&&Math.floor(d/8)%9===0)bar(m,s*5.19,2.2,.12,.32,1.6,green)

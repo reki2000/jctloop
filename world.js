@@ -24,6 +24,8 @@ import {westDistance} from './routes.js'
 import {surface,tunnelProfile} from './tunnel-depth.js'
 import {tomeiScenery,mountainBores} from './tomei.js'
 import {tesla} from './tesla.js'
+import {setWater} from './water.js'
+import {dressTunnels,headwall,wallLining,vault} from './tunnel-lining.js'
 import {pins} from './pins.js'
 import {decks} from './carriageways.js'
 import {vehicle,dimensions,wheels} from './fleet.js'
@@ -54,6 +56,7 @@ vec3 col=mix(a,b,1.-exp(-h*5.));
 col=mix(col,mix(vec3(.36,.32,.51),vec3(1.,.87,.79),day),smoothstep(.46,.8,n)*(.45+day*.3)*smoothstep(0.,.06,h));
 col+=vec3(1.,.52,.21)*pow(max(dot(d,normalize(vec3(-.48,.13,.89))),0.),20.)*dusk;
 gl_FragColor=vec4(mix(col,vec3(.21,.27,.36)*(day+.47+n),wet*.84),1.);}`}))
+dressTunnels(tex)
 import {facadeMaterial,cityGeometry,setFacadeLight} from './facade.js'
 const buildings=facadeMaterial()
 let cityGroups=[]
@@ -322,7 +325,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
  scene.environmentIntensity=.48+day*.84
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
- setFacadeLight(day,wet)
+ setFacadeLight(day,wet);setWater(performance.now()/1000,day,wet)
  surfaceWeather(precipitation,day)
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
@@ -386,7 +389,6 @@ ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
 const railWhite=flat(0xdde4ef),urban=buildings
 const maroon=flat(0xcb322f),navy=flat(0x1c2e42),slate=flat(0x647587),lining=flat(0x999695)
-const vault=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const pine=new T.MeshLambertMaterial({color:0x27523e,flatShading:true})
 const volcano=new T.MeshLambertMaterial({fog:false,vertexColors:true,flatShading:true,side:T.DoubleSide})
 
@@ -657,6 +659,38 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    for(const v of points)v.y=y
    quad(cover,points[0],points[1],points[3],points[2])
   }
+ }
+ // Close the face above each mouth, from the lintel up to the ground, and
+ // extend the cover from the exact portal to the first six-metre cell.
+ const mouth=[],mouthUv=[]
+ for(const [a,b] of ranges)for(const [end,dir] of [[a,1],[b,-1]]){
+  const m=end-origin
+  if(m<-12||m>L+12||at(m).y>surface+1.8)continue
+  const deck=layout(end),raised=Math.max(0,deck.other-deck.own)
+  const inner=dir>0?Math.ceil(m/6)*6:Math.floor(m/6)*6
+  const rows=[m-dir*.6,inner+dir*.2].map(q=>[-1,1].map(s=>bankAt(q,s)))
+  const height=Math.max(surface+.4,...rows.flat().map(e=>e.floor.y+13+raised))
+  const points=rows.map(row=>row.map(e=>e.top.clone().setY(height)))
+  quad(cover,points[0][0],points[1][0],points[1][1],points[0][1])
+  const [left,right]=points[0],lintel=at(m).y+raised+9.7
+  const top=height+1.1,span=left.distanceTo(right)
+  const cell=6,bottom=Math.min(lintel,top-.5)
+  for(const [p,y,u] of [[left,bottom,0],[right,bottom,1],[right,top,1],[left,bottom,0],[right,top,1],[left,top,0]]){
+   mouth.push(p.x,y,p.z);mouthUv.push(u*span/cell,y/cell)
+  }
+  // Shoulders between the portal frame and the retaining walls.
+  for(const [p,x] of [[left,-5.6],[right,deck.x+5.6]]){
+   const q=at(m-dir*.6,x,0,false,true),foot=p.y-height+rows[0][0].floor.y-1
+   const w=Math.hypot(q.x-p.x,q.z-p.z)
+   if(p===left&&ramps.some(r=>r.portal&&(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10))continue
+   for(const [e,y,u] of [[p,foot,0],[q,foot,w],[q,bottom+.2,w],[p,foot,0],[q,bottom+.2,w],[p,bottom+.2,0]]){
+    mouth.push(e.x,y,e.z);mouthUv.push(u/cell,y/cell)
+   }
+  }
+ }
+ if(mouth.length){
+  const g=geometry(mouth,mouthUv);g.computeVertexNormals()
+  add(g,headwall,track)
  }
  for(const [vertices,material] of [[faces,cutStone],[banks,cutGrass],[cover,cutGrass]]){
   if(!vertices.length)continue
@@ -1445,22 +1479,24 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null
    for(const [start,end] of ranges){
      if(start>offset+L||end<offset)continue
      // Swept vault with continuous seams, amber lights and a dark portal.
-     const from=Math.max(start,offset),to=Math.min(end,offset+L),vertices=[],colors=[]
+     const from=Math.max(start,offset),to=Math.min(end,offset+L),vertices=[],colors=[],uvs=[]
      const ring=(d,rx,ry)=>Array.from({length:21},(_,i)=>{
        let a=PI*i/20
        return at(local(d),rx*cos(a),3.4+ry*sin(a))
      })
-     function band(a,b,shade){
+     function band(a,b,shade,v=0,V=1){
        for(let j=0;j<a.length-1;j++){
          const c=new T.Color(shade).multiplyScalar(1-.4*Math.sin(j*.16))
          for(let v of [a[j],a[j+1],b[j],b[j],a[j+1],b[j+1]]){vertices.push(...v.toArray());colors.push(c.r,c.g,c.b)}
+         const u=j/10,U=(j+1)/10
+         uvs.push(u,v,U,v,u,V,u,V,U,v,U,V)
        }
      }
      for(let d=from;d<to;d+=8){
        let endD=Math.min(to,d+8),span=endD-d,mid=(endD+d)/2
-       band(ring(d,5.45,5.8),ring(endD,5.45,5.8),0x242634)
+       band(ring(d,5.45,5.8),ring(endD,5.45,5.8),0x6d6e72,d/8,endD/8)
        for(let s of [-1,1]){
-         bar(mid,s*5.58,1.65,.32,3.6,span+.1,lining)
+         bar(mid,s*5.58,1.65,.32,3.6,span+.1,wallLining)
          bar(mid,s*5.36,2.15,.08,.24,span+.1,maroon)
          bar(mid,s*4.25,6.83,.2,.13,span*.55,amber)
          bar(mid,s*5.35,1.25,.19,.16,.33,white)
@@ -1503,6 +1539,7 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null
      }
      const g=new T.BufferGeometry()
      g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+     g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
      add(g,vault,track)
    }
    if(westDistance(1155800)-offset<L&&westDistance(1155800)>offset){
