@@ -1,6 +1,30 @@
 import {carriageway} from './cross-section.js'
+import {add,geometry} from './kit.js'
+import {roadMat,lanePaint} from './surfaces.js'
+// Emergency lay-bys widen the deck and carry the parapet around them.
+export function* layBys({track,at,walls,bays}){
+ const width=u=>Math.max(0,Math.min(3.8,(46-Math.abs(u))*.19))
+ for(const d of bays){
+  yield
+  const ribbon=(mat,edges,from,to,period)=>{
+   const points=[],uv=[]
+   for(let u=from;u<to;u+=2){
+    const [a,b]=edges(u),[c,e]=edges(u+2),h=mat===roadMat?-.012:.014
+    const A=at(d+u,a,h),B=at(d+u,b,h),C=at(d+u+2,e,h),D=at(d+u+2,c,h)
+    for(const v of [A,B,C,A,C,D])points.push(v.x,v.y,v.z)
+    const k=u/period,l=(u+2)/period
+    uv.push(a/10,k,b/10,k,e/10,l,a/10,k,e/10,l,c/10,l)
+   }
+   const g=geometry(points,uv);g.computeVertexNormals()
+   add(g,mat,track).receiveShadow=true
+  }
+  ribbon(roadMat,u=>[-carriageway.half-width(u),-4.3],-46,46,18)
+  ribbon(lanePaint,u=>[-4.46-width(u),-4.32-width(u)],-46,46,12)
+  yield* walls.stages(-46,46,(u,x,h)=>at(d+u,-carriageway.far.wall-width(u)-x,h),.88,-.48)
+ }
+}
 // Scenic props only. Spacings are anchored to route metres across streamed sections.
-export function equipment({widen,origin,length,at,block,events,boards,ramps,layout,plate,code,tubes}){
+export function equipment({widen,origin,length,at,block,events,boards,ramps,layout,plate,code,tubes,fork}){
  const bays=[]
  const reserved=[...boards.map(b=>b.pos),...events.map(e=>e[0])]
  const free=(m,r)=>!reserved.some(p=>Math.abs(p-m)<r)&&!ramps.some(({from,dir})=>Math.abs(m-from-dir*74)<r+120)
@@ -16,16 +40,10 @@ export function equipment({widen,origin,length,at,block,events,boards,ramps,layo
   })
  }
  each(1800,760,(d,i)=>{
+  // Beside a fork the outer lane belongs to a ramp.
+  if(fork&&d+origin>fork.at-420&&d+origin<fork.at+400)return
   if(!free(d,115)||tubes.some(([a,b])=>d+origin>a-65&&d+origin<b+65)||code==='CA'&&origin+d<9500)return
   bays.push(d);reserved.push(d)
-  for(let u=-44;u<=44;u+=2){
-   const w=Math.min(3.8,(46-Math.abs(u))*.19)
-   block(d+u,-4.64-w/2,-.16,w+.38,.31,2.3,0x474e56)
-   block(d+u,-carriageway.far.wall-w,.4,.28,.84,2.28,0x949fa6)
-   block(d+u,-carriageway.far.wall-w,.88,.32,.13,2.27,0xc5cfd1)
-   block(d+u,-4.39-w,.025,.14,.03,2.28,0xfffbe5)
-   if(u%4===0&&Math.abs(u)>26)block(d+u,-4.5-w/2,.03,w,.03,.21,0xfffbe5)
-  }
   post(d-52,-5.47,3.45,4.6,1.6,'非常駐車帯','#076a51')
   post(d+14,-8,3,2.8,1.2,'☎ 非常電話','#fff','#07583b')
   block(d+14,-8,1.17,.67,2.28,.83,0xf3a22c)

@@ -14,7 +14,7 @@ export function riverEvents(code,total,reverse,west=false){
   return [d,j,e,'river',null,ja+'　／　'+(j.includes('トンネル')?'川底を通過':'橋を渡る'),en+' · '+(j.includes('トンネル')?'Tunnel':'Bridge'),null,null,null,{span,polys}]
  })
 }
-export function waterways({track,events,offset,length,at,bar,beam,reverse}){
+export function waterways({track,events,offset,length,at,bar,beam,reverse,widen=()=>0,fork}){
  const sites=events.filter(e=>e[3]==='river'&&e[0]>=offset-850&&e[0]<offset+length+850)
  const P=(d,x,h)=>at(d-offset,x,h)
  for(const [d,j,,,,,,,,,{span,polys}] of sites){
@@ -34,7 +34,10 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse}){
   const arched=j==='五色桜大橋',stacked=j==='新荒川橋'
   for(let m=min;m<max;m+=12){
    if(m<offset-12||m>offset+length)continue
-   for(const x of [-5.16,arched||stacked?5.16:16.38]){
+   // A ramp takes the place of the outer girder along the gore.
+   const gore=fork&&m>fork.at-60&&m<fork.at+330
+   for(const x of [gore?null:-5.16-widen(m-offset),arched||stacked?5.16:16.38+widen(m-offset)]){
+    if(x===null)continue
     beam(P(m,x,-.8),P(m+12,x,-.8),1.45,steel)
     beam(P(m,x,1.45),P(m+12,x,1.45),.16,edge)
     bar(m,x,1.18,.19,.75,.19,edge)

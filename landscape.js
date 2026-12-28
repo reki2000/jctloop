@@ -36,7 +36,10 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  function beam(a,b,width,mat){
    let m=model(cube,mat);m.scale.set(width,width,a.distanceTo(b));m.position.lerpVectors(a,b,.5);m.lookAt(b)
  }
- function bar(d,x,y,w,h,z,mat){let m=model(cube,mat);m.scale.set(w,h,z);align(m,local(d),x,y);return m}
+ // Samples of a connecting ramp lie up to 30 m apart, so parts that follow
+ // one another along the road need stretching to meet.
+ const stretch=d=>Math.max(1,at(d+6).distanceTo(at(d-6))/12)
+ function bar(d,x,y,w,h,z,mat){let m=model(cube,mat);m.scale.set(w,h,z<7?z:z*stretch(local(d)));align(m,local(d),x,y);return m}
  function panel(d,x,y,w,h,draw){
    const t=tex(1024,256,draw);t.userData.sign=true
    const m=add(new T.PlaneGeometry(w,h),flat(0xffffff,t),track)
@@ -113,13 +116,13 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
   }
  }
  yield
- const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse}):()=>false
+ const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
  if(net?.code==='C1')yield* park({ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  const isMountain=west&&(!net||net.code==='E1')
  yield
  if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:ramps,extra:m=>widen(m-offset)})
  yield
- roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
+ roadside({track,offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
  yield
  const tokai=west&&(isE1||!net)?tomeiScenery({net,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
@@ -163,7 +166,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
      beam(point(j),point(j+20),.63,railWhite);beam(point(j),at(local(bridge+j),s*6.4),.13,railWhite)
    }
  }
- for(let [d,jp] of events)if(d>offset&&d<offset+L&&/JCT/.test(jp)){
+ for(let [d,jp,,,,,,,,kind] of events)if(d>offset&&d<offset+L&&/JCT/.test(jp)&&kind!=='passing'&&kind!=='choice'){
 
    bar(d+9,-7.8,1,5,1.25,.25,white)
    for(let j=-2;j<=2;j++)bar(d+8.8,-7.8+j,1,.49,1.22,.15,red).rotateZ(-.4)

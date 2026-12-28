@@ -28,6 +28,7 @@
 //  start+blend one smooth curve over that many samples
 //  end+via     a curve through control points, joining the road at end
 import {hakoInbound,edoInbound,takebashi} from './guide-signs.js'
+import {movementSections} from './movements.js'
 const fwd=(road,sample)=>({road,rev:false,sample})
 const rev=(road,sample)=>({road,rev:true,sample})
 const over={left:4.6,right:-.8,up:145,hold:178,down:186}
@@ -340,5 +341,5 @@ export const kandaRecords={
 }
 
 // Properties of a section, used by drawing, lane logic and traffic.
-export const sections={...layouts}
+export const sections={...layouts,...movementSections}
 for(const table of [records,takebashiRecords])for(const [key,record] of Object.entries(table))sections[record.section||key]??=record

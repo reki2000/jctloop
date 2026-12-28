@@ -17,7 +17,7 @@ import {approaches,follow} from './takebashi.js'
 import {parkingAccess} from './parking.js'
 let parking,hakoApproach,parkingQueue=[]
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
-import {junctions} from './junctions.js'
+import {junctions,makeRoom} from './junctions.js'
 import {tunnels} from './structures.js'
 let trips=[]
 import {laneProfile,mergeAssist,sharedLanes,kosugeLanes} from './lanes.js'
@@ -64,6 +64,7 @@ const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const choices=approaches(network),east=eastJunctions(network)
+const drivable=new Set([...choices,...Object.values(east),kandabashi(network)].map(f=>f.name))
 let tour=null,ringRecord=0,ringOrigin='H-',viaSix=false
 try{
  const saved=localStorage.getItem('ring-sectors-v2')
@@ -220,13 +221,20 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   if(entry&&!link)ev=ev.filter(e=>e[1]!==(entry.name||'竹橋JCT'))
  }
  for(const item of [choice,...pending].filter(Boolean)){
-  const fork=ev.find(e=>e[1]===(item.name||'竹橋JCT'))
+  let fork=ev.find(e=>e[1]===(item.name||'竹橋JCT'))
+  if(!fork||fork[9]==='choice'){
+   // Some roads meet without an event of their own, or meet twice.
+   const near=ev.reduce((a,e)=>!a||Math.abs(e[0]-item.at)<Math.abs(a[0]-item.at)?e:a,null)
+   fork=near.slice();fork[1]=item.name;fork[2]=item.nameEn;ev.push(fork)
+  }
   fork[0]=item.at
   fork[7]=item.ja
   fork[8]=item.en
   fork[9]='choice'
   fork[10]={shared:item.shared,signs:item.signs,turn:sections[item.section]?.arrow??(item.left&&item.right?0:item.side),section:item.section,closed:!!item.closed,only:!!item.only}
  }
+ if(idx===6)for(const e of ev)if(e[9]==='junction'&&drivable.has(e[1]))e[9]='passing'
+ if(idx===6)makeRoom(ev,[...[choice,...pending].filter(f=>f?.generated&&!f.only).map(f=>[f.at-70,f.at+345]),...link?.until?[[link.start-70,link.until+60]]:[]])
  ev.sort((a,b)=>a[0]-b[0])
  const features=idx<5?[]:facilities(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse)
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx===6&&reverse,idx===5))
@@ -244,7 +252,8 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(idx===6&&(rid===east.bayEast.rid||rid===east.oiIn.rid)){
   // The far-left lane leaves with its ramp. Restore it progressively
   // after the gore, allowing for the fourth lane ending at Shinonome.
-  const splits=coastalExits(network,east,rid,reverse).map(f=>[f.at,lanes.extra(f.at)-carriageway.laneWidth])
+  const exits=auto?[]:Object.values(east).filter(f=>f.generated&&f.shift&&f.rid===rid&&f.rev===reverse)
+  const splits=[...coastalExits(network,east,rid,reverse),...exits].map(f=>[f.at,lanes.extra(f.at)-carriageway.laneWidth])
   const extra=lanes.extra
   lanes.extra=m=>{
    const width=extra(m)
@@ -264,7 +273,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   guidance.sort((a,b)=>a[0]-b[0])
  }
  // Include the junction shared by the first and last samples of a ring.
- const seam=ev.find(e=>e[9]==='junction'&&e[0]===0&&looping())
+ const seam=ev.find(e=>(e[9]==='junction'||e[9]==='passing')&&e[0]===0&&looping())
  const terminal=ev.find(e=>e[0]>=length-20)||seam
  if(terminal&&idx===6)guidance.splice(-1,0,[length-21,...terminal.slice(1)])
  // The PA is accessed through the Hakozaki interchange. A separate

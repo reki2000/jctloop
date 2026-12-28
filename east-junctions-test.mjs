@@ -1,13 +1,13 @@
 import {buildRoadMap,bayExits} from './road-map.js'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {eastJunctions,upcoming,activate} from './east-junctions.js'
-import {kandabashi} from './junction-build.js'
+import {upcoming,activate} from './east-junctions.js'
+import {kandabashi,fittedJunctions} from './junction-build.js'
 import {follow} from './takebashi.js'
 import {decks} from './carriageways.js'
 import {forkDeck,forkView} from './fork-width.js'
 const n=buildRoadMap(JSON.parse(readFileSync('data/network.json'))),original=JSON.stringify(n)
-const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
+const east=fittedJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
 assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,ginza])
 assert.deepEqual(upcoming(n,east,k,fukagawa.rid,true,0),[fukagawa])

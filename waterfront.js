@@ -39,7 +39,7 @@ function face(j,e,color='#124e63'){
   c.font='bold 73px Arial';c.fillText(e,512,226,950)
  }
 }
-export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
+export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
  const near=(d,pad=0)=>d>=offset-pad&&d<offset+length+pad
  const point=(d,x,y)=>at(d-offset,x,y)
  function gate(d,x,y,full,name,etc=false){
@@ -89,10 +89,29 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
  const P=(m,x,y)=>point(D(m),X(x),y)
  const line=(a,b,w,mat)=>beam(P(...a),P(...b),w,mat)
  if(!localRainbow&&(code==='CA'||code==='B'||code==='K5'||code==='11')){
+  const cells=new Set(),low=[],size=200
   for(let i=0;i<13;i++){
    const d=offset+length*i/12
    if(code==='CA'&&D(d)>15000||code==='B'&&(D(d)<11000||D(d)>29000))continue
-   const sea=bar(d,0,-12,3400,1,920,water);sea.rotation.set(0,0,0);sea.position.y=-12.5
+   const p=point(d,0,0)
+   for(let i=Math.floor((p.x-1700)/size);i*size<p.x+1700;i++)
+    for(let j=Math.floor((p.z-460)/size);j*size<p.z+460;j++)cells.add(i+','+j)
+  }
+  // Leave dry land where a ramp or portal takes the road below sea level.
+  if(cells.size)for(let d=offset;d<=offset+length;d+=40){
+   const p=point(d,0,0)
+   if(p.y<-9)low.push(p)
+  }
+  const corners=[]
+  for(const cell of cells){
+   const [i,j]=cell.split(',').map(Number),x=i*size,z=j*size
+   if(low.some(p=>Math.abs(p.x-x-size/2)<size&&Math.abs(p.z-z-size/2)<size))continue
+   for(const [u,v] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]])corners.push(x+u*size,-12,z+v*size)
+  }
+  if(corners.length){
+   const sea=new T.BufferGeometry()
+   sea.setAttribute('position',new T.Float32BufferAttribute(corners,3))
+   track.add(new T.Mesh(sea,water))
   }
  }
  if(code==='CA'){
@@ -139,7 +158,7 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
     const rise=P(m,0,0).y+12
     if(rise<15)continue
     for(const x of [0,X(11)]){
-     box(m,x,-rise/2,3.8,rise,4,steel)
+     box(m,x,-rise/2-1,3.8,rise-2,4,steel)
      box(m,x,-2,11,1.8,4,silver)
     }
    }
@@ -189,26 +208,6 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
    box(m,x+46,47,82,2,6,red)
    box(m,x,74,1,1,1,beacon)
    for(let k=0;k<40;k++)box(m+32+(k%10)*6,x-44+Math.floor(k/10)*13,1,12,6,5.6,[red,blue,gold,night][(i+k*3)%4])
-  }
- }
- if(code==='B'||code==='K5'){
-  const mid=code==='B'?17425:total-220
-  if(near(D(mid),640))for(let level=0;level<2;level++){
-   const center=P(mid,-102,0),r=64+level*19
-   const loop=a=>center.clone().add(new T.Vector3(r*Math.cos(a),11+level*7+4*Math.sin(a),r*Math.sin(a)))
-   for(let i=0;i<80;i++){
-    const a=i*Math.PI/40,p=loop(a),q=loop(a+Math.PI/40)
-    const deck=box(mid,0,0,7,1.25,p.distanceTo(q)+.4,steel)
-    deck.position.lerpVectors(p,q,.5);deck.lookAt(q)
-    for(const s of [-1,1]){
-     const rail=box(mid,0,0,.3,.94,deck.scale.z,silver)
-     rail.position.copy(deck.position);rail.quaternion.copy(deck.quaternion);rail.translateX(s*3.35);rail.translateY(1)
-    }
-    if(!(i%8)){
-     const pillar=box(mid,0,0,3,p.y+12,3,steel)
-     pillar.position.copy(p);pillar.position.y=(p.y-12)/2
-    }
-   }
   }
  }
 }

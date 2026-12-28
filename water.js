@@ -48,6 +48,8 @@ water.onBeforeCompile=shader=>{
  shader.fragmentShader=`varying vec3 vSea;uniform sampler2D waves;uniform float clock;uniform vec2 sunRain;
   float cell(float n){return fract(sin(n*127.1)*43758.5453);}
  `+shader.fragmentShader.replace('#include <map_fragment>',`
+  // From a road below sea level the surface itself stays out of sight.
+  if(cameraPosition.y<vSea.y)discard;
   float day=sunRain.x,rain=sunRain.y,dusk=1.-abs(day*2.-1.);
   vec2 q=vSea.xz;
   vec2 slope=(texture2D(waves,q/61.+clock*vec2(.011,.006)).xy-.5)*1.1

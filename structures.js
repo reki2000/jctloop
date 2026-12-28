@@ -38,6 +38,8 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
  const entries=ramps.filter(r=>r.portal)
  const entryAt=m=>entryEnvelope(entries,m-offset)
  const mouth=d=>(fork?.section==='bayNine'||fork?.section.startsWith('miyake')||fork?.section.startsWith('ohashi')||fork?.section.startsWith('nishi'))&&d>=fork.at-15&&d<fork.at+165
+ // A ramp leaves beside the portal, where the retaining walls would stand.
+ const gore=(d,s)=>fork&&!fork.only&&s===fork.side&&d>=fork.at&&d<fork.at+330
  for(const [start,end] of ranges){
   if(start>offset+length||end<offset)continue
   for(let d=Math.max(start,offset);d<Math.min(end,offset+length);d+=8){
@@ -81,7 +83,7 @@ export function* tunnelStages({ranges,offset,length,bar,panel,layout,extra,fork,
   for(const d of [start,end])if(d>=offset&&d<=offset+length){
    const dir=d===start?1:-1
    for(const s of [-1,1]){
-    if(mouth(d)&&s===fork.side)continue
+    if(mouth(d)&&s===fork.side||gore(d,s))continue
     const left=Math.min(...[0,4,8,13].map(j=>entryAt(d+dir*j)?.outer??-lining))
     const x=s===1?24:Math.min(-13,left-7)
     bar(d+dir*6,x,3,13,16,13,grey)
