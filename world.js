@@ -15,7 +15,7 @@ import {crossSection} from './ramp-traffic.js'
 import {laneWidth} from './lanes.js'
 import {waterways} from './rivers.js'
 import {park,cutDepth} from './kitanomaru.js'
-import {interchange,tunnelStages,tunnels,exposedRain} from './structures.js'
+import {tunnelStages,tunnels,exposedRain} from './structures.js'
 import {equipment} from './roadside.js'
 import {matchesContinuation} from './road-window.js'
 import {bridgeElevation,roadside,rainShelters} from './waterfront.js'
@@ -24,9 +24,14 @@ import {westDistance} from './routes.js'
 import {surface,tunnelProfile} from './tunnel-depth.js'
 import {tomeiScenery,mountainBores} from './tomei.js'
 import {tesla} from './tesla.js'
+import {setWater} from './water.js'
+import {dressTunnels,headwall,wallLining,vault} from './tunnel-lining.js'
 import {pins} from './pins.js'
 import {decks} from './carriageways.js'
-import {vehicle,dimensions} from './fleet.js'
+import {lineup} from './driving.js'
+import {vehicle,playerVehicle,dimensions,wheels} from './fleet.js'
+import {coach} from './coach.js'
+import {spokeGeometry,blurDisc,rollPlayer,trafficWheels} from './wheels.js'
 import * as T from 'three'
 const {sin,cos,PI}=Math,V=T.Vector3
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.08,6000),renderer=new T.WebGLRenderer({antialias:true})
@@ -53,6 +58,7 @@ vec3 col=mix(a,b,1.-exp(-h*5.));
 col=mix(col,mix(vec3(.36,.32,.51),vec3(1.,.87,.79),day),smoothstep(.46,.8,n)*(.45+day*.3)*smoothstep(0.,.06,h));
 col+=vec3(1.,.52,.21)*pow(max(dot(d,normalize(vec3(-.48,.13,.89))),0.),20.)*dusk;
 gl_FragColor=vec4(mix(col,vec3(.21,.27,.36)*(day+.47+n),wet*.84),1.);}`}))
+dressTunnels(tex)
 import {facadeMaterial,cityGeometry,setFacadeLight} from './facade.js'
 const buildings=facadeMaterial()
 let cityGroups=[]
@@ -105,24 +111,39 @@ function car(){
  const trim=tex(512,256,c=>{c.fillStyle='#f0f2ea';c.fillRect(0,0,512,256);c.fillStyle='#17402e';c.textAlign='center';c.font='bold 62px sans-serif';c.fillText('品川  ３３０',256,78);c.font='bold 137px Arial';c.fillText('20-26',278,218);c.font='bold 56px sans-serif';c.fillText('わ',49,189)})
  const number=add(new T.PlaneGeometry(.365,.174),flat(0xffffff,trim),group);number.position.set(0,.465,2.298)
  box(group,0,.465,2.26,.4,.194,.064,black)
- box(group,0,.77,.8,1.9,.026,1.96,black)
- box(group,0,1.314,.53,1.42,.045,.13,black)
- box(group,0,1.295,.606,.78,.024,.02,brakeLight)
- for(let i=0;i<10;i++)box(group,0,1.265-i*.032,.67+i*.087,1.24+.018*i,.006,.01,black)
- for(let i=0;i<6;i++)box(group,0,.947,1.56+i*.074,1.24,.012,.046,black).rotation.x=-.14
-
- function shell(rows,mat){
- let pts=[]
- for(let i=1;i<rows.length;i++){
- let ring=([z,w,b,t])=>[[-w*.78,t,z],[w*.78,t,z],[w*.972,t-.055,z],[w,b+.085,z],[w*.91,b,z],[-w*.91,b,z],[-w,b+.085,z],[-w*.972,t-.055,z]]
- let a=ring(rows[i-1]),b=ring(rows[i])
- for(let j=0;j<8;j++){let k=(j+1)%8;pts.push(...a[j],...a[k],...b[k],...a[j],...b[k],...b[j])}
- if(i==rows.length-1||i==1){let r=i==1?a:b;for(let j=1;j<7;j++)pts.push(...r[0],...r[j],...r[j+1])}}
- let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.computeVertexNormals();add(g,mat,group)}
- shell([[-2.28,.87,.17,.56],[-1.54,1,.14,.8],[-.75,.96,.13,.81],[.62,.98,.13,.8],[1.45,1.06,.16,.95],[2.08,1.01,.2,.93],[2.25,.91,.26,.88]],body)
- shell([[-1.12,.88,.65,.8],[-.34,.73,.75,1.28],[.49,.74,.75,1.3],[1.59,.89,.76,.93]],glass)
- shell([[-.38,.72,1.21,1.295],[.18,.76,1.24,1.34],[.55,.72,1.21,1.31]],body)
- box(group,0,.7,2.253,1.9,.254,.06,meshMat)
+ // One mesh per finish for the whole curved body.
+ const pieces={}
+ const shape=coach({
+  rail:[[.78,.55,-2.27],[.92,.62,-2.12],[.97,.73,-1.55],[.965,.8,-.95],[.965,.84,-.1],[1.005,.9,.8],[1.03,.945,1.45],[1,.95,2.02],[.93,.92,2.24]],
+  roof:[[.85,.79,-1.13],[.755,1.05,-.6],[.69,1.265,-.12],[.68,1.325,.26],[.7,1.285,.68],[.76,1.12,1.18],[.85,.95,1.68]],
+  screen:[2/6,.6],cowl:-1.13,deck:1.68,wheels:[-1.46,1.46],axle:.35,arch:.4,sill:.17,flare:.05,bow:[.17,.03],nose:.05,crown:.03,
+  pillars:[[0,.06,'paint'],[.5,.54,'trim'],[.7,1,'paint']]
+ },(kind,g)=>(pieces[kind]??=[]).push(g))
+ for(const side of [-1,1]){
+  for(const z of [-.78,.42])shape.seam(z,side)
+  shape.onSide('trim',side,.2,.36,.79,.83,.004)
+  // Intake ahead of the rear wheels and a slim daytime light over each lamp.
+  for(let i=0;i<3;i++)shape.onSide('trim',side,.56+i*.09,.61+i*.09,.38+i*.02,.74+i*.02,.006)
+  shape.onEnd('trim',0,side*.46,side,.62,.94,.006)
+  shape.onSide('trim',side,-2.27,-1.98,.62,.94,.006)
+  shape.onEnd('white',0,side*.52,side,.84,.89,.012)
+  shape.onSide('white',side,-2.27,-2.02,.84,.89,.012)
+  shape.onEnd('trim',0,side*.42,side*.94,.08,.34,.01)
+  shape.mirror(-.72,side)
+ }
+ shape.onEnd('trim',0,-.34,.34,.06,.22,.01)
+ // Louvres over the engine, then the lip and high brake lamp on the roof.
+ for(let i=0;i<9;i++)shape.patch('trim',10,1,(t,u)=>{const [x,y,z]=shape.canopy((1-2*t)*.74,.665+i*.031+.012*u);return [x,y+.012+.012*u,z]})
+ shape.patch('trim',10,1,(t,u)=>{const [x,y,z]=shape.canopy((1-2*t)*.9,.6+.03*u);return [x,y+.01+.012*u,z]})
+ const high=shape.canopy(0,.63);box(group,0,high[1]+.03,high[2]+.02,.6,.018,.02,brakeLight)
+ for(const [kind,list] of Object.entries(pieces)){
+  const position=list.flatMap(g=>[...g.attributes.position.array]),normal=list.flatMap(g=>[...g.attributes.normal.array])
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(position,3))
+  g.setAttribute('normal',new T.Float32BufferAttribute(normal,3))
+  add(g,{paint:body,glass,trim:black,white}[kind],group)
+ }
+ box(group,0,.7,2.25,1.76,.254,.06,meshMat)
  box(group,0,.268,2.22,1.86,.24,.14,black)
  box(group,0,.143,2.25,2,.045,.24,black)
  box(group,0,.812,2.29,1.7,.022,.02,red)
@@ -134,19 +155,6 @@ function car(){
  box(group,side*1.02,1.084,2.12,.023,.114,.285,black)
  box(group,side*.71,.476,2.265,.417,.055,.023,brakeLight)
  box(group,side*.69,.394,2.248,.55,.069,.047,meshMat)
- box(group,side*.982,.163,0,.092,.071,2.33,black)
- box(group,side*.921,.902,1.643,.151,.115,.95,body).rotation.x=.032
- box(group,side*.772,.994,-.2,.046,.624,.073,body).rotation.x=.85
- box(group,side*1.035,.977,-.295,.182,.065,.05,alloy)
- box(group,side*.71,.515,-2.268,.39,.093,.054,black)
- box(group,side*.71,.547,-2.299,.366,.013,.012,white)
- for(let i=0;i<3;i++){
-  box(group,side*(.61+i*.1),.504,-2.298,.081,.046,.009,alloy)
-  box(group,side*(.61+i*.1),.504,-2.304,.062,.028,.008,white)
- }
- for(let i=0;i<3;i++)box(group,side*.955,.52+i*.08,.65,.078,.036,.39,black).rotation.x=-.28
- box(group,side*1.02,.98,-.38,.22,.09,.15,black)
- box(group,side*.81,1.075,1.03,.09,.08,1.22,body).rotation.x=.34
  for(let j=0;j<2;j++){
  let x=side*(.55+j*.228)
  let ring=add(new T.TorusGeometry(.085,.021,10,36),red,group);ring.position.set(x,.69,2.3)
@@ -156,22 +164,24 @@ function car(){
  }
  lightBloom.push(glow(group,side*.68,.7,2.34,.94,.49,0xff1510))
  for(let z of [-1.46,1.46]){
-  const hub=new T.Group();hub.position.set(side*.932,.35,z);group.add(hub);spinners.push(hub)
+  const hub=new T.Group();hub.position.set(side*.9,.35,z);group.add(hub);spinners.push(hub)
   const tire=add(new T.CylinderGeometry(.35,.35,.274,40),rubber,hub);tire.rotation.z=PI/2
   const rim=add(new T.TorusGeometry(.251,.018,6,36),alloy,hub);rim.rotation.y=PI/2;rim.position.x=side*.144
-  for(let j=0;j<7;j++)box(hub,side*.145,0,0,.016,.027,.498,alloy).rotation.x=j*PI/7
-  const arch=add(new T.TorusGeometry(.39,.034,8,28,PI),body,group);arch.rotation.y=PI/2;arch.position.set(side*1.022,.35,z)
+  add(spokeGeometry(.25,.016,.032),alloy,hub).position.x=side*.145
+  hub.add(blurDisc(.25,side,side*.1545))
  }
  for(let j=0;j<3;j++)box(group,side*(.13+.13*j),.235,2.345,.025,.17,.105,black)
  }
  box(group,0,.052,0,1.88,.02,4.4,flat(0x080b15))
  return group
 }
-const vela=car(),model3=tesla()
+const vela=car(),model3=tesla(),suv=playerVehicle(6,0x8fa6b8)
+vela.userData.hubs=spinners
+// The garage, in the order used by the title screen and settings.
+const garage=[[vela,2,4.6,.345],[model3,1.85,4.72,.345],[suv,...dimensions[6],wheels[6].radius]]
 const footprint=contactShadows(tex)
-footprint(vela,2,4.6);footprint(model3,1.85,4.72)
-scene.add(model3)
-const teslaBrakes=[]
+for(const [car,w,l] of garage){footprint(car,w,l);scene.add(car)}
+const teslaBrakes=[],suvBrake=suv.children.find(o=>o.name==='brake').material
 model3.traverse(o=>{if(o.name==='brake')teslaBrakes.push(o)})
 scene.environment=cityReflection
 const reflections=new T.WebGLCubeRenderTarget(64,{generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
@@ -192,7 +202,59 @@ function shadeCar(group){
   m.receiveShadow=!m.material.isMeshBasicMaterial
  })
 }
-shadeCar(vela);shadeCar(model3)
+for(const [car] of garage)shadeCar(car)
+
+// Title screen turntable. It borrows a corner of the main drawing buffer
+// before the frame is drawn, so no second WebGL context is needed.
+let showroom
+function buildShowroom(){
+ const stage=new T.Scene(),view=new T.PerspectiveCamera(24,2,.1,50)
+ stage.background=new T.Color(0x0b1626)
+ stage.environment=cityReflection;stage.environmentIntensity=1.25
+ const key=new T.DirectionalLight(0xfff2df,3.2),back=new T.DirectionalLight(0x9fc4ff,2)
+ key.position.set(4,6,7);back.position.set(-6,3,-4)
+ stage.add(new T.HemisphereLight(0xddecff,0x34405a,2),key,back)
+ const ring=add(new T.RingGeometry(2.62,2.68,72).rotateX(-PI/2),flat(0xd4ff36),stage)
+ ring.position.y=-.01
+ add(new T.CircleGeometry(2.62,72).rotateX(-PI/2),flat(0x17263c),stage).position.y=-.015
+ const cars=garage.map(([source])=>{
+  const copy=source.clone()
+  copy.position.set(0,0,0);copy.rotation.set(0,0,0)
+  const hidden=[]
+  copy.traverse(m=>{
+   if(m.isSprite||m.name==='blur')hidden.push(m)
+   // Own materials keep the two scenes from recompiling shared shaders.
+   else if(m.isMesh){m.material=m.material.clone();if(m.material.envMap)m.material.envMap=null}
+  })
+  for(const m of hidden)m.removeFromParent()
+  stage.add(copy)
+  return copy
+ })
+ return {stage,view,cars}
+}
+export function turntable(canvas,mine,seconds){
+ if(!canvas.clientWidth)return
+ showroom??=buildShowroom()
+ const {stage,view,cars}=showroom,buffer=renderer.domElement
+ const density=Math.min(devicePixelRatio,2)
+ const w=Math.min(buffer.width,Math.round(canvas.clientWidth*density))
+ const h=Math.min(buffer.height,Math.round(canvas.clientHeight*density))
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ cars.forEach((car,i)=>{car.visible=i===mine;car.rotation.y=.6+seconds*.55})
+ view.aspect=w/h
+ // Keep the full length of the car in frame at any button proportion.
+ const distance=Math.max(7,2.95/(Math.tan(PI/15)*view.aspect))
+ view.position.set(0,.55+distance*.26,distance)
+ view.lookAt(0,.42,0);view.updateProjectionMatrix()
+ const ratio=renderer.getPixelRatio()
+ renderer.setViewport(0,0,w/ratio,h/ratio)
+ renderer.setScissor(0,0,w/ratio,h/ratio)
+ renderer.setScissorTest(true)
+ renderer.render(stage,view)
+ renderer.setScissorTest(false)
+ renderer.setViewport(0,0,innerWidth,innerHeight)
+ canvas.getContext('2d').drawImage(buffer,0,buffer.height-h,w,h,0,0,w,h)
+}
 
 const up=new V(0,1,0)
 sky.renderOrder=-100
@@ -202,26 +264,29 @@ for(let i=0;i<drops.length;i+=6){let x=Math.random()*40-20,y=Math.random()*25,z=
 rain.setAttribute('position',new T.BufferAttribute(drops,3))
 const lines=new T.LineSegments(rain,new T.LineBasicMaterial({transparent:true,color:0xc3daff}));scene.add(lines)
 const rivals=Array.from({length:12},(_,i)=>{
- const group=vehicle(i),[w,l]=dimensions[i%6];scene.add(group)
+ const group=vehicle(lineup[i],i>>1),[w,l]=dimensions[lineup[i]];scene.add(group)
  footprint(group,w,l)
  group.userData.indicators=[-1,1].map(side=>glow(group,side*w*.42,l>6?.78:.7,l/2+.09,.65,.48,0xff9d07))
  group.userData.lights=[-1,1].map(side=>glow(group,side*w*.36,l>6?.78:.7,l/2+.06,.82,.45,0xff2211))
  return group})
 const incoming=Array.from({length:10},(_,i)=>{
- const r=vehicle(i+2);scene.add(r)
- const [w,l]=dimensions[(i+2)%6]
+ const r=vehicle(lineup[i+2],(i+2>>1)+3);scene.add(r)
+ const [w,l]=dimensions[lineup[i+2]]
  footprint(r,w,l)
  for(let s of [-1,1])glow(r,w*.35*s,.69,-l/2-.06,1.65,.84,0xfff5db)
  return r
 })
+const rolling=trafficWheels(scene,8*(rivals.length+incoming.length))
+let lastElapsed=0
 const spray=wetTraffic(scene,tex,1+rivals.length+incoming.length)
 for(const car of [...rivals,...incoming])shadeCar(car)
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
-export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,ev=false,shot=-1,f=0,parking=null){
+export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
  const {at,align,base,lamps,widen,rotaryPlate,L,alternatePoint,landmarkGrid,long,signFaces}=active
- const player=ev?model3:vela
- vela.visible=model3.visible=false
+ const [player,playerWidth,playerLength,radius]=garage[mine]
+ for(const [car] of garage)car.visible=false
  for(const light of teslaBrakes)light.material.emissiveIntensity=brake?4:1.4
+ suvBrake.color.setScalar(brake?1.5:.5)
  function paPoint(m,h){
   const p=parking.point(m+base)
   return at(m,p.x,p.y+h,false,true)
@@ -233,7 +298,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  player.rotateY(-steer*.094);player.rotateZ(-steer*.028);player.visible=!hood
  brakeLight.color.set(brake?0xff5245:0x731221)
  for(const l of lightBloom)l.material.opacity=brake?1:.21+.35*(1-day)
- for(const wheel of spinners)wheel.rotation.x=-d/.35
+ const dt=Math.min(.1,Math.max(0,elapsed-lastElapsed));lastElapsed=elapsed
+ rollPlayer(player.userData.hubs,v,dt,radius)
  const back=hood?.3:cam.aspect<.85?10:7.55
  cam.position.copy(at(d-back,x*.87,hood?1.34:2.45,false,true))
  cam.lookAt(at(d+13,x*.88,hood?1.15:-.11,false,true))
@@ -252,7 +318,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
     [9-f*2,3,1.7+f,.3,1.2]
   ][shot]
   cam.position.copy(at(d-distance*(portrait?1.45:1),side,y))
-  cam.lookAt(at(d+focus,x-(portrait?0:2.4),level))
+  cam.lookAt(at(d+focus,x,level))
   cam.fov=portrait?57:45
  }
  cam.updateProjectionMatrix()
@@ -265,13 +331,13 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  sun.color.set(0xffb37e).lerp(new T.Color(0xfff5e6),day).lerp(new T.Color(0xc7dcff),wet*.7)
  scene.environmentIntensity=.48+day*.84
  light.intensity=1.05+day*1.7;sun.intensity=.45+day*2.1-wet*.42
- setFacadeLight(day,wet)
+ setFacadeLight(day,wet);setWater(performance.now()/1000,day,wet)
  surfaceWeather(precipitation,day)
  for(let l of lamps){l.visible=l.position.distanceToSquared(cam.position)<50000;l.material.opacity=l.userData.warning?(elapsed%1<.5?1:.16):1-day*.88}
  lines.visible=precipitation>.01;lines.material.opacity=.39*precipitation;lines.position.copy(cam.position);lines.position.y-=7
  for(let i=1;i<drops.length;i+=6){drops[i]=(drops[i]+24.5)%25;drops[i+3]=drops[i]-.55}rain.attributes.position.needsUpdate=true
- spray.begin()
- spray.vehicle(player,ev?1.85:2,ev?4.72:4.6,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
+ spray.begin();rolling.begin()
+ spray.vehicle(player,playerWidth,playerLength,v,brake,d,1,wet,day,elapsed,cam,localRain,0)
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
   const z=d+dist,side=i%2?2+Math.min(widen(z),laneWidth*(i%3)):-2
@@ -279,7 +345,8 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))
-   const [w,l]=dimensions[(i+2)%dimensions.length]
+   const kind=lineup[i+2],[w,l]=dimensions[kind]
+   rolling.vehicle(r,wheels[kind],25,dt,cam)
    spray.vehicle(r,w,l,25,false,z,-1,wet,day,elapsed,cam,localRain,i+1)
   }
  })
@@ -291,12 +358,13 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
   r.position.copy(place(t.d,t.x,.035+(t.y||0),i))
   r.lookAt(place(t.d-2,t.rear?.x??t.x,.035+(t.rear?.y||0),i))
-  const [w,l]=dimensions[i%dimensions.length]
+  const kind=lineup[i],[w,l]=dimensions[kind]
+  rolling.vehicle(r,wheels[kind],t.v,dt,cam)
   spray.vehicle(r,w,l,t.v,t.stop,t.d,1,wet,day,elapsed,cam,localRain,incoming.length+i+1)
   for(const lamp of r.userData.lights)lamp.material.opacity=t.stop?1:.15+.28*(1-day)
   r.userData.indicators.forEach((lamp,k)=>lamp.visible=t.signal===(k?1:-1)&&elapsed%.72<.36)
  })
- spray.end()
+ spray.end();rolling.end()
  updateSkyline(landmarkGrid,cam.position,day)
  if(!long)for(let g of cityGroups){if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere();g.visible=g.geometry.boundingSphere.center.distanceToSquared(cam.position)<630000}
  // The reflection probe excludes both player cars to prevent feedback.
@@ -327,7 +395,6 @@ ridge.computeVertexNormals()
 const hills=new T.ConeGeometry(1,1,9),green=new T.MeshLambertMaterial({color:0x38624c,flatShading:true}),rock=new T.MeshLambertMaterial({color:0x496771,flatShading:true}),snow=flat(0xfff7ef),cement=flat(0x303948),amber=flat(0xffb43d)
 const railWhite=flat(0xdde4ef),urban=buildings
 const maroon=flat(0xcb322f),navy=flat(0x1c2e42),slate=flat(0x647587),lining=flat(0x999695)
-const vault=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 const pine=new T.MeshLambertMaterial({color:0x27523e,flatShading:true})
 const volcano=new T.MeshLambertMaterial({fog:false,vertexColors:true,flatShading:true,side:T.DoubleSide})
 
@@ -344,6 +411,8 @@ export function retainWrap(path,split){
   matchesContinuation({path,start:0},m=>active.at(split+m))
 }
 export const at=(...args)=>active.at(...args)
+// True when a point moving along the visible track passed a painted joint.
+export const crossedJoint=(from,to)=>active.joints.some(m=>m>from&&m<=to)
 export function discardTrack(track){
  track.traverse(o=>{
   if(o.isInstancedMesh)o.dispose()
@@ -365,7 +434,7 @@ export function showTrack(next){
 // spline, height profile, sign bounds, lights and alternate branch.
 function* buildTrack(track,road,scenery){
  let landmarkGrid='local'
- const signFaces=[]
+ const signFaces=[],joints=[]
  let rotaryPlate=null
  let alternatePoint,branchPoint
  let widen=()=>0,ranges=[],shelters=[],rampList,curve,L,lamps=[],long=false,layout,base=0
@@ -380,7 +449,7 @@ function* buildTrack(track,road,scenery){
   if(!soft&&child.material?.map?.userData.sign)renderer.initTexture(child.material.map)
   if(child.isMesh)yield
  }
- return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,select,cut:()=>cutGround(road[10])}
+ return {track,L,at,align,base,lamps,widen,rotaryPlate,alternatePoint,landmarkGrid,long,signFaces,shelters,joints,select,cut:()=>cutGround(road[10])}
 // The same asphalt, gore, signs and barriers remain visible on both
 // sides of the decision. Use the selected ribbon for camera and player.
 function select(link,split){
@@ -597,6 +666,38 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
    quad(cover,points[0],points[1],points[3],points[2])
   }
  }
+ // Close the face above each mouth, from the lintel up to the ground, and
+ // extend the cover from the exact portal to the first six-metre cell.
+ const mouth=[],mouthUv=[]
+ for(const [a,b] of ranges)for(const [end,dir] of [[a,1],[b,-1]]){
+  const m=end-origin
+  if(m<-12||m>L+12||at(m).y>surface+1.8)continue
+  const deck=layout(end),raised=Math.max(0,deck.other-deck.own)
+  const inner=dir>0?Math.ceil(m/6)*6:Math.floor(m/6)*6
+  const rows=[m-dir*.6,inner+dir*.2].map(q=>[-1,1].map(s=>bankAt(q,s)))
+  const height=Math.max(surface+.4,...rows.flat().map(e=>e.floor.y+13+raised))
+  const points=rows.map(row=>row.map(e=>e.top.clone().setY(height)))
+  quad(cover,points[0][0],points[1][0],points[1][1],points[0][1])
+  const [left,right]=points[0],lintel=at(m).y+raised+9.7
+  const top=height+1.1,span=left.distanceTo(right)
+  const cell=6,bottom=Math.min(lintel,top-.5)
+  for(const [p,y,u] of [[left,bottom,0],[right,bottom,1],[right,top,1],[left,bottom,0],[right,top,1],[left,top,0]]){
+   mouth.push(p.x,y,p.z);mouthUv.push(u*span/cell,y/cell)
+  }
+  // Shoulders between the portal frame and the retaining walls.
+  for(const [p,x] of [[left,-5.6],[right,deck.x+5.6]]){
+   const q=at(m-dir*.6,x,0,false,true),foot=p.y-height+rows[0][0].floor.y-1
+   const w=Math.hypot(q.x-p.x,q.z-p.z)
+   if(p===left&&ramps.some(r=>r.portal&&(m-r.from)*r.dir>=-10&&(m-r.from)*r.dir<=r.length+10))continue
+   for(const [e,y,u] of [[p,foot,0],[q,foot,w],[q,bottom+.2,w],[p,foot,0],[q,bottom+.2,w],[p,bottom+.2,0]]){
+    mouth.push(e.x,y,e.z);mouthUv.push(u/cell,y/cell)
+   }
+  }
+ }
+ if(mouth.length){
+  const g=geometry(mouth,mouthUv);g.computeVertexNormals()
+  add(g,headwall,track)
+ }
  for(const [vertices,material] of [[faces,cutStone],[banks,cutGrass],[cover,cutGrass]]){
   if(!vertices.length)continue
   const mesh=new T.BufferGeometry()
@@ -732,6 +833,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  // Transverse expansion joints at stable world intervals.
  for(let d=Math.ceil(origin/72)*72-origin;d<L;d+=72){
   if(open(d)||ranges.some(([a,b])=>origin+d>a&&origin+d<b))continue
+  joints.push(d)
   const w=widen(d)
   block(d,-w/2,.012,9.38+w,.017,.14,0x212934)
   block(d+.09,-w/2,.012,9.38+w,.017,.035,0x899398)
@@ -1192,7 +1294,7 @@ function* route(path,events,origin=0,west=false,spacing=75,roadCode="",total=0,r
  let mesh=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),parts.length);parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))});mesh.castShadow=true;track.add(mesh)
  return L
 }
-function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCourse=null,fork=null,hakoAccess=null){
+function* landscape(offset,west,bridge,events,net,towers,reverse=false,fork=null,hakoAccess=null){
  long=west
  landmarkGrid=net?'network':west?'west':'local'
 
@@ -1294,8 +1396,6 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
  yield
  if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:rampList,extra:m=>widen(m-offset)})
  yield
- yield* interchange({track,at,offset,length:L,net,events,bar,localCourse})
- yield
  roadside({offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:rampList,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
  yield
@@ -1385,22 +1485,24 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
    for(const [start,end] of ranges){
      if(start>offset+L||end<offset)continue
      // Swept vault with continuous seams, amber lights and a dark portal.
-     const from=Math.max(start,offset),to=Math.min(end,offset+L),vertices=[],colors=[]
+     const from=Math.max(start,offset),to=Math.min(end,offset+L),vertices=[],colors=[],uvs=[]
      const ring=(d,rx,ry)=>Array.from({length:21},(_,i)=>{
        let a=PI*i/20
        return at(local(d),rx*cos(a),3.4+ry*sin(a))
      })
-     function band(a,b,shade){
+     function band(a,b,shade,v=0,V=1){
        for(let j=0;j<a.length-1;j++){
          const c=new T.Color(shade).multiplyScalar(1-.4*Math.sin(j*.16))
          for(let v of [a[j],a[j+1],b[j],b[j],a[j+1],b[j+1]]){vertices.push(...v.toArray());colors.push(c.r,c.g,c.b)}
+         const u=j/10,U=(j+1)/10
+         uvs.push(u,v,U,v,u,V,u,V,U,v,U,V)
        }
      }
      for(let d=from;d<to;d+=8){
        let endD=Math.min(to,d+8),span=endD-d,mid=(endD+d)/2
-       band(ring(d,5.45,5.8),ring(endD,5.45,5.8),0x242634)
+       band(ring(d,5.45,5.8),ring(endD,5.45,5.8),0x6d6e72,d/8,endD/8)
        for(let s of [-1,1]){
-         bar(mid,s*5.58,1.65,.32,3.6,span+.1,lining)
+         bar(mid,s*5.58,1.65,.32,3.6,span+.1,wallLining)
          bar(mid,s*5.36,2.15,.08,.24,span+.1,maroon)
          bar(mid,s*4.25,6.83,.2,.13,span*.55,amber)
          bar(mid,s*5.35,1.25,.19,.16,.33,white)
@@ -1443,6 +1545,7 @@ function* landscape(offset,west,bridge,events,net,towers,reverse=false,localCour
      }
      const g=new T.BufferGeometry()
      g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+     g.setAttribute('uv',new T.Float32BufferAttribute(uvs,2))
      add(g,vault,track)
    }
    if(westDistance(1155800)-offset<L&&westDistance(1155800)>offset){

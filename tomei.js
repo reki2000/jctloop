@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {water as sea} from './water.js'
+import {wallLining,ceiling} from './tunnel-lining.js'
 
 // Approximate game chainages in metres along the Tokyo–Komaki reference.
 // Widths, structures and portals are scenic models, not survey drawings.
@@ -19,13 +21,10 @@ const bores=[
   [143120,735,'興津','Okitsu'],[166600,2400,'日本坂','Nihonzaka'],
   [201800,630,'小笠山','Ogasayama'],[258700,470,'宇利','Uri']
 ]
-const sea=new T.MeshPhongMaterial({color:0x296681,specular:0x9dcfe7,shininess:25})
-const glint=new T.MeshLambertMaterial({color:0x77a5b8})
 const oxide=new T.MeshLambertMaterial({color:0xba4b35})
 const beamSteel=new T.MeshLambertMaterial({color:0x537986})
 const bank=new T.MeshLambertMaterial({color:0x81857d})
 const girder=new T.MeshLambertMaterial({color:0x626c7a})
-const shadow=new T.MeshBasicMaterial({color:0x222c39})
 const portal=new T.MeshLambertMaterial({color:0xaaa99f})
 const tile=new T.MeshBasicMaterial({color:0x65676b})
 const fluorescent=new T.MeshBasicMaterial({color:0xffe5ac})
@@ -68,17 +67,17 @@ export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel
       const e=Math.min(b,d+15,end)
       for(let side of [-1,1]){
         const x=5.38*side
-        const wall=bar(d,x,0,.32,4,e-d+.3,shadow)
+        const wall=bar(d,x,0,.32,4,e-d+.3,wallLining)
         const p=point(d,x,1.9,true),q=point(e,x,1.9,true)
         wall.position.lerpVectors(p,q,.5);wall.lookAt(q);wall.scale.z=p.distanceTo(q)+.24
         beam(point(d,side*4.4,5.4,true),point(e,side*4.4,5.4,true),.17,fluorescent)
       }
-      const roof=bar(d,0,0,11.2,.55,e-d+.3,girder)
+      const roof=bar(d,0,0,11.2,.55,e-d+.3,ceiling)
       const p=point(d,0,7.5,true),q=point(e,0,7.5,true)
       roof.position.lerpVectors(p,q,.5);roof.lookAt(q);roof.scale.z=p.distanceTo(q)+.24
       for(let side of [-1,1]){
         const p=point(d,side*4.2,5.65,true),q=point(e,side*4.2,5.65,true)
-        const slab=bar(d,0,0,.46,5,e-d+.3,portal)
+        const slab=bar(d,0,0,.46,5,e-d+.3,ceiling)
         slab.position.lerpVectors(p,q,.5);slab.lookAt(q);slab.rotateZ(side*.57)
       }
     }
@@ -92,11 +91,6 @@ export function tomeiScenery({net,reverse,offset,length,events,at,bar,beam,panel
     const level=Math.min(...[-.5,-.25,0,.25,.5].map(k=>point(d+width*k).y))-11
     const water=bar(d,0,0,1250,.24,width,sea)
     water.position.y=level;water.rotation.order='YXZ';water.rotation.x=water.rotation.z=0
-    for(let j=0;j<85;j++){
-      const s=d+width*(random(ref+j)-.5),x=390*(random(ref+157+j)-.5)
-      const r=bar(s,x,0,2+random(j)*13,.04,.34,glint)
-      r.position.y=level+.15;r.quaternion.copy(water.quaternion)
-    }
     for(const k of [-1,1]){
       const berm=bar(d+k*width/2,0,0,950,7,27,bank)
       berm.position.y=level+2;berm.quaternion.copy(water.quaternion)

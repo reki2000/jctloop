@@ -1,7 +1,9 @@
 import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
+import {water} from './water.js'
+import {wallLining,ceiling} from './tunnel-lining.js'
 const paint=c=>new T.MeshLambertMaterial({color:c}),lit=c=>new T.MeshBasicMaterial({color:c})
-const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074),water=paint(0x14526a)
+const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074)
 const ice=lit(0xcdffff),lamp=lit(0xffbb45),signal=lit(0x63ffba),violet=lit(0x6747d3),beacon=lit(0xff3322)
 
 // [station, main span, tower above sea, deck above sea, form, approach]
@@ -91,19 +93,15 @@ export function roadside({offset,length,at,bar,beam,panel,net,reverse,events,ran
    const d=offset+length*i/12
    if(code==='CA'&&D(d)>15000||code==='B'&&(D(d)<11000||D(d)>29000))continue
    const sea=bar(d,0,-12,3400,1,920,water);sea.rotation.set(0,0,0);sea.position.y=-12.5
-   for(let k=0;k<45;k++){
-    const ripple=bar(d+random(k+i)*320,(random(k*4+i)-.5)*1500,-12,6+random(k)*18,.04,.34,blue)
-    ripple.position.y=-11.94
-   }
   }
  }
  if(code==='CA'){
   for(let m=aquaBore[0];m<aquaBore[1];m+=12)if(near(D(m),18)){
-   box(m,0,10.25,13,.8,12.4,night)
+   box(m,0,10.25,13,.8,12.4,ceiling)
    for(const s of [-1,1]){
-    box(m,s*5.44,3.35,.4,7,12.35,steel)
+    box(m,s*5.44,3.35,.4,7,12.35,wallLining)
     box(m,s*5.21,2.1,.05,.33,12.35,blue)
-    const roof=box(m,s*4.13,8.18,.45,4.64,12.45,night)
+    const roof=box(m,s*4.13,8.18,.45,4.64,12.45,ceiling)
     roof.rotateZ(s*.62)
     box(m,s*4.3,7.22,.34,.13,7.6,m%60?ice:lamp)
     box(m,s*5.21,1.45,.07,.17,1.1,signal)

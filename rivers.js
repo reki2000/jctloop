@@ -1,7 +1,7 @@
 import * as T from 'three'
+import {water} from './water.js'
 import rows from './rivers.json' with {type:'json'}
 const names=[['多摩川','Tama River'],['荒川','Arakawa River'],['江戸川','Edo River'],['鶴見川','Tsurumi River'],['旧江戸川','Old Edo River']]
-const water=new T.MeshPhongMaterial({color:0x21617c,specular:0x7eabba,side:T.DoubleSide,shininess:19})
 const paint=color=>new T.MeshLambertMaterial({color})
 const steel=paint(0x58879a),concrete=paint(0x89959a),edge=paint(0xc6d8e1),arch=paint(0xd8e7e8),bank=paint(0x4e754b)
 const light=new T.MeshBasicMaterial({color:0xffc665})
@@ -23,7 +23,7 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse}){
   for(const polygon of polys){
    const g=new T.ShapeGeometry(new T.Shape(polygon.map(([x,z])=>new T.Vector2(x,-z))))
    const river=new T.Mesh(g,water)
-   river.rotation.x=-Math.PI/2;river.position.y=level;river.receiveShadow=true;track.add(river)
+   river.rotation.x=-Math.PI/2;river.position.y=level;track.add(river)
    for(let i=1;i<polygon.length;i++){
     const [x,z]=polygon[i-1],[u,v]=polygon[i]
     if(Math.hypot(u-x,v-z)>180)continue
