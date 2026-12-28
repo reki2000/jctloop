@@ -7,7 +7,7 @@ import {buildRoadMap} from './road-map.js'
 import {approaches,follow} from './takebashi.js'
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8')
-const roads=buildRoadMap(JSON.parse(read('public/network.json')))
+const roads=buildRoadMap(JSON.parse(read('data/network.json')))
 const east=eastJunctions(roads),takebashi=approaches(roads),kanda=kandabashi(roads)
 const approach=(rid,rev)=>{
  const {code}=roads[rid]

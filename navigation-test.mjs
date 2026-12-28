@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {arrivals,accelerate,demoLimit,rainTarget,itinerary} from './navigation.js'
 import {profile} from './limits.js'
-const path=JSON.parse(fs.readFileSync('public/path.json'))
+const path=JSON.parse(fs.readFileSync('data/path.json'))
 const route=itinerary([[535],[1040],[1830]],[[900,'PA','PA',1],[800,'SA','SA',-1]],5848,false,false)
 assert.deepEqual(route.map(x=>x[0]),[535,900,1040,1830,5848])
 assert.deepEqual(itinerary([],[[800,'SA','SA',-1]],1000,true,false)[0],[200,'SA','SA','rest'])

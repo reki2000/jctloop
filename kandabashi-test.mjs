@@ -5,7 +5,7 @@ import {approaches,follow} from './takebashi.js'
 import {forkView,constrain,onOtherLeg} from './fork-width.js'
 import {junctions} from './junctions.js'
 
-const n=JSON.parse(readFileSync('public/network.json'))
+const n=JSON.parse(readFileSync('data/network.json'))
 const orig=JSON.stringify(n)
 const outer=approaches(n)[1]
 for(const historic of [false,true]){

@@ -8,7 +8,7 @@ assert(r.open(1200)&&r.open(1490)&&!r.open(1320))
 assert(r.boards.some(b=>b.pos===200&&b.badge==='1 km'))
 assert(r.boards.some(b=>b.town))
 assert(r.boards.some(b=>b.j.includes('出口合流')))
-const routes=JSON.parse(readFileSync('public/network.json'))
+const routes=JSON.parse(readFileSync('data/network.json'))
 for(const route of routes){
  for(const reverse of [true,false]){
  const rows=municipalities(6,route.code,reverse)

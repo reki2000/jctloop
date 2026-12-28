@@ -57,6 +57,7 @@ let rid=0,reverse=false
 import {soundtrack as playMusic} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
+import {load} from './pack.js'
 import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
 import {paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
@@ -80,8 +81,8 @@ function advanceTour(){
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 // The scanned buildings only stand along the first five courses.
-fetch('./city.json').then(r=>r.json()).then(city)
-fetch('./highways.json').then(r=>r.json()).then(setHighways)
+load('city').then(city)
+load('highways').then(setHighways)
 onHighways(()=>{prev=-Infinity})
 const windows=stream(createTrack,discardTrack)
 const rotaryWindows=stream(createTrack,discardTrack)

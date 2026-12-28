@@ -4,11 +4,12 @@ import {hakozakiLinks} from './hakozaki-links.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
 import {cityMap} from './city-map.js'
 import {entranceInfo} from './etc.js'
+import {load} from './pack.js'
 import {buildRoadMap,direction} from './road-map.js'
 import {drawHighways,onHighways} from './map-roads.js'
 import {preview} from './previews.js'
 import {interchanges,junction,rampType} from './interchanges.js'
-const [rows,towers]=await Promise.all(['network','towers'].map(n=>fetch('./'+n+'.json').then(r=>r.json())))
+const [rows,towers]=await Promise.all(['network','towers'].map(load))
 export const network=buildRoadMap(rows)
 export const buildings=cityMap(network,towers)
 const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)

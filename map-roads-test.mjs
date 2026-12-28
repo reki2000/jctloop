@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {convert,drawHighways,onHighways,setHighways} from './map-roads.js'
-const roads=JSON.parse(readFileSync('public/network.json'))
-const [west]=JSON.parse(readFileSync('public/west.json'))
-const local=JSON.parse(readFileSync('public/path.json'))
+const roads=JSON.parse(readFileSync('data/network.json'))
+const [west]=JSON.parse(readFileSync('data/west.json'))
+const local=JSON.parse(readFileSync('data/path.json'))
 assert(Math.hypot(...convert((139.626402-139.75)*90500,(35.68-35.627268)*111000,'west'))<.001)
 const [x,y]=convert(-1029,1489,'local')
 assert(Math.hypot(x-342,y-390)<100)
 let redrawn=0
 onHighways(()=>redrawn++)
-setHighways(JSON.parse(readFileSync('public/highways.json')))
+setHighways(JSON.parse(readFileSync('data/highways.json')))
 assert.equal(redrawn,1)
 onHighways(()=>assert.fail('already loaded'))
 function check(path,grid){

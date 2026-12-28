@@ -62,7 +62,7 @@ import {mergeApproaches,paceMerge} from './merge-practice.js'
 import {rotary,rotaryEntry,addRotaryEntry} from './hakozaki.js'
 import {rampType} from './interchanges.js'
 import {tunnels,underground} from './structures.js'
-import roads from './public/network.json' with {type:'json'}
+import roads from './data/network.json' with {type:'json'}
 const approaches=mergeApproaches(roads)
 assert.equal(approaches.length,29)
 for(const s of approaches){

@@ -4,7 +4,7 @@ import {junctions} from './junctions.js'
 import {itineraries} from './ramp-traffic.js'
 import {eastJunctions} from './junction-build.js'
 import {readFileSync} from 'node:fs'
-const east=eastJunctions(JSON.parse(readFileSync('public/network.json')))
+const east=eastJunctions(JSON.parse(readFileSync('data/network.json')))
 for(const {left:{stop}} of [east.bayEast,east.bayWest]){
  const trips=itineraries(junctions([stop],5350,false).ramps)
  const pa=parkingAccess(stop,trips)
@@ -71,7 +71,7 @@ import {parkingLessons,restStops} from './rest.js'
 import {facilities} from './facilities.js'
 import {rampType} from './interchanges.js'
 import {tunnels} from './structures.js'
-const roads=JSON.parse(readFileSync('public/network.json'))
+const roads=JSON.parse(readFileSync('data/network.json'))
 const lessons=parkingLessons(roads)
 assert.equal(lessons.length,8)
 for(const {rid,code,station,reverse,name,start} of lessons){

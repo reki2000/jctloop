@@ -1,8 +1,12 @@
+import C from './data/path.json' with {type:'json'}
+import extra from './data/extra.json' with {type:'json'}
+import {load} from './pack.js'
 import {smoothRoad} from './centerline.js'
 import {westernEvents} from './west.js'
 export {westDistance} from './west.js'
-const get=n=>fetch('./'+n+'.json').then(r=>r.json())
-export const [C,[H,M,S,D],[W,cuts]]=await Promise.all(['path','extra','west'].map(get))
+export {C}
+const [H,M,S,D]=extra
+export const [W,cuts]=await load('west')
 export const paths=[C,[...C.slice(0,33),...H],[...C.slice(0,13),...M],[...S,...C.slice(6)],[...C.slice(0,33),...H.slice(0,5),...D],W].map(p=>smoothRoad(p))
 export const names=[
 ['C1 都心環状線・内回り','C1 Inner Loop'],

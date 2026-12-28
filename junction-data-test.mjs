@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {buildRoadMap} from './road-map.js'
 import {records,takebashiRecords,kandaRecords} from './junction-data.js'
 import {checkJunctions} from './junction-check.js'
-const raw=JSON.parse(readFileSync('public/network.json')),roads=buildRoadMap(raw)
+const raw=JSON.parse(readFileSync('data/network.json')),roads=buildRoadMap(raw)
 const tables=[records,takebashiRecords,...Object.values(kandaRecords).map(kanda=>({kanda}))]
 for(const network of [raw,roads])for(const table of tables)assert.deepEqual(checkJunctions(network,table),[])
 

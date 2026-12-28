@@ -4,7 +4,7 @@ import {facilities} from './facilities.js'
 import {profile} from './limits.js'
 import {demoLimit,accelerate} from './navigation.js'
 import {advance} from './driving.js'
-const roads=JSON.parse(readFileSync('public/network.json'))
+const roads=JSON.parse(readFileSync('data/network.json'))
 let runs=0
 for(const {code,path} of roads)for(const reverse of [true,false]){
  const events=facilities(code,(path.length-1)*25,reverse)

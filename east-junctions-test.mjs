@@ -6,7 +6,7 @@ import {kandabashi} from './junction-build.js'
 import {follow} from './takebashi.js'
 import {decks} from './carriageways.js'
 import {forkDeck,forkView} from './fork-width.js'
-const n=buildRoadMap(JSON.parse(readFileSync('public/network.json'))),original=JSON.stringify(n)
+const n=buildRoadMap(JSON.parse(readFileSync('data/network.json'))),original=JSON.stringify(n)
 const east=eastJunctions(n),{edo,hako,edoUp,hakoUp,ginza,ueno,fukagawa}=east,k=kandabashi(n)
 assert.deepEqual(upcoming(n,east,k,edo.rid,true,k.at-800),[k,edo])
 assert.deepEqual(upcoming(n,east,k,edo.rid,false,0),[east.miyakeIn,east.taniIn,east.ichiIn,east.hamaIn,ginza])
