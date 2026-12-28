@@ -1,7 +1,7 @@
 import {curvePanels,curveWall} from './curve-panels.js'
 import {parapetBatch} from './parapet.js'
 import {hasParkingLane} from './rest.js'
-import {advanceSign,directionSign,exitSign,takebashi,parkingSign,hakoPanel,hakoInbound,edoPanel,edoInbound,leftCurveWarning} from './guide-signs.js'
+import {advanceSign,directionSign,exitSign,takebashi,parkingSign,hakoPanel,hakoInbound,edoPanel,edoInbound,edoRingPanel,leftCurveWarning} from './guide-signs.js'
 import {skyline,sites} from './landmarks.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {rampHeight} from './nishi-shinjuku.js'
@@ -783,6 +783,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    const fromBay=shared||(!!signs||j==='辰巳JCT')&&(roadCode==='B'||roadCode==='C2'&&['有明JCT','東雲JCT','辰巳JCT'].includes(j))
    const hako=j==='箱崎JCT'
    const edo=inbound&&j.startsWith("江戸橋JCT")
+   const ringEdo=roadCode==='C1'&&j==='江戸橋JCT'
    for(const side of [-1,1])block(pos,side*5.2,3.85,.18,7.7,.22,0xa2b0b9)
    for(const h of [5.6,7.65])block(pos,misato?-1.75:fromBay?-3.5:0,h,misato?14.2:fromBay?17.7:10.7,.14,.35,0x95a7b2)
    const rows=edo?edoInbound:hako&&inbound?hakoInbound:[-1,1].map(side=>{
@@ -819,7 +820,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      left?(hako?['6','両国　向島','Ryogoku   Mukojima']:['6','箱崎　向島','Hakozaki   Mukojima']):
      hako?['9','深川　湾岸線','Fukagawa   Bayshore']:['C1','銀座　横浜','Ginza   Yokohama']
    })
-   const splitArrows=j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
+   const splitArrows=ringEdo||j==='辰巳JCT'&&!fromBay||j==='谷町JCT'&&roadCode==='3'||
     j==='一ノ橋JCT'&&(roadCode==='2'||reverse)
    const leftExit=fromBay||inbound||roadCode==='9'||
     (j==='三宅坂JCT'||j==='谷町JCT')&&roadCode==='C1'&&reverse
@@ -828,12 +829,12 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
     plate(pos-.5,misato?-1.75:fromBay?-3.5:0,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
     continue
    }
-   if((edo||hako&&inbound)&&badge==='150 m'){
-    plate(pos-.5,0,6.55,8.15,2.7,c=>advanceSign(c,rows,-1,badge),true)
+   if((ringEdo||edo||hako&&inbound)&&badge==='150 m'){
+    plate(pos-.5,0,6.55,8.15,2.7,c=>advanceSign(c,rows,branch,badge),true)
     continue
    }
-   if((edo||hako&&inbound)&&badge==='40 m'){
-    if(!edo)for(const m of [pos-8,pos+21]){
+   if((ringEdo||edo||hako&&inbound)&&badge==='40 m'){
+    if(hako)for(const m of [pos-8,pos+21]){
      if(m<0||m>=L)continue
      block(m+.35,-5,1.81,.12,3.62,.13,0x899398)
      plate(m,-4.8,4.25,1.37,1.37,leftCurveWarning)
@@ -844,7 +845,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
      }
     }
     for(const side of [-1,0,1]){
-     plate(pos-.5,side*3.12,6.6,side?4.28:1.83,side?2.15:1.8,c=>(edo?edoPanel:hakoPanel)(c,side))
+     plate(pos-.5,side*3.12,6.6,side?4.28:1.83,side?2.15:1.8,c=>ringEdo?edoRingPanel(c,side,reverse):(edo?edoPanel:hakoPanel)(c,side))
     }
     continue
    }

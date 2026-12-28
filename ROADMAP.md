@@ -81,6 +81,7 @@
 - [x] **江戸橋・箱崎の手動分岐**　神田橋から江戸橋でC1外回り継続または6号下り、続く箱崎で6号継続または9号下りを選ぶ。C1のコース境界をまたぐ接続と分岐の判定を east-junctions-test.mjs で確認。
 - [x] **6号上りの連続分岐**　[箱崎上り写真](https://commons.wikimedia.org/wiki/File:Metropolitan_Expressway_Hakozaki_Junction_No._6_Mukojima_line_up_side_1.jpg)と[江戸橋上り写真](https://commons.wikimedia.org/wiki/File:Metropolitan_Expressway_Edobashi_JCT_No._6_Mukojima_line_up_side_1.jpg)の方面を照合。箱崎で9号または6号、江戸橋でC1の内外回りへ。上段の桁下と標識の余裕を自動検査。高さは実測値ではない。
 - [x] **江戸橋JCT・6号上り**　上記写真に合わせて左斜めにC1銀座・1横浜、直進にC1神田橋・5北池袋を表示。中央のJCT名板、橋と中央道の図記号を描画。500m・150m予告と手動練習開始点を追加・調整。寸法と設置距離は推定。
+- [x] **江戸橋JCT・C1両方向**　写真を参考に神田橋側は左右斜めの矢印、銀座側は下向きの車線案内を採用。銀座側の3方面はゲームの進路に合わせて2枚に集約。両方向の左右分岐で走行位置と壁の干渉を検査。
 - [x] **銀座・上野・深川からの接続試作**　[江戸橋内回りの写真](https://commons.wikimedia.org/wiki/File:Metropolitan_Expressway_Edobashi_JCT_city_center_loop_line_inner_loop_side.jpg)と公式図を照合。銀座からの二段階分岐、上野線上りから銀座への接続、深川線上りから箱崎で6号上下線への分岐を実装。上野線と6号の直結は設けない。
 - [ ] **現地との追加照合**　銀座側の3車線の進路配分と路面色、1号・9号上りの同方向写真、上野分岐までの実距離、合流先の車線継続を確認する。現在は銀座側の行き先を2回の左右操作で選ぶ。
 - [x] **箱崎下層の一周練習**　HRに右回り、方向案内、PA前、6号の上層を追加。手動とオートで走行可能。[照合記録](LANDMARKS.md)。

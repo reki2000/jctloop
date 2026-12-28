@@ -177,3 +177,34 @@ export function edoPanel(c,side){
  }
  c.restore()
 }
+
+// Two playable choices from Ginza. The 9 and 6 destinations share the
+// eastern ramp until Hakozaki, so keep them together on the right.
+export function edoRingPanel(c,side,outer){
+ if(!side)return junctionName(c,'江戸橋','Edobashi')
+ face(c)
+ const left=side<0
+ if(outer){
+  arrow(c,left?37:475,24,side*.46,153)
+  const x=left?239:271
+  mark(c,left?'6':'C1',left?429:77,50)
+  text(c,left?'湾岸線':'羽田',x,48,40,204)
+  text(c,left?'Bayshore':'Haneda',x,79,27,199)
+  text(c,left?'箱崎':'銀座',x,132,42,194)
+  text(c,left?'Hakozaki':'Ginza',x,166,28,183)
+  for(const [i,code] of (left?['9','7','B']:['1','11','2']).entries()){
+   c.save();c.translate((left?391:27)+i*46,131);c.scale(.62,.72)
+   mark(c,code,0,0);c.restore()
+  }
+  return
+ }
+ const rows=left?[['C1','神田橋','Kandabashi'],['1','上野','Ueno']]:
+  [['9','湾岸線','Bayshore'],['6','箱崎','Hakozaki']]
+ const x=left?190:315
+ for(const [i,[code,jp,en]] of rows.entries()){
+  mark(c,code,x-127,49+i*89)
+  text(c,jp,x,43+i*89,38,166)
+  text(c,en,x,74+i*89,25,169)
+ }
+ arrow(c,left?390:108,165,Math.PI,141)
+}

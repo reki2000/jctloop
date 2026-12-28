@@ -108,3 +108,14 @@ labels.length=angles.length=0
 advanceSign(ctx,edoInbound,-1,'150 m')
 assert.deepEqual(angles.map(Math.sign),[-1,0])
 for(const label of ['銀座','神田橋','150 m'])assert(labels.includes(label))
+
+import {edoRingPanel} from './guide-signs.js'
+for(const outer of [true,false])for(const side of [-1,0,1]){
+ labels.length=angles.length=0
+ edoRingPanel(ctx,side,outer)
+ const expected=!side?['江戸橋','Edobashi','JCT']:outer?
+  side<0?['6','9','7','B','箱崎']:['C1','1','11','2','銀座']:
+  side<0?['C1','神田橋','1','上野']:['9','湾岸線','6','箱崎']
+ for(const label of expected)assert(labels.includes(label))
+ assert.deepEqual(angles,side?[outer?side*.46:Math.PI]:[])
+}
