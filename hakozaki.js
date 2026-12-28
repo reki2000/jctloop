@@ -31,7 +31,7 @@ export const rotary={code:'HR',ja:'箱崎ロータリー・一周練習',en:'Hak
 export const rotaryEvents=()=>stops.map(([d,j,e])=>[d,j,e,'sight',null,'下層・右回り一方通行','Lower level · clockwise only'])
 
 // Instanced road furniture. Local x runs northeast along the Mukojima line.
-export function lowerDeck({model,cube,paint,practice,plate,access}){
+export function* lowerDeck({model,cube,paint,practice,plate,access}){
  function block(x,y,z,w,h,l,mat,angle=0){
   const o=model(cube,mat)
   o.position.set(3410+x*cos+z*sin,y-(practice?7.84:12.8),-215-x*sin+z*cos)
@@ -39,6 +39,7 @@ export function lowerDeck({model,cube,paint,practice,plate,access}){
  }
  const {pavement,white,grey,blue,amber,dark}=paint
  for(let d=0;d<800;d+=2){
+  if(d&&d%80===0)yield
   const [x,z]=local(d),[u,v]=local(d+2),a=Math.atan2(v-z,u-x)
   const strip=(offset,y,width,height,mat,len=2.5)=>block((x+u)/2-offset*Math.sin(a),y,(z+v)/2+offset*Math.cos(a),len,height,width,mat,a)
   strip(0,-.42,10.8,.8,pavement)
@@ -86,6 +87,7 @@ export function lowerDeck({model,cube,paint,practice,plate,access}){
  // adjoining roads without suggesting that every stub can be entered.
  if(access)return
  for(const [m,j,e] of stops){
+  yield
   const pa=m===440
   plate(pa?395:m-10,pa?-4:0,pa?2.7:5.6,pa?2.8:6.9,1.6,c=>{
    c.fillStyle=pa?'#174cb1':'#00613d';c.fillRect(0,0,512,192)
