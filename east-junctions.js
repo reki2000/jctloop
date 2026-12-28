@@ -95,6 +95,25 @@ export function upcoming(network,east,kanda,rid,rev,start){
   rid===east.hako.rid?(rev?[east.hakoUp,east.edoUp]:[east.hako,east.ryo,east.horiDown]):[]
  return list.filter(f=>f.at>=start)
 }
+
+// Manual drives also include Takebashi and forks reached only via a connector.
+export function manualForks(network,east,kanda,takebashi,rid,rev,start,entry){
+ let list=upcoming(network,east,kanda,rid,rev,start)
+ if(entry?.coastal||['miyakeUp','taniUp','ichiUp'].includes(entry?.section)){
+  list=list.filter(f=>f.name!==entry.name)
+ }
+ const take=takebashi.find(f=>f.rid===rid&&f.rev===rev&&f.at>=start)
+ if(take)list.push(take)
+ list.sort((a,b)=>a.at-b.at)
+ const next=connectorFork(east,entry)
+ if(next)list.unshift(next)
+ return list
+}
+
+export function connectorFork(east,entry){
+ return entry===east.oiEast.left?east.oiLink:entry===east.ginza.left?east.ueno:entry?.next
+}
+
 export function activate(fork){
  if(fork.section==='nishiFork')return fork.at-480
  if(fork.section==='oiLink')return fork.at-120

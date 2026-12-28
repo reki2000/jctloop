@@ -3,10 +3,11 @@
   "version": "1.0.0",
   "description": "JCT LOOP expressway driving game",
   "scripts": {
-    "test": "node speed-test.mjs && node traffic-test.mjs && node navigation-test.mjs && node west-test.mjs && node junctions-test.mjs && node parapet-test.mjs && node facilities-test.mjs && node map-roads-test.mjs && node lanes-test.mjs && node ramp-test.mjs && node takebashi-test.mjs && node kandabashi-test.mjs && node east-junctions-test.mjs && node drag-test.mjs && node parking-test.mjs && node centerline-test.mjs && node ring-tour-test.mjs && node road-map-test.mjs && node skyline-test.mjs && node road-surfaces-test.mjs && node auto-finish-test.mjs && node wet-traffic-test.mjs && node stream-test.mjs",
+    "test": "node speed-test.mjs && node traffic-test.mjs && node navigation-test.mjs && node west-test.mjs && node junctions-test.mjs && node parapet-test.mjs && node facilities-test.mjs && node map-roads-test.mjs && node lanes-test.mjs && node ramp-test.mjs && node takebashi-test.mjs && node kandabashi-test.mjs && node east-junctions-test.mjs && node drag-test.mjs && node parking-test.mjs && node centerline-test.mjs && node ring-tour-test.mjs && node road-map-test.mjs && node skyline-test.mjs && node road-surfaces-test.mjs && node auto-finish-test.mjs && node wet-traffic-test.mjs && node stream-test.mjs && node junction-ledger.mjs --check",
     "dev": "vite --host 0.0.0.0",
     "build": "vite build --target esnext",
-    "preview": "vite preview --host 0.0.0.0 --port 3000"
+    "preview": "vite preview --host 0.0.0.0 --port 3000",
+    "junctions:ledger": "node junction-ledger.mjs"
   },
   "keywords": [],
   "author": "",
