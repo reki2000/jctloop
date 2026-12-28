@@ -1,3 +1,4 @@
+import {parapetBatch} from './parapet.js'
 import {hasParkingLane} from './rest.js'
 import {advanceSign,directionSign,exitSign,takebashi,parkingSign} from './guide-signs.js'
 import {skyline,sites} from './landmarks.js'
@@ -68,6 +69,8 @@ const wall=tex(128,512,(c,w,h)=>{
  c.fillStyle='#111728';c.fillRect(0,0,w,3)
  for(let y of [40,470])for(let x of [30,100])c.fillRect(x,y,3,4)
 })
+const cushionMaterials=[0x262c31,0xd63523,0xf9f8ed,0xe84b2d].map(c=>flat(c))
+const parapetMat=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide,vertexColors:true})
 const roadMat=new T.MeshPhongMaterial({map:asphalt,side:T.DoubleSide,specular:0x474555,shininess:12})
 // Cut the ground plane along the active road only. A continuous plane
 // would otherwise pass right through the camera on the descent.
@@ -243,7 +246,10 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  signFaces.length=0
  alternatePoint=null
  widen=d=>lanes.extra(origin+d)
- base=origin;layout=decks(roadCode,total,reverse,allEvents)
+ // Ohashi already has a continuous grade. A generic JCT hump here
+ // would raise the lower roof into the preceding turn.
+ base=origin
+ layout=decks(roadCode,total,reverse,spiral?allEvents.filter(e=>e[1]!=='大橋JCT'):allEvents)
  const split=(fork?.at??-10000)-origin
  const bayExit=fork?.shared||fork?.shift||fork?.section==='bayNine'
  const offsetNine=m=>-(fork?.shared?7:fork?.shift||7.5)*(1-Math.min(1,Math.max(0,m/180)))**2
@@ -420,12 +426,24 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   }
  }
  strip(-.085,.022,.085,.022,white,1,true)
- const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide}),rail=flat(0x98a7b9)
+ const walls=parapetBatch()
+ const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
  strip(s*4,.02,s*4.16,.02,white)
- strip(s*4.73,0,s*4.94,.86,concrete,6)
- strip(s*4.94,.86,s*5.25,.86,rail)
- for(let y of [1,1.24])strip(s*4.95,y,s*4.95,y+.08,rail)
+ // End each solid at an opening instead of bridging across the ramp.
+ const face=(m,x,h)=>{
+  let u=s*(4.73+x)
+  if(fork&&m>=split)u=edge(m-split,u,fork.side,fork.own)
+  else if(s<0)u-=added(m)
+  return at(m,u,h)
+ }
+ let begin=-48
+ for(let m=-48;m<L+64;m+=4){
+  if(!gap(m,s)&&!(s<0&&open(m+2)))continue
+  walls.run(begin,m,face,.86,-.43,true)
+  begin=m+4
+ }
+ walls.run(begin,L+64,face,.86,-.43,true)
  strip(s*4.79,.23,s*4.82,.33,flat(0x3c485c))
  }
  strip(-5,0,5,0,roadMat,18,false,true)
@@ -482,9 +500,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  const joist=flat(0x384257)
  for(const side of [-1,1]){
   strip(side*4,.025,side*4.15,.025,white,1,false,true)
-  strip(side*4.8,0,side*5,1.05,concrete,6,false,true)
-  strip(side*4.8,1.05,side*5.1,1.05,rail,1,false,true)
-  strip(side*5,1.05,side*5,-.45,concrete,6,false,true)
+  walls.run(-48,L+64,(m,x,h)=>at(m,side*(4.8+x),h,true),1.05,-.45)
   strip(side*4.55,-.4,side*4.55,-1.15,joist,1,false,true)
  }
  strip(-5,-.42,5,-.42,joist,1,false,true)
@@ -515,7 +531,18 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
  // Draw the unselected leg from the same samples used for driving.
  if(fork&&split>=-300&&split<L+50){
   const samples=fork.path.slice(0,13)
-  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>new V(x,level(fork.at+i*25,h*.28)+correction(fork.at+i*25)+grade(fork,i*25,fork.side),z)))
+  const alt=new T.CatmullRomCurve3(samples.map(([x,z,h],i)=>{
+   const m=i*25,station=fork.at+m
+   let y=level(station,h*.28)+correction(station)+grade(fork,m,fork.side)
+   // The sampled height of an unused connector is provisional. Keep both
+   // edges of the painted gore level until the decks actually separate.
+   if(fork.section.startsWith('ohashi')){
+    const shared=at(split+m).y
+    const t=T.MathUtils.clamp((m-fork.nose-25)/150,0,1)
+    y=shared+(y-shared)*t*t*(3-2*t)
+   }
+   return new V(x,y,z)
+  }))
   function point(d,x,y){
    x=edge(d,x,-fork.side,fork.other)
    if(bayExit)x+=fork.side<0?offsetNine(d):fork.shared?0:fork.shift===4?-1.75:-3.5
@@ -587,6 +614,29 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   const b=point(nose,-dir*5,.46)
   const clear=noseClearance(fork,(m,x)=>at(split+m,x,.43,false,true),(m,x)=>point(m,x,.46))
   const count=Math.ceil(a.distanceTo(b)/.5)
+  // Keep a compact striped crash cushion on the protected side of
+  // the gore. Test the full approach against the two drivable lanes.
+  const middle=a.clone().lerp(b,.5)
+  const ahead=at(split+nose+2).sub(at(split+nose)).setY(0).normalize()
+  const cushion=middle.clone().addScaledVector(ahead,-.68)
+  if(count>=2&&clear(cushion)&&clear(middle)){
+   const shell=(r,y,h,index)=>{
+    const drum=add(new T.CylinderGeometry(r,r,h,16),cushionMaterials[index],track)
+    drum.position.copy(cushion);drum.position.y+=y
+   }
+   shell(.45,-.37,.14,0)
+   shell(.41,.04,.73,1)
+   for(const y of [-.12,.16])shell(.417,y,.135,2)
+   shell(.425,.43,.08,3)
+   for(const y of [.22,.35]){
+    o.position.copy(middle);o.position.y+=y+.36
+    o.scale.set(.14,.1,.14);o.rotation.set(0,0,0);o.updateMatrix()
+    parts.push([o.matrix.clone(),0xffc738])
+   }
+   o.position.copy(middle);o.position.y+=.53
+   o.scale.set(.095,.45,.095);o.updateMatrix()
+   parts.push([o.matrix.clone(),0x444952])
+  }
   for(let i=0;i<count;i++){
    o.position.copy(a).lerp(b,(i+.5)/count)
    if(!clear(o.position))continue
@@ -613,8 +663,7 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   for(const s of [-1,1]){
    const start=s===fork.side?0:fork.nose
    ribbon(s*4,.04,s*4.16,.04,white,start)
-   ribbon(s*4.8,-.6,s*5,1,concrete,start)
-   ribbon(s*4.8,1,s*5,1,rail,start)
+   walls.run(start,300,(m,x,h)=>point(m,s*(4.8+x),h),1,-.6)
   }
  }
  // A taper grows from the shoulder, then drops away from the deck.
@@ -659,9 +708,14 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
   if(approach)band(.13,.87,.003,.003,approach==='703'?cityEntry:ringEntry,68)
   band(.89,.925,.012,.012,white)
   band(.08,.115,.012,.012,white,48)
-  band(1,1,-.48,.88,concrete)
-  band(0,0,-.42,.88,concrete,68)
-  band(.96,1,.88,.88,rail)
+  for(const outside of [true,false]){
+   const end=outside&&parkingBay?120:length
+   walls.run(outside?0:68,end,(u,x,h)=>{
+    const section=crossSection(u,linked)
+    const lateral=section.edge+(outside?-section.width-x:x)
+    return at(from+dir*u,lateral,section.height+h)
+   },.88,-.48)
+  }
   for(let u=12;u<length;u+=12){
    if(parkingBay&&u>=120)continue
    const p=point(u,.78,1)
@@ -669,6 +723,9 @@ export function route(path,events,origin=0,west=false,spacing=75,roadCode="",tot
    parts.push([o.matrix.clone(),0xffbc36])
   }
  }
+ const barriers=geometry(walls.vertices,walls.uv)
+ barriers.setAttribute('color',new T.Float32BufferAttribute(walls.colors,3))
+ add(barriers,parapetMat,track).castShadow=true
  for(const pa of parkingBays){
   const mid=pa[0]+145
   // Parking apron follows the curved deck between the two tapers.

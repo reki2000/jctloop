@@ -437,3 +437,12 @@ import {extent} from './fork-width.js'
  }
  assert(link.spiral.portal>view.nose)
 }
+
+// The approach from Yoga crosses the descending loop before the first
+// full revolution. Allow for the lining above the lower driving surface.
+{
+ const {spiral:s}=east.ohashiUp.right
+ const h=m=>spiralHeight(s,s.start+m,-28)
+ for(let m=195;m<=230;m++)assert(h(m)-h(m+480)>11)
+ for(let m=0;m<s.end-s.start;m++)assert(Math.abs(h(m+1)-h(m))<.03)
+}

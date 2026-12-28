@@ -52,7 +52,10 @@ export function ohashiLinks(network){
    left.path[k]=[x,z,h*t+dest.path[dest.index][2]*(1-t)]
   }
   leg.next=fork('ohashiExit',{...dest,index:split},up?[tomei,shibuya]:[bay,shinjuku],left)
-  leg.spiral={up,portal:key==='ohashiDown'?150:70,start:j*25,end:split*25,high:up?dest.path[dest.index][2]*.28:path[i][2]*.28}
+  leg.spiral={
+   up,fromYoga:key==='ohashiUp',portal:key==='ohashiDown'?150:70,
+   start:j*25,end:split*25,high:(up?dest.path[dest.index]:path[i])[2]*.28
+  }
   result[key]=fork(section,src,signs,side<0?leg:undefined,side>0?leg:undefined)
  }
  build('ohashiIn',road('C2',false,1460),1,[bay,loop3],
@@ -72,6 +75,16 @@ export function spiralHeight(spiral,m,normal){
  if(!spiral)return normal
  const {start,end,up,high}=spiral
  if(m<start-75||m>end+200)return normal
+ // The ramp from Yoga crosses the first turn near station +210 m.
+ // Crest above the crossing, then descend over the full remaining ramp.
+ if(spiral.fromYoga&&m<=end){
+  const crest=start+200,rise=3.2
+  if(m<crest){
+   const u=Math.max(0,(m-start)/200)
+   return high+rise*u*u*(3-2*u)
+  }
+  return high+rise-(high+rise+28)*(m-crest)/(end-crest)
+ }
  const t=Math.max(0,Math.min(1,(m-end+1175)/1175))
  const y=-28+(high+28)*(up?t:1-t)
  const blend=Math.max(0,(m-end)/200)
