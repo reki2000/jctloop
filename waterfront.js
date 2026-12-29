@@ -1,3 +1,4 @@
+import {viaducts} from './street-viaducts.js'
 import {lowerOffset,deckGap,lowerSpan,railStart,railEnd,trains} from './rainbow.js'
 import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
@@ -13,7 +14,7 @@ const ice=lit(0xcdffff),lamp=lit(0xffbb45),signal=lit(0x63ffba),violet=lit(0x674
 export const aquaBore=[240,9190]
 export function rainShelters(code,total,reverse,ranges){
  if(code==='RB')return [reverse?[total-lowerSpan[1],total-lowerSpan[0]]:lowerSpan]
- if(code!=='CA')return ranges
+ if(code!=='CA')return [...ranges,...viaducts(code,total,reverse)]
  const [a,b]=aquaBore
  return [...ranges,reverse?[total-b,total-a]:[a,b]]
 }

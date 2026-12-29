@@ -1,6 +1,21 @@
 // Each pair is an allowed movement, in driving order. The surface road
 // continues after an entrance just as the expressway continues after an exit.
 const signs={
+ 'SHIN-':['新宿通り', '新宿駅東口', 'Shinjuku East'],'SHIN+':['新宿通り', '半蔵門', 'Hanzomon'],
+ 'YASU-':['靖国通り', '新宿大ガード', 'Shinjuku Oguard'],'YASU+':['靖国通り', '浅草橋', 'Asakusabashi'],
+ 'SOTO-':['外堀通り', '溜池', 'Tameike'],'SOTO+':['外堀通り', '御茶ノ水', 'Ochanomizu'],
+ 'UCHI-':['内堀通り', '日比谷', 'Hibiya'],'UCHI+':['内堀通り', '竹橋', 'Takebashi'],
+ 'HAKU-':['白山通り', '神保町', 'Jimbocho'],'HAKU+':['白山通り', '千石', 'Sengoku'],
+ 'KASU-':['春日通り', '茗荷谷', 'Myogadani'],'KASU+':['春日通り', '御徒町', 'Okachimachi'],
+ 'KAN7-':['環七通り', '板橋本町', 'Itabashi-honcho'],'KAN7+':['環七通り', '大森', 'Omori'],
+ 'KEI1-':['第一京浜', '新橋', 'Shimbashi'],'KEI1+':['第一京浜', '平和島', 'Heiwajima'],
+ '1U+':['1','上野','Ueno'],'1U-':['1','都心環状','C1'],
+ 'SHOWA+':['昭和通り','上野','Ueno'],'SHOWA-':['昭和通り','新橋','Shimbashi'],
+ '2+':['2','戸越','Togoshi'],'2-':['2','都心環状','C1'],
+ 'KEI2+':['1','第二京浜　池上','Daini Keihin   Ikegami'],'KEI2-':['1','五反田','Gotanda'],
+ 'MEGU+':['目黒通り','碑文谷','Himonya'],'MEGU-':['目黒通り','白金','Shirokane'],
+ 'E83+':['E83','第三京浜　横浜','Daisan Keihin   Yokohama'],
+ 'KAN8+':['環八通り','田園調布','Den-en-chofu'],'KAN8-':['環八通り','瀬田','Seta'],
  'C2+':['C2','大橋','Ohashi'],'C2-':['C2','西新宿','Nishi-shinjuku'],
  'YAMA+':['山手通り','中目黒','Naka-meguro'],'YAMA-':['山手通り','初台','Hatsudai'],
  '3+':['3','用賀　東名','Yoga   Tomei'],'3-':['3','都心環状','C1'],
@@ -14,6 +29,18 @@ function access(id,name,exits,joins=[]){
  return {id,name,exits,joins,panels:signs,anchor:Object.keys(exits)[0]||joins[0][0]}
 }
 export const tokyoStreets=[
+ access('shimbashiStreet','新橋',{},[['KEI1-','SHOWA+'],['SHOWA-','KEI1+']]),
+ access('yotsuyaStreet','四谷見附',{'SHIN+':['SOTO+'],'SOTO+':['SHIN-'],'SHIN-':['SOTO-'],'SOTO-':['SHIN+']}),
+ access('ichigayaStreet','市ヶ谷',{'YASU+':['SOTO+'],'SOTO-':['YASU+']}),
+ access('kasugaStreet','春日',{'KASU+':['HAKU+'],'HAKU+':['KASU-'],'KASU-':['HAKU-'],'HAKU-':['KASU+']}),
+ access('hanzomonStreet','半蔵門',{},[['SHIN+','UCHI+']]),
+ access('oharaStreet','大原',{'KAN7+':['KOS-'],'KAN7-':['KOS+']}),
+ access('setaStreet','瀬田',{'KAN8+':['TAMA-']},[['TAMA+','KAN8+']]),
+ access('honcho','本町',{'SHOWA+':['1U+'],'1U+':['SHOWA+'],'SHOWA-':['1U-'],'1U-':['SHOWA-']}),
+ access('ueno','上野',{'1U+':['SHOWA+'],'SHOWA-':['1U-']}),
+ access('togoshi','戸越',{'KEI2-':['2-']},[['2+','KEI2+']]),
+ access('meguro','目黒',{'2+':['MEGU+'],'MEGU-':['2-']}),
+ {...access('tamagawaIC','玉川IC',{'KAN8+':['E83+'],'KAN8-':['E83+']}),ends:{'E83-':['KAN8+','KAN8-']}},
  access('hatsudaiminami','初台南',{'YAMA+':['C2+'],'C2-':['YAMA-']}),
  access('tomigaya','富ヶ谷',{'YAMA-':['C2-'],'C2+':['YAMA+']}),
  access('hatsudai','初台',{'KOS+':['4+'],'4-':['KOS-']}),
@@ -26,4 +53,4 @@ export const tokyoStreets=[
  access('nerima','練馬IC',{},[['MEJI-','E17+'],['E17-','MEJI+']])
 ]
 
-export const isStreet=code=>['KOS','ROPP','TAMA','MEJI','AOYA','MEIJ','YAMA','KOMA'].includes(code)
+export const isStreet=code=>['KOS','ROPP','TAMA','MEJI','AOYA','MEIJ','YAMA','KOMA','SHOWA','SHIN','YASU','SOTO','UCHI','HAKU','KASU','KAN7','KAN8','KEI1','KEI2','MEGU'].includes(code)

@@ -1,3 +1,4 @@
+import {streetViaduct} from './street-viaducts.js'
 import {isStreet} from './tokyo-streets.js'
 import {elevatedJoint} from './joints.js'
 import * as T from 'three'
@@ -15,6 +16,7 @@ export function* roadDeck(plan){
  const post=(d,x,y,s)=>{align(o,d,x,y);o.scale.set(1,1,1);if(s<0)o.rotateY(Math.PI);o.updateMatrix();posts.push(o.matrix.clone())}
  yield* strip(-half,0,half,0,roadMat,18)
  if(isStreet(plan.roadCode)){
+  streetViaduct(plan)
   const curb=flat(0x9b9991),paving=flat(0x787976)
   yield* strip(-half,0,half,0,roadMat,18,false,true)
   yield* strip(half,.1,carriageway.spacing-half,.1,curb)

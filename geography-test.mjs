@@ -100,3 +100,17 @@ for(const [code,h] of [['R354',0],['R477',84]]){
 }
 for(const id of ['tomigayaC2+','hatsudaiminamiC2-'])assert.equal(roads[forks[id].left.rid].code,'YAMA')
 assert.equal(roads[forks['shibuyaStreetAOYA+>'].left.rid].code,'TAMA')
+
+const {viaducts,streetViaduct}=await import('./street-viaducts.js')
+for(const code of ['SHOWA','KOS','ROPP','TAMA','KEI2']){
+ const total=(roads.find(r=>r.code===code).path.length-1)*25
+ const spans=viaducts(code,total,false)
+ assert(spans.length&&spans.every(([a,b])=>0<=a&&a<b&&b<=total))
+ assert.deepEqual(viaducts(code,total,true),spans.map(([a,b])=>[total-b,total-a]).reverse())
+}
+for(const [id,code] of [['honchoSHOWA+','1U'],['ueno1U+','SHOWA'],['togoshi2+>','KEI2'],['meguroMEGU-','2'],['tamagawaICKAN8+','E83']])
+ assert.equal(roads[forks[id].left.rid].code,code)
+const piers=[]
+streetViaduct({roadCode:'SHOWA',total:6875,origin:3000,L:500,open:()=>false,
+ block(d,x,y,w,h){if(y-h/2===0)piers.push([x-w/2,x+w/2])}})
+assert(piers.length>10&&piers.every(([a,b])=>a>=5&&b<=6.25))

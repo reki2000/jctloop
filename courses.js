@@ -6,6 +6,18 @@ import {interchanges} from './movements-data.js'
 // code, both ends in the outbound direction, and what the road is known for.
 export const roadGroups=[
  {ja:'東京の通り・一般道',en:'Tokyo streets',roads:[
+  ['SHOWA', '新橋', '入谷', 'Shimbashi', 'Iriya','首都高1号上野線の高架下','Under the Ueno Line'],
+  ['SHIN', '新宿駅東口', '半蔵門', 'Shinjuku East', 'Hanzomon'],
+  ['YASU', '新宿大ガード', '浅草橋', 'Shinjuku Oguard', 'Asakusabashi'],
+  ['SOTO', '溜池', '御茶ノ水', 'Tameike', 'Ochanomizu'],
+  ['UCHI', '日比谷', '竹橋', 'Hibiya', 'Takebashi'],
+  ['HAKU', '神保町', '千石', 'Jimbocho', 'Sengoku'],
+  ['KASU', '茗荷谷', '御徒町', 'Myogadani', 'Okachimachi'],
+  ['KAN7', '板橋本町', '大森', 'Itabashi-honcho', 'Omori'],
+  ['KAN8', '谷原', '千鳥町', 'Yahara', 'Chidoricho'],
+  ['KEI1', '新橋', '平和島', 'Shimbashi', 'Heiwajima'],
+  ['KEI2', '白金', '池上', 'Shirokane', 'Ikegami'],
+  ['MEGU', '白金高輪', '上野毛', 'Shirokane-takanawa', 'Kaminoge'],
   ['AOYA','赤坂見附','渋谷','Akasaka-mitsuke','Shibuya'],
   ['MEIJ','新宿','広尾','Shinjuku','Hiroo'],
   ['YAMA','西新宿','大鳥神社','Nishi-shinjuku','Otori Shrine'],
@@ -88,6 +100,11 @@ export const roadGroups=[
 ]
 // Starting points worth picking by name, on the road's own direction.
 export const sights={
+ SHOWA:[['首都高1号上野線の高架下','Under the Ueno Line',3000,false],['首都高1号上野線の高架下','Under the Ueno Line',800,true]],
+ KOS:[['4号新宿線の高架下','Under the Shinjuku Line',1750,false]],
+ ROPP:[['3号渋谷線の高架下','Under the Shibuya Line',1500,false]],
+ TAMA:[['3号渋谷線の高架下','Under the Shibuya Line',1300,false]],
+ KEI2:[['戸越の高架下','Under the Togoshi ramp',3625,false]],
  RB:[['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1825,false],['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1050,true]],
  SN:[['諏訪湖','Lake Suwa',25500,false]],
  HU:[['ゲートタワービル直前','Gate Tower approach',1375,false]],
