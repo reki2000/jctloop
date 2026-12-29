@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {jointHits,wheelbase} from './joints.js'
+import {jointHits,wheelbase,elevatedJoint} from './joints.js'
 import {rollStep,spokeBlur} from './wheels.js'
 
 assert.equal(jointHits(0).length,0)
@@ -21,3 +21,12 @@ assert.equal(rollStep(0,.35),0)
 assert.equal(spokeBlur(0),0)
 assert(spokeBlur(40)>.9)
 console.log('Expansion joint timing and wheel rotation passed')
+
+const deck={origin:0,total:50000,roadCode:'11',at:()=>({y:0}),shelters:[],events:[]}
+assert(elevatedJoint(deck,1440))
+assert(!elevatedJoint({...deck,shelters:[[1000,1500]]},1440))
+assert(!elevatedJoint({...deck,at:()=>({y:-12})},1440))
+assert(!elevatedJoint({...deck,roadCode:'E1'},1440))
+assert(elevatedJoint({...deck,roadCode:'E1',longDrive:true},3365))
+assert(!elevatedJoint({...deck,roadCode:'C3'},1440))
+assert(elevatedJoint({...deck,roadCode:'CA',reverse:true},39000))

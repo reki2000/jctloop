@@ -64,7 +64,7 @@ import {toggleFullscreen,fullscreenButton} from './fullscreen.js'
 import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
 import {W,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
-let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,penalty=0,keys={},road,ctx
+let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const choices=approaches(network),east=eastJunctions(network)
 const rotaryRoads=hakoLinks.flatMap(r=>r.access.options)
@@ -253,7 +253,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(!fast&&!tour&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
  d=start;prev=-Infinity;stamp=""
  if(!link&&!continuing){
-  run=v=x=steer=penalty=0
+  run=v=x=steer=0
   drag.cancel();keys={};lap=1;manualSong=null
  }
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
@@ -763,7 +763,6 @@ function trafficPose(a,i,m=a.d){
  return p
 }
 function driveStep(dt){
- penalty-=dt
  let held=false
  let gas=keys.ArrowUp||keys.KeyW||drag.pedal===1,brake=keys.ArrowDown||keys.KeyS||drag.pedal===-1,turn=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0)
  if(auto){
@@ -862,8 +861,8 @@ function driveStep(dt){
  advance(traffic,d,dt,gates,{d,x,v,length:4.7,held:held&&!(idx===6&&network[rid].access),blocks:auto?blocked:null})
  for(const [i,a] of traffic.entries()){
   if(visibleFork&&a.d>visibleFork.at+36&&a.d<visibleFork.at+300&&onOtherLeg(visibleFork,a.x,i))continue
-  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficPose(a,i).x)<1+a.width/2&&penalty<0){
-   v*=.48;penalty=1.5;log.say(t('接触　減速','Contact · speed loss'));recycle(a,traffic,d)
+  if(!auto&&Math.abs(d-a.d)<2.32+a.length/2&&Math.abs(x-trafficPose(a,i).x)<1+a.width/2){
+   recycle(a,traffic,d)
   }
  }
  topSpeed=Math.max(topSpeed,v)

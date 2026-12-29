@@ -28,7 +28,7 @@ export function tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,
      if(city){
        for(let k=0;k<3;k++){
          let h=22+random(d+k*s)*72,x=s*(45+random(d*s+k)*95)
-         if(clear(at(local(d+k*28),x),20))bar(d+k*28,x,h/2-15,25,h,25,urban).rotation.y=0
+         if(clear(at(local(d+k*28),x),20))bar(d+k*28,x,h/2-15,25,h,25,urban).rotation.set(0,0,0)
        }
      }else if(!(j>81200&&j<88000&&s*orientation>0||j>130000&&j<146000&&s*orientation<0)){
        for(let [x,h,r,mat] of [[360,135+95*sin(d*.032),245,rock],[129,55+30*sin(d*.022),90,green]]){

@@ -130,6 +130,6 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
   if(m<0||m>=228||side*x<3.3)return x
   return x-side*(half-extent(m,count,fork))
  }
- return {track,events,origin,base:origin,long:west,roadCode,total,reverse,lanes,fork,spiral,split,junctionTraits,outerExit,
+ return {track,events,origin,base:origin,longDrive,long:west,roadCode,total,reverse,lanes,fork,spiral,split,junctionTraits,outerExit,
   exitOffset,added,gap,layout,ranges,shelters,level,correction,curve,L,widen,edge,at,align,forget(){samples=null}}
 }

@@ -127,42 +127,46 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  const tokai=west&&(isE1||!net)?tomeiScenery({net,total:plan.total,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
  yield
  if(net&&!isE1){
-   const grid=new Map()
-   const key=cell
+   const grid=new Map(),visited=new Set()
+   // Draw four blocks out, but only test nearby buildings against the road.
+   function include(p,other){
+    const center=cell(p.x,p.z),radius=visited.has(center)?1:4
+    visited.add(center)
+    for(let j=-radius;j<=radius;j++)for(let i=-radius;i<=radius;i++){
+     const k=cell(p.x+i*100,p.z+j*100)
+     if(!grid.has(k))grid.set(k,[])
+     if(Math.abs(i)>1||Math.abs(j)>1)continue
+     grid.get(k).push(p)
+     if(other)grid.get(k).push(other)
+    }
+   }
    for(let d=0;d<=L;d+=10){
     if(d%500===0)yield
     const p=at(d),other=at(d,0,0,true)
-    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
-     const k=key(p.x+i*100,p.z+j*100)
-     if(!grid.has(k))grid.set(k,[])
-     grid.get(k).push(p,other)
-    }
+    include(p,other)
    }
    // The leg not taken is drawn as well, and stays drawn when it is chosen.
    if(fork)for(let i=0;i<Math.min(12,fork.path.length-1);i++)for(const t of [0,.34,.67]){
     const [a,b]=[fork.path[i],fork.path[i+1]],p=new T.Vector3(a[0]+(b[0]-a[0])*t,at(0).y,a[1]+(b[1]-a[1])*t)
-    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){
-     const k=key(p.x+i*100,p.z+j*100)
-     if(!grid.has(k))grid.set(k,[])
-     grid.get(k).push(p)
-    }
+    include(p)
    }
    let count=0
    for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
     if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
     if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
-    apartment(x,-14,z,w,h,l);count++
+    apartment(x,-14,z,w,h,l)
+    if(++count%128===0)yield
    }
    if(net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
     if(overWater(offset+d))continue
     const country=isCountry(net.code),lone=country&&random(d*.77+side)>.18
     const p=at(d,side*((banked(d)?95:42)+random(d)*39))
-    if(grid.get(key(p.x,p.z))?.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<31))continue
+    if(grid.get(cell(p.x,p.z))?.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<31))continue
     if(net.code==='CA'||net.code==='B')continue
     if(net.group&&p.y>12){
      // A bend or a ramp may bring the road back towards the slope.
      const foot=at(d,side*100),off=v=>Math.hypot((v.x??v[0])-foot.x,(v.z??v[1])-foot.z)<78
-     if(!grid.get(key(foot.x,foot.z))?.some(off)&&!fork?.path.some(off))mountain(offset+d,side*100,55+random(d)*35,65,green)
+     if(!grid.get(cell(foot.x,foot.z))?.some(off)&&!fork?.path.some(off))mountain(offset+d,side*100,55+random(d)*35,65,green)
      continue
     }
     // Few tall buildings stand among the fields.

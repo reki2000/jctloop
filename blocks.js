@@ -95,8 +95,8 @@ export function blocks(){
 export function cityBlocks(data){
   const city=blocks()
   for(const [height,...flat] of data){
-    if(height<=11)continue
-    city.add(Array.from({length:flat.length/2},(_,i)=>[flat[2*i],flat[2*i+1]]),-15,height)
+    if(height<=0)continue
+    city.add(Array.from({length:flat.length/2},(_,i)=>[flat[2*i],flat[2*i+1]]),-14,height)
   }
   return city
 }

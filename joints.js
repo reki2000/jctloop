@@ -1,3 +1,7 @@
+import {surface} from './tunnel-depth.js'
+import {tomeiBridge} from './tomei.js'
+import {aquaBore} from './waterfront.js'
+
 // Tyres striking an expansion joint: front axle, then rear axle.
 export const wheelbase=2.9
 // Below this spacing the ear fuses both strikes into one thump.
@@ -40,4 +44,16 @@ export function createJoints(ctx){
    slap.start(when);slap.stop(end)
   }
  }
+}
+
+// The urban model stands on piers. On banked and mountain roads only
+// the bridge spans carry joints. Sound and paint share this selection.
+export function elevatedJoint({origin,roadCode,total,reverse,longDrive,at,shelters,events},d){
+ const m=origin+d,station=reverse?total-m:m
+ if(at(d).y<surface+7||shelters.some(([a,b])=>m>=a&&m<=b))return false
+ if(roadCode==='C1'&&station>=2325&&station<=4480)return false
+ if(roadCode==='E1')return tomeiBridge(m,total,reverse,longDrive)||longDrive&&Math.abs(station-1055250)<460
+ if(roadCode==='CA')return station>aquaBore[1]&&station<15900
+ if(/^(E|C[34])/.test(roadCode))return events.some(e=>e[3]==='river'&&!e[1].includes('トンネル')&&Math.abs(d-e[0])<e[10].span/2)
+ return true
 }

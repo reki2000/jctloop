@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {rooftop,deck,inset,area,finish} from './rooftops.js'
 import {cityBlocks} from './blocks.js'
-const rows=JSON.parse(readFileSync(new URL('data/city.json',import.meta.url))).filter(r=>r[0]>11)
+const all=JSON.parse(readFileSync(new URL('data/city.json',import.meta.url)))
+const rows=all.filter(r=>r[0]>11)
 let boards=0,shafts=0,bare=0
 for(const [height,...flat] of rows){
  const ring=Array.from({length:flat.length/2},(_,i)=>[flat[2*i],flat[2*i+1]])
@@ -29,9 +30,9 @@ for(const [height,...flat] of rows){
 assert(boards>rows.length*.03&&boards<rows.length*.2)
 const t=performance.now()
 let corners=0,meshes=0
-for(const [g] of cityBlocks(rows).build()){
+for(const [g] of cityBlocks(all).build()){
  meshes++;corners+=g.attributes.position.count
  assert(g.attributes.position.array.every(Number.isFinite))
 }
 assert(corners<700000)
-console.log(`Rooftops: ${rows.length} buildings, ${shafts} lift towers, ${boards} hoardings, ${bare} bare; ${corners} corners in ${meshes} meshes, ${Math.round(performance.now()-t)} ms`)
+console.log(`Rooftops: ${all.length} buildings, ${shafts} lift towers, ${boards} hoardings, ${bare} bare; ${corners} corners in ${meshes} meshes, ${Math.round(performance.now()-t)} ms`)

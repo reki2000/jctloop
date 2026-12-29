@@ -1,3 +1,5 @@
+import {shoreline} from './coast.js'
+import {convert} from './map-roads.js'
 import {overlapsLandmark} from './landmark-data.js'
 import {bridges,bridgeElevation} from './waterfront.js'
 import {riverEvents} from './rivers.js'
@@ -102,3 +104,18 @@ for(const approach of links){
  }
 }
 assert(!canSwitch(links[0],links[1],0))
+
+// The Fuji TV site on Daiba is land. The Rainbow Bridge crosses open water.
+for(const grid of ['network','local']){
+ const group=new T.Group()
+ const [x,z]=convert(2300,4800,grid)
+ shoreline(group,()=>({x,z}),0,grid)
+ group.updateMatrixWorld()
+ function wet(x,z){
+  const [u,v]=convert(x,z,grid)
+  return new T.Raycaster(new T.Vector3(u,10,v),new T.Vector3(0,-1,0)).intersectObjects(group.children).length>0
+ }
+ assert(!wet(2200,5900),grid+' Fuji TV')
+ assert(!wet(3100,5200),grid+' Daiba')
+ assert(wet(2100,3800),grid+' Rainbow Bridge')
+}

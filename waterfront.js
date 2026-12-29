@@ -1,7 +1,7 @@
 import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
 import {natural} from './grain.js'
-import {water} from './water.js'
+import {shoreline} from './coast.js'
 import {wallLining,ceiling} from './tunnel-lining.js'
 const paint=c=>natural(new T.MeshLambertMaterial({color:c}),'steel'),lit=c=>new T.MeshBasicMaterial({color:c})
 const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074)
@@ -82,6 +82,7 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
  const code=localRainbow?'11':net?.code
+ if(localRainbow||net&&['11','9','B','B-L','K5','K6','K3','C2','CA'].includes(code))shoreline(track,at,length,localRainbow?'local':'network')
  if(!['CA','B','K5','K3','11'].includes(code))return
  const total=localRainbow?length:(net.path.length-1)*25
  const D=m=>reverse?total-m:m
@@ -89,32 +90,6 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
  const box=(m,x,...args)=>bar(D(m),X(x),...args)
  const P=(m,x,y)=>point(D(m),X(x),y)
  const line=(a,b,w,mat)=>beam(P(...a),P(...b),w,mat)
- if(!localRainbow&&(code==='CA'||code==='B'||code==='K5'||code==='11')){
-  const cells=new Set(),low=[],size=200
-  for(let i=0;i<13;i++){
-   const d=offset+length*i/12
-   if(code==='CA'&&D(d)>15000||code==='B'&&(D(d)<11000||D(d)>29000))continue
-   const p=point(d,0,0)
-   for(let i=Math.floor((p.x-1700)/size);i*size<p.x+1700;i++)
-    for(let j=Math.floor((p.z-460)/size);j*size<p.z+460;j++)cells.add(i+','+j)
-  }
-  // Leave dry land where a ramp or portal takes the road below sea level.
-  if(cells.size)for(let d=offset;d<=offset+length;d+=40){
-   const p=point(d,0,0)
-   if(p.y<-9)low.push(p)
-  }
-  const corners=[]
-  for(const cell of cells){
-   const [i,j]=cell.split(',').map(Number),x=i*size,z=j*size
-   if(low.some(p=>Math.abs(p.x-x-size/2)<size&&Math.abs(p.z-z-size/2)<size))continue
-   for(const [u,v] of [[0,0],[0,1],[1,1],[0,0],[1,1],[1,0]])corners.push(x+u*size,-12,z+v*size)
-  }
-  if(corners.length){
-   const sea=new T.BufferGeometry()
-   sea.setAttribute('position',new T.Float32BufferAttribute(corners,3))
-   track.add(new T.Mesh(sea,water))
-  }
- }
  if(code==='CA'){
   for(let m=aquaBore[0];m<aquaBore[1];m+=12)if(near(D(m),18)){
    box(m,0,10.25,13,.8,12.4,ceiling)

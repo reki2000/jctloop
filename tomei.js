@@ -39,6 +39,9 @@ export function tomeiStation(d,total,reverse,long=false){
     const s=b+(d-a)*(e-b)/(c-a)
     return reverse?total-s:s
   }
+export function tomeiBridge(m,total,reverse,long){
+ return crossings.some(([d,w])=>Math.abs(m-tomeiStation(d,total,reverse,long))<w/2)
+}
 export function mountainBores(total,reverse,long){
   return bores.map(([start,len])=>[tomeiStation(start,total,reverse,long),tomeiStation(start+len,total,reverse,long)].sort((a,b)=>a-b))
 }

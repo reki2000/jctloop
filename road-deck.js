@@ -1,3 +1,4 @@
+import {elevatedJoint} from './joints.js'
 import * as T from 'three'
 import {flat} from './kit.js'
 import {lampPosts,postAt} from './lamp-post.js'
@@ -7,7 +8,7 @@ const {line:edgeLine,lineWidth,half}=carriageway
 
 // Both carriageways: asphalt, edge lines, parapets, joints and girders.
 export function* roadDeck(plan){
- const {origin,L,at,layout,widen,ranges,shelters,open,fork,split,edge,added,gap,junctionTraits,joints,strip,walls,block,lamps,o,align,track}=plan
+ const {origin,L,at,layout,widen,shelters,open,fork,split,edge,added,gap,junctionTraits,joints,strip,walls,block,lamps,o,align,track}=plan
  const posts=[]
  // The post faces the traffic beside it, on either side of the road.
  const post=(d,x,y,s)=>{align(o,d,x,y);o.scale.set(1,1,1);if(s<0)o.rotateY(Math.PI);o.updateMatrix();posts.push(o.matrix.clone())}
@@ -35,7 +36,7 @@ export function* roadDeck(plan){
  yield* strip(-half,0,half,0,roadMat,18,false,true)
  // Transverse expansion joints at stable world intervals.
  for(let d=Math.ceil(origin/72)*72-origin;d<L;d+=72){
-  if(open(d)||ranges.some(([a,b])=>origin+d>a&&origin+d<b))continue
+  if(open(d)||!elevatedJoint(plan,d))continue
   joints.push(d)
   const w=widen(d)
   block(d,-w/2,.012,9.38+w,.017,.14,0x212934)
