@@ -242,3 +242,37 @@ nav button[hidden]{display:none!important}
 .courseGo{width:100%;margin-top:10px;background:var(--lime);color:#0b1421;border:0;font-size:16px;padding:12px}
 .courseGo:hover{background:white}
 .courseSearch{grid-column:1/-1;min-width:0}
+
+/* Junction atlas */
+@media(min-aspect-ratio:4/5){
+ .lobby #menu{grid-template-columns:repeat(5,minmax(0,1fr));width:min(94vw,1250px)}
+ .lobby #menu button{padding:0 clamp(6px,1vw,18px);font-size:clamp(11px,1.35vw,18px)}
+ .lobby #menu #garage{padding-right:6px}
+}
+@media(max-aspect-ratio:4/5){
+ #junctionViewer{grid-column:1/-1}
+ .lobby #menu{--row:min(68px,10vh)}
+}
+dialog:has(.atlas){width:min(96vw,1120px);padding:18px;scrollbar-gutter:stable}
+.atlas h2{margin:0 0 15px;line-height:38px}
+.atlasSearch,.atlasBar{display:flex;align-items:center;gap:8px}
+.atlasSearch{position:sticky;top:-18px;z-index:1;padding:10px 0;background:#0e1929}
+.atlasSearch input{min-width:0;flex:1;font:inherit;font-size:16px;padding:12px;background:#081522;border:1px solid #415162;border-radius:9px;color:white;user-select:text}
+.atlasSearch output,.atlasGrid small{color:#80e3fa}
+.atlasGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr));gap:12px}
+.atlasGrid button{text-align:left;padding:0 0 10px;overflow:hidden}
+.atlasGrid canvas{display:block;max-height:none;height:auto;margin-bottom:10px}
+.atlasGrid span,.atlasGrid small{display:block;margin:4px 12px}
+.atlasBar{justify-content:center;flex-wrap:wrap}
+.atlasBar strong{flex:1;min-width:80px;text-align:center}
+.atlasBar button{padding:9px 13px}
+.atlasDetail canvas{display:block;width:100%;height:clamp(200px,54dvh,650px);max-height:none;margin:12px 0;border-radius:10px;touch-action:none;cursor:grab}
+.atlasDetail p{color:#bcd1e3;font-size:13px;text-align:center;line-height:1.6;margin:10px 0 0}
+@media(max-height:500px),(max-width:520px){
+ dialog:has(.atlas){padding:9px;scrollbar-gutter:auto}
+ .atlasSearch{top:-9px}
+ .atlasBar button{padding:8px 10px}
+ .atlas h2{font-size:17px;margin-bottom:4px}
+ .atlasGrid{gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .atlasGrid span,.atlasGrid small{margin:4px 7px;font-size:12px}
+}

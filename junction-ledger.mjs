@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {eastJunctions,manualForks,connectorFork} from './east-junctions.js'
 import {hakozakiLinks} from './hakozaki-links.js'
 import {kandabashi} from './junction-build.js'
+import {junctionAtlas,matchesSite} from './junction-atlas.js'
 import {buildRoadMap} from './road-map.js'
 import {approaches,follow} from './takebashi.js'
 
@@ -66,7 +67,8 @@ const sites=new Set(rows.map(([name])=>name.replace(' 上野分岐','')))
 const historic=kandabashi(roads,true)
 const yaesu=follow(historic,historic.at-1,historic.at,2)
 assert.equal(roads[yaesu.rid].code,'Y')
-const rotary=hakozakiLinks(roads).map(({access:{src,options}})=>{
+const links=hakozakiLinks(roads)
+const rotary=links.map(({access:{src,options}})=>{
  const exits=options.map(({path,access:{dest,enter,leave,merge}})=>{
   assert(275<enter&&enter<leave&&leave<merge)
   assert(path[merge/25]&&dest.path[dest.start/25]&&dest.path[dest.start/25+1])
@@ -95,6 +97,15 @@ ${table(['進入方向','復帰方向'],rotary)}
 道幅・高低差の確認やブラウザでの実走は個別の検証項目。台帳を更新するには \`npm run junctions:ledger --silent > JUNCTIONS.md\` を実行する。\`npm test\` で台帳と進路判定の一致を確認する。
 `
 if(process.argv.includes('--check')){
+ const {sites:atlas}=junctionAtlas(roads,east,takebashi,links)
+ assert.deepEqual(new Set(atlas.map(s=>s.name)),sites)
+ for(const site of atlas){
+  assert.equal(site.points.length,rows.filter(([name])=>name.replace(' 上野分岐','')===site.name).length,site.name)
+  assert(Number.isFinite(site.width+site.height)&&site.lines.length,site.name)
+  assert(matchesSite(site,site.name))
+ }
+ assert.equal(atlas.find(s=>s.name===east.hako.name).lower.length,links.reduce((n,r)=>n+r.access.options.length,0))
+ assert(matchesSite(atlas.find(s=>s.name==='高谷JCT'),'高谷 ｃ３'))
  assert.equal(read('JUNCTIONS.md'),markdown,'Run npm run junctions:ledger --silent > JUNCTIONS.md')
  console.log(`Junction ledger matches ${rows.length} approach decisions and 9 Hakozaki rotary movements`)
 }else process.stdout.write(markdown)

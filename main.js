@@ -1,3 +1,4 @@
+import {openViewer} from './junction-viewer.js'
 import {paceMerge} from './merge-practice.js'
 import {rotaryParking,addRotaryEntry} from './hakozaki.js'
 import {drivePath,coastalExits} from './road-map.js'
@@ -400,6 +401,7 @@ function ui(){
  $('#garage b').textContent=garage[mine][1]
  el('garage').title=t('クリックで車両を切り替え','Click to switch vehicle')
  el('jukebox').textContent=t('ミュージックモード','Music mode')
+ el('junctionViewer').textContent=t('JCTビューア','JCT viewer')
  el('exitMusic').textContent=t('メニューへ戻る','Back to menu')
  el('menu').style.display=listenMode?'none':'grid'
  el('playerPanel').hidden=!listenMode
@@ -625,6 +627,7 @@ tracks.onchange=()=>selectSong(tracks.selectedIndex)
 el('backSong').onclick=()=>selectSong(tracks.selectedIndex-1)
 el('forwardSong').onclick=()=>selectSong(tracks.selectedIndex+1)
 el('musicToggle').onclick=()=>{musicPaused=!musicPaused;muted=false;music();ui()}
+el('junctionViewer').onclick=()=>openViewer(modal,article,en,network,east,choices,hakoLinks,buildings)
 el('jukebox').onclick=()=>{listenMode=true;selectSong(titleSong+1)}
 el('exitMusic').onclick=()=>{listenMode=false;titleSong=-1;musicPaused=false;ui()}
 function unlock(){if(!ctx||ctx.state!=='running')music()}
@@ -642,6 +645,7 @@ function titleFrame(now,dt){
  if(el('listen').textContent!==msg)el('listen').textContent=msg
  motor?.(false,0,0,0,false,0,0,true)
  playMusic(titleSong,dt,playing,ctx)
+ if(modal.open&&article.firstElementChild?.classList.contains('atlas'))return
  turntable(turntableCanvas,mine,now/1000)
  draw(pos,1.55,23,0,light,rain,traffic.map((a,i)=>({...a,d:pos+22+i*48+f*(a.v-21)*5})),false,false,elapsed,false,false,en,mine,shot,f)
 }
