@@ -4,7 +4,7 @@ import {natural} from './grain.js'
 import {elevation} from './routes.js'
 import {westernSites} from './western-junctions.js'
 
-const country=new Set(['C3','C4','C4E','E1','E1A','E1AW','E1AI','E69','E52','E19','NS','E1M','E2A','E3',
+const country=new Set(['R135','R16','E85','E83','E83Y','E84','E84S','E16','E16B','F2','H1','H2','H3','H4','H5','H6','H11','H12','H13','H14','H15','H16','H17','HU','C3','C4','C4E','E1','E1A','E1AW','E1AI','E69','E52','E19','NS','E1M','E2A','E3',
  ...westernSites.map(s=>Object.keys(s.ends)[0].slice(0,-1))])
 const land=natural(new T.MeshLambertMaterial({color:0x73915e}),'forest')
 export const mapped=code=>country.has(code)

@@ -34,7 +34,7 @@ export function drawTraffic(track,own,{d,v,brake,traffic,day,wet,elapsed,dt,loca
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
   const z=d+dist,side=i%2?laneX+Math.min(widen(z),laneWidth*(i%3)):-laneX
-  r.visible=!rotaryPlate&&dist<420&&dist>-20&&z<L
+  r.visible=!track.oneWay&&!rotaryPlate&&dist<420&&dist>-20&&z<L
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))

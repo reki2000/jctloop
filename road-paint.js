@@ -4,7 +4,7 @@ import {lanePaint} from './surfaces.js'
 const {laneWidth,lane:laneX}=carriageway
 
 // Lane separators, hatching, arrows and coloured guidance on the asphalt.
-export function* roadPaint({track,origin,L,at,align,widen,added,lanes,spiral,split,junctionTraits,strip,block,plate,piece,o}){
+export function* roadPaint({oneWay,track,origin,L,at,align,widen,added,lanes,spiral,split,junctionTraits,strip,block,plate,piece,o}){
  if(spiral){
   for(const pos of [spiral.start+155,spiral.end-775,spiral.end-350]){
    if(pos<origin||pos>origin+L)continue
@@ -23,9 +23,9 @@ export function* roadPaint({track,origin,L,at,align,widen,added,lanes,spiral,spl
   }
  }
  yield* strip(-.085,.022,.085,.022,lanePaint,1,true)
- yield* strip(-.08,.026,.08,.026,lanePaint,1,true,true)
+ if(!oneWay)yield* strip(-.08,.026,.08,.026,lanePaint,1,true,true)
  // Additional lane separators and tapered hatch marks on both carriageways.
- for(const opposite of [false,true]){
+ for(const opposite of oneWay?[false]:[false,true]){
   const points=[],uv=[],side=opposite?1:-1
   function paint(d,x,e,z,width){
    const p=(m,u)=>at(m,side*u,.042,opposite,true)

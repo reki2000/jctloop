@@ -13,6 +13,7 @@ const east=eastJunctions(roads),takebashi=approaches(roads),kanda=kandabashi(roa
 const approach=(rid,rev)=>{
  const {code}=roads[rid]
  const directions={
+  H1:['時計回り'], HU:['梅田出口'],
   C1:['内回り','外回り'], C2:['内回り','外回り'], C3:['外回り','内回り'],
   C4:['外回り','内回り'], C4E:['外回り','内回り'],
   B:['東行き','西行き'], 'B-L':['湾岸方面','羽田方面']

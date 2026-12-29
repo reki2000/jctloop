@@ -38,7 +38,7 @@ const garage=[['car','VELA GT','VELA GT'],['ev','Model 3','Tesla Model 3 · EV']
 let guidance=[],mine=0,titleSong=-1,listenMode=false,musicPaused=false,showStarted=performance.now()
 import {municipalities} from './municipalities.js'
 let manualSong=null,currentSong=0,lap=1,markers=[]
-const looping=()=>auto&&idx===6&&['C1','C2'].includes(network[rid].code)
+const looping=()=>auto&&idx===6&&['C1','C2','H1'].includes(network[rid].code)
 function nextTrack(){
  manualSong=currentSong=(currentSong+1)%(tunes.length-1)
  muted=false;music();ui()

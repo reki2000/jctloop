@@ -74,10 +74,10 @@ function group(title,make,shown=false){
 const strip=s=>s.replace(/JCT.*|IC$|SIC$/,'').replace(/^.*\//,'')
 const total=r=>(r.path.length-1)*25
 function roadCard(en,rid,start,known,note){
- const r=network[rid],n=en?1:0,ring=r.code==='C1'||r.code==='C2'
+ const r=network[rid],n=en?1:0,ring=r.code==='C1'||r.code==='C2'||r.code==='H1'
  const ends=known||[strip(r.ev[0]?.[1]||''),strip(r.ev.at(-1)?.[1]||''),strip(r.ev[0]?.[2]||''),strip(r.ev.at(-1)?.[2]||'')]
  const [a,b]=en?ends.slice(2):ends
- const ways=[false,true].map(reverse=>({
+ const ways=(r.oneWay?[false]:[false,true]).map(reverse=>({
   name:directionName(r.code,reverse)[n],
   detail:ring?'':reverse?b+' → '+a:a+' → '+b,
   map:()=>({path:reverse?r.path.slice().reverse():r.path,spacing:25,grid:'network'}),

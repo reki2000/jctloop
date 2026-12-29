@@ -1,3 +1,4 @@
+import {osakaModel} from './osaka-landmarks.js'
 import {cityModel} from './city-landmarks.js'
 import * as T from 'three'
 import {convert} from './map-roads.js'
@@ -175,7 +176,8 @@ function model(site,lod){
    box(x,y+1,0,18*step,1,4.2,site.rail?.stripe??(jr?red:0x1396ca))
    if(!far)for(let j=-8;j<8;j+=4)box(x+j,y+4,0,3,2,4.2,glass)
   }
- }else cityModel(site,step,box)
+ }else if(site.lon)osakaModel(kind,step,{box,beam,ring,sphere})
+ else cityModel(site,step,box)
  const mat=new T.MeshPhongMaterial({shininess:42})
  mat.onBeforeCompile=s=>{
   s.fragmentShader=s.fragmentShader.replace('#include <fog_fragment>',T.ShaderChunk.fog_fragment.replace('fogDensity * fogDensity','0.065 * fogDensity * fogDensity'))
@@ -193,11 +195,12 @@ export function skyline(scene){
  scene.add(...groups)
  return (grid,cam,day)=>{
   groups.forEach((g,i)=>{
-   const site=sites[i],[a,b]=convert(site.x,site.z,grid)
+   const site=sites[i]
+   const [a,b]=!site.lon?convert(site.x,site.z,grid):grid==='west'?[(site.lon-139.626402)*91300,(35.627268-site.lat)*111000]:[site.x,site.z]
    const distance=Math.hypot(cam.x-a,cam.z-b)
    g.visible=distance<5500
    if(!g.visible)return
-   g.position.set(a,-14,b)
+   g.position.set(a,site.base??-14,b)
    const lod=distance<900?0:distance<2400?1:2
    let active=g.children.find(child=>child.userData.lod===lod)
    if(!active){

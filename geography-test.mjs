@@ -47,3 +47,31 @@ for(const codes of [['E1','E1M','E2A','E3'],['E1A','E1AW']])for(const rev of [fa
  }
 }
 console.log('Geographic projection, terrain and bidirectional western connections passed')
+
+// The Ikeda approach and the selectable Umeda course must pass through
+// the same opening, after the fitted ramp has rejoined the survey line.
+const {sites}=await import('./landmark-data.js')
+const gate=sites.find(s=>s.kind==='gateTower')
+const umeda=roads.find(r=>r.code==='HU')
+const branch=forks['umedaH11-'].left
+assert.equal(roads[branch.rid],umeda)
+assert.equal(umeda.oneWay,true)
+assert.equal(branch.rev,false)
+const bearing=gate.yaw*Math.PI/180
+for(const path of [umeda.path,branch.path]){
+ const passage=path.filter(([x,z])=>Math.hypot(x-gate.x,z-gate.z)<20)
+ assert(passage.length>=2)
+ for(const [x,z,h] of passage){
+  const lateral=(x-gate.x)*Math.sin(bearing)+(z-gate.z)*Math.cos(bearing)
+  assert(Math.abs(lateral)+5<11,'Umeda deck must clear both side walls')
+  assert(h*.28>gate.base+18&&h*.28+5<gate.base+28,'Umeda vertical clearance')
+ }
+}
+const hanshin=roads.find(r=>r.code==='H1')
+assert.equal(hanshin.oneWay,true)
+assert.deepEqual(hanshin.path[0],hanshin.path.at(-1))
+const central=roads.find(r=>r.code==='F2')
+assert.deepEqual(central.ev.map(e=>e[1]),['大浜北町','新開橋'])
+assert(Math.abs(central.path.length*25-52000)<1000)
+for(const [id,target] of [['atsugiE1+','E85'],['machidaE1-','R16'],['hayakawaE84S+','R135'],['west7E1M+','E26']])
+ assert.equal(roads[forks[id].left.rid].code,target)

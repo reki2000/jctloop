@@ -19,11 +19,12 @@ import {landscape} from './landscape.js'
 // plan carries positions and tools from each builder to the next.
 export function* buildTrack(track,road,scenery){
  const plan=alignment(track,...road)
+ const site=scenery(plan.L),[,west,,,net]=site
+ plan.oneWay=!!net?.oneWay
  yield
  Object.assign(plan,trackParts(plan),{joints:[],foliage:[],choice:road[14],alternatePoint:null,rotaryPlate:null})
  yield* structure(plan)
  yield
- const site=scenery(plan.L),[,west,,,net]=site
  plan.long=west
  plan.landmarkGrid=net?'network':west?'west':'local'
  yield* landscape(plan,...site)

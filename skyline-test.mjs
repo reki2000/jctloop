@@ -26,10 +26,10 @@ for(const [i,g] of scene.children.entries()){
   const count=visible[0].children.reduce((sum,m)=>sum+m.count,0)
   assert(count<previous,name+" LOD "+lod)
   previous=count
-  assert.deepEqual(g.position.toArray(),[x,-14,z])
+  assert.deepEqual(g.position.toArray(),[x,sites[i].base??-14,z])
   g.updateMatrixWorld()
   const bounds=new T.Box3().setFromObject(visible[0])
-  assert.ok(Math.abs(bounds.max.y+14-h)<1,name+" "+bounds.max.y)
+  assert.ok(Math.abs(bounds.max.y-(sites[i].base??-14)-h)<1,name+" "+bounds.max.y)
  }
 }
 update('west',new T.Vector3(),0)

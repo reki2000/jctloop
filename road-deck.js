@@ -33,7 +33,7 @@ export function* roadDeck(plan){
  yield* walls.stages(begin,L+64,face,.86,-.43,true)
  yield* strip(s*carriageway.trim,.23,s*(carriageway.trim+.03),.33,flat(0x62686c))
  }
- yield* strip(-half,0,half,0,roadMat,18,false,true)
+ if(!plan.oneWay)yield* strip(-half,0,half,0,roadMat,18,false,true)
  // Transverse expansion joints at stable world intervals.
  for(let d=Math.ceil(origin/72)*72-origin;d<L;d+=72){
   if(open(d)||!elevatedJoint(plan,d))continue
@@ -43,6 +43,7 @@ export function* roadDeck(plan){
   block(d+.09,-w/2,.012,9.38+w,.017,.035,0x899398)
  }
  const joist=flat(0x4a5055)
+ if(!plan.oneWay){
  for(const side of [-1,1]){
   yield* strip(side*edgeLine,.025,side*(edgeLine+carriageway.far.lineWidth),.025,lanePaint,1,false,true)
   yield* walls.stages(-48,L+64,(m,x,h)=>at(m,side*(carriageway.far.wall+x),h,true),1.05,-.45)
@@ -50,12 +51,14 @@ export function* roadDeck(plan){
  }
  yield* strip(-half,-.42,half,-.42,joist,1,false,true)
  yield* strip(-4.6,-1.14,4.6,-1.14,concrete,8,false,true)
+ }
  for(let d=-40;d<L+60;d+=4)for(let s of [-1,1]){
  if(s<0&&(d+40)%400===0)yield
  if(s<0&&added(d)>0)continue
  if(gap(d,s)||s<0&&open(d)||fork&&s===fork.side&&d>=split&&d<split+228)continue
  // A street light takes the place of a rail post.
- const lit=(d+(s===1?20:0))%40===0
+ const underGate=plan.roadCode==='HU'&&Math.abs(origin+d-1525)<30
+ const lit=!underGate&&(d+(s===1?20:0))%40===0
  if(!lit)block(d,s*half,1.05,.11,.55,.14,0x7b8183)
  if(d%12===0)block(d,s*carriageway.delineator,.7,.12,.115,.27,0xffb229)
  if(lit&&!shelters.some(([a,b])=>d+origin>=a&&d+origin<=b)){
@@ -64,7 +67,7 @@ export function* roadDeck(plan){
  block(d,s*3.34,8.66,.86,.05,.24,0xfff2bf)
  lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
  }}
- for(let d=0;d<L;d+=8){
+ if(!plan.oneWay)for(let d=0;d<L;d+=8){
   if(d%400===0)yield
   let profile=layout(origin+d),x=profile.x,y=profile.other-profile.own
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)

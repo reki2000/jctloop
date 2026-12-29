@@ -1,3 +1,4 @@
+import {regionalSites} from './regional-junctions.js'
 import {westernSites,westernJoins} from './western-junctions.js'
 // Junctions described by their movements. Each road is written with its
 // driving direction: 'C3+' follows data/network.json, 'C3-' runs against it.
@@ -17,6 +18,7 @@ const bayEast=['B','空港中央　東京','Haneda Airport   Tokyo'],baySouth=['
 const k1North=['K1','羽田　東京','Haneda   Tokyo'],k1South=['K1','横浜公園　狩場','Yokohama-koen   Kariba']
 import {tomeiSites} from './tomei-junctions.js'
 export const interchanges=[
+ ...regionalSites,
  ...westernSites,
  ...tomeiSites,
  {id:'kasai',name:'葛西JCT',wide:true,exits:{'C2-':['B+'],'C2+':['C2+'],'B+':['C2+'],'B-':['C2+']},

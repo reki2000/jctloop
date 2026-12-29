@@ -40,11 +40,42 @@ export const roadGroups=[
   ['K1','羽田','石川町','Haneda','Ishikawacho'],
   ['K3','本牧','狩場','Honmoku','Kariba'],
   ['K7','生麦','横浜青葉','Namamugi','Yokohama-Aoba'],
+  ['E16','狩場','馬堀海岸','Kariba','Maborikaigan']]},
+ {ja:'神奈川のバイパス・有料道路',en:'Kanagawa bypasses and toll roads',roads:[
+  ['R16','南町田','狩場','Minami-Machida','Kariba'],
+  ['E85','厚木','小田原西','Atsugi','Odawara-Nishi'],
+  ['E84','藤沢','茅ヶ崎海岸','Fujisawa','Chigasaki-Kaigan'],
+  ['E84S','西湘大磯','箱根口','Seisho-Oiso','Hakoneguchi'],
+  ['R135','早川','熱海','Hayakawa','Atami','石橋支線・真鶴道路・熱海ビーチライン','Ishibashi · Manazuru · Atami'],
+  ['E83Y','保土ヶ谷','戸塚','Hodogaya','Totsuka'],
   ['E83','玉川','保土ヶ谷','Tamagawa','Hodogaya'],
-  ['E16','狩場','馬堀海岸','Kariba','Maborikaigan']]}
+  ['E16B','釜利谷','並木','Kamariya','Namiki']]},
+ {ja:'大阪・阪神高速と中央環状線',en:'Osaka and Hanshin Expressway',roads:[
+  ['H1','湊町','湊町','Minatomachi','Minatomachi','通天閣・あべのハルカス','Tsutenkaku · Harukas'],
+  ['HU','池田線','梅田出口','Ikeda Line','Umeda Exit','ゲートタワービルを通過','Through Gate Tower'],
+  ['F2','大浜北町','新開橋','Ohamakitamachi','Shinkaibashi','万博記念公園・太陽の塔','Expo Park · Tower of the Sun'],
+  ['E26','吹田','松原','Suita','Matsubara'],
+  ['H2','北港','海老江','Hokko','Ebie'],
+  ['H3','阿波座','月見山','Awaza','Tsukimiyama'],
+  ['H4','天保山','りんくう','Tempozan','Rinku'],
+  ['H5','天保山','六甲アイランド北','Tempozan','Rokko Island North','天保山大観覧車','Tempozan Ferris Wheel'],
+  ['H6','三宝','三宅','Sambo','Miyake'],
+  ['H11','中之島','池田木部','Nakanoshima','Ikeda-Kibe'],
+  ['H12','天神橋','守口','Tenjinbashi','Moriguchi'],
+  ['H13','西船場','水走','Nishi-Semba','Mizuhai','大阪城','Osaka Castle'],
+  ['H14','えびす','松原','Ebisu','Matsubara'],
+  ['H15','湊町','堺','Minatomachi','Sakai'],
+  ['H16','西船場','天保山','Nishi-Semba','Tempozan','京セラドーム大阪','Kyocera Dome Osaka'],
+  ['H17','南開','安治川','Minami-Hiraki','Ajigawa']]}
 ]
 // Starting points worth picking by name, on the road's own direction.
 export const sights={
+ HU:[['ゲートタワービル直前','Gate Tower approach',1375,false]],
+ F2:[['万博記念公園・太陽の塔','Tower of the Sun',40750,false]],
+ H1:[['通天閣とあべのハルカス','Tsutenkaku and Harukas',7350,false]],
+ H13:[['大阪城公園','Osaka Castle Park',1250,false]],
+ H16:[['京セラドーム大阪','Kyocera Dome Osaka',1425,false]],
+ H5:[['天保山大観覧車','Tempozan Ferris Wheel',19000,true]],
  '2':[['東京タワーを右手に','Tokyo Tower on the right',4900,true]],
  '6M':[['スカイツリーと向島','Skytree and Mukojima',2625,true]],
  '11':[['レインボーブリッジの手前','Before Rainbow Bridge',875,false]],
@@ -56,13 +87,13 @@ export const sights={
 // Approaches to each junction: road, reversed, where it leads, and the start
 // when the usual distance before the junction does not fit.
 export const junctions=[
- ...['oizumi','bijogi','kawaguchi','misato','chigasaki','hachioji','tsurugashima','kuki','tsukuba','taiei','togane','kisarazu','aoba','ebina','isehara','gotemba','shimizu','mikkabi','toyota','nisshin','komaki','shinShimizu','ebinaminami',...westernSites.map(s=>s.id)].map(id=>{
+ ...['awaza','ebie','hokko','miyake','matsubara','minamihiraki','hayakawa','nakanoshima','tenjinbashi','ebisu','higashisemba','moriguchi','higashiosaka','tempozan','sambo','nishisemba','oizumi','bijogi','kawaguchi','misato','chigasaki','hachioji','tsurugashima','kuki','tsukuba','taiei','togane','kisarazu','aoba','ebina','isehara','gotemba','shimizu','mikkabi','toyota','nisshin','komaki','shinShimizu','ebinaminami',...westernSites.map(s=>s.id)].map(id=>{
   const {name,english,exits,ends,panels}=interchanges.find(site=>site.id===id)
   const ways=Object.entries({...exits,...ends}).map(([key,targets])=>{
    const to=i=>targets.map(t=>panels[t][i].trim()).join(' / ')
    return [key.slice(0,-1),key.endsWith('-'),to(1),to(2)]
   })
-  const names={kuki:'Kuki-Shiraoka',ebinaminami:'Ebina-Minami',aoba:'Yokohama-Aoba',shinShimizu:'Shin-Shimizu'}
+  const names={higashiosaka:'Higashi-Osaka',nishisemba:'Nishi-Semba',higashisemba:'Higashi-Semba',kuki:'Kuki-Shiraoka',ebinaminami:'Ebina-Minami',aoba:'Yokohama-Aoba',shinShimizu:'Shin-Shimizu'}
   return [name.slice(0,-3),english||names[id]||id[0].toUpperCase()+id.slice(1),ways]
  }),
  ['竹橋','Takebashi',[['C1',false,'池袋・神田橋','Ikebukuro / Kandabashi'],['C1',true,'池袋・三宅坂','Ikebukuro / Miyakezaka'],['5',true,'銀座・新宿','Ginza / Shinjuku']]],
@@ -95,6 +126,9 @@ export const junctions=[
 ]
 
 export function directionName(code,reverse){
+ if(code==='H1')return ['時計回り','Clockwise']
+ if(code==='HU')return ['梅田出口','Umeda Exit']
+ if(code==='F2')return reverse?['堺方面','To Sakai']:['池田方面','To Ikeda']
  const [out,back]=code==='C1'||code==='C2'?[['内回り','Inner'],['外回り','Outer']]:
   ['C3','C4','C4E'].includes(code)?[['外回り','Outer'],['内回り','Inner']]:
   code==='B'?[['東行き','Eastbound'],['西行き','Westbound']]:[['下り','Outbound'],['上り','Inbound']]

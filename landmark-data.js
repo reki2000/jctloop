@@ -1,9 +1,21 @@
+import {project} from './geography.js'
+function osaka(ja,en,kind,lon,lat,height,yaw,radius,base=-10){
+ const [x,z]=project([lon,lat])
+ return {...site(ja,en,kind,x,z,height,yaw,0x9a7750,radius),lon,lat,base}
+}
 // Network metres (east, south), height from model base, yaw east towards north.
 // radius reserves space for the silhouette among generated city blocks.
 function site(ja,english,kind,x,z,height,yaw,light,radius=32,halfSpan=0,rail=null){
  return {ja,english,kind,x,z,height,yaw,light,radius,halfSpan,rail}
 }
 export const sites=[
+ osaka('万博記念公園・太陽の塔','Tower of the Sun','sun',135.532306,34.809639,70,0,105,8),
+ osaka('あべのハルカス','Abeno Harukas','harukas',135.513389,34.646,300,0,72,-5),
+ osaka('大阪城天守閣','Osaka Castle','osakaCastle',135.52583,34.68722,55,5,50,0),
+ osaka('通天閣','Tsutenkaku','tsutenkaku',135.50611,34.65222,108,0,22),
+ osaka('京セラドーム大阪','Kyocera Dome Osaka','kyocera',135.476103,34.6693,72,0,125),
+ osaka('天保山大観覧車','Tempozan Ferris Wheel','wheel',135.431031,34.656166,117,25,65),
+ osaka('ゲートタワービル','Gate Tower Building','gateTower',135.48954,34.69805,64,27,21,-13),
  site('羽田空港・管制塔と駐機場','Haneda Tower and Apron','airport',3180,14900,115,28,0x556f8b,210),
  site('東京ビッグサイト','Tokyo Big Sight','bigSight',4210,5590,58,30,0x6581a1,120),
  site('浦安・舞浜のホテル群','Maihama Resort Hotels','resort',11680,6660,64,32,0xbb8247,95,210),
