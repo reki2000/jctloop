@@ -4,6 +4,8 @@ import {carriageway} from './cross-section.js'
 // Nearby elevated toll roads are candidates, not a measurement of clearance.
 // Only longitudinal overlaps are included. See STREET-ROADS.md.
 const spans={
+ NAKA:[[2650,3550]],
+ YAMA:[[275,1100],[1250,1525],[1700,2050]],
  SHOWA:[[2575,6625]],
  KOS:[[1525,3775],[4225,4450],[4725,4950],[5400,5875]],
  ROPP:[[1225,4325]],

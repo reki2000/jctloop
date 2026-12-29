@@ -102,7 +102,7 @@ for(const id of ['tomigayaC2+','hatsudaiminamiC2-'])assert.equal(roads[forks[id]
 assert.equal(roads[forks['shibuyaStreetAOYA+>'].left.rid].code,'TAMA')
 
 const {viaducts,streetViaduct}=await import('./street-viaducts.js')
-for(const code of ['SHOWA','KOS','ROPP','TAMA','KEI2']){
+for(const code of ['SHOWA','KOS','ROPP','TAMA','KEI2','NAKA','YAMA']){
  const total=(roads.find(r=>r.code===code).path.length-1)*25
  const spans=viaducts(code,total,false)
  assert(spans.length&&spans.every(([a,b])=>0<=a&&a<b&&b<=total))
@@ -114,3 +114,14 @@ const piers=[]
 streetViaduct({roadCode:'SHOWA',total:6875,origin:3000,L:500,open:()=>false,
  block(d,x,y,w,h){if(y-h/2===0)piers.push([x-w/2,x+w/2])}})
 assert(piers.length>10&&piers.every(([a,b])=>a>=5&&b<=6.25))
+
+const {exitStreet}=await import('./tokyo-streets.js')
+for(const rev of [false,true]){
+ assert.equal(exitStreet('5',rev,'板橋本町'),'NAKA')
+ assert.equal(exitStreet('5',rev,'北池袋'),rev?undefined:'KAWA')
+ assert.equal(exitStreet('C2',rev,'西池袋'),'YAMA')
+ assert.equal(exitStreet('C2',rev,'中野長者橋'),rev?undefined:'YAMA')
+ assert.equal(exitStreet('C2',rev,'高松'),undefined)
+}
+for(const [id,code] of [['nishisugamoHAKU+>','NAKA'],['nishisugamoNAKA->','HAKU'],['takamatsuYAMA-','C2']])
+ assert.equal(roads[forks[id].left.rid].code,code)

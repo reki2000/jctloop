@@ -1,3 +1,5 @@
+import {exitStreet} from './tokyo-streets.js'
+import {rampType} from './interchanges.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {eastJunctions,manualForks,connectorFork} from './east-junctions.js'
@@ -80,6 +82,17 @@ const rotary=links.map(({access:{src,options}})=>{
  return [approach(src.rid,src.rev),exits.join('、')]
 })
 const table=(header,body)=>[header,header.map(()=>'---'),...body].map(row=>'| '+row.join(' | ')+' |').join('\n')
+const streetRows=[]
+for(const road of roads)for(const [m,name,,,,,,,,,ramps] of road.ev){
+ if(!ramps||name.includes('JCT')||road.code==='C2'&&m>46125||road.code==='B'&&name==='中環大井南')continue
+ for(const rev of [false,true]){
+  if(!['exit','both'].includes(rampType(road,name,m,rev,ramps)))continue
+  const code=exitStreet(road.code,rev,name)
+  if(code)assert(Object.values(east).some(f=>roads[f.rid]===road&&f.rev===rev&&f.name===name&&roads[f.left?.rid]?.code===code),name)
+  const direction=['C1','C2','8'].includes(road.code)?['内回り','外回り']:road.code==='B'?['東行き','西行き']:road.code==='Y'?['南行き','北行き']:['下り','上り']
+  streetRows.push([road.code,direction[+rev],name,code?roads.find(r=>r.code===code).ja:'未接続'])
+ }
+}
 const markdown=`# 手動走行のJCT接続台帳
 
 広域道路の手動走行に登録された${sites.size}か所のJCTの進路を、${rows.length}件の進入方向・分岐段階に分けて掲載する。C2と湾岸線の共用区間は、ゲーム内で選んだ路線ごとに距離と分岐が登録されるため、両方を掲載する。路線記号はゲーム内のデータに対応する。6Mは向島線、6Sは三郷線、1Hは羽田線、1Uは上野線。
@@ -95,6 +108,12 @@ ${table(['JCT','進入方向','進路','もう一方の進路'],rows)}
 左端から下層へ進入し、ロータリー走行中またはPA停車中に復帰先を選ぶ。以下の3方向からそれぞれ3方向へ復帰できる。
 
 ${table(['進入方向','復帰方向'],rotary)}
+
+## 首都高の出口と一般道
+
+ゲームの出入口方向データがある出口を方向別に掲載。C2と湾岸線の共用部は湾岸線側に集計。未接続は一般道へ手動で走り抜けられないことを表します。箱崎ロータリーから高速へ戻る進路は上表を参照してください。
+
+${table(['路線','方向','出口','手動走行の接続先'],streetRows)}
 
 道幅・高低差の確認やブラウザでの実走は個別の検証項目。台帳を更新するには \`npm run junctions:ledger --silent > JUNCTIONS.md\` を実行する。\`npm test\` で台帳と進路判定の一致を確認する。
 `

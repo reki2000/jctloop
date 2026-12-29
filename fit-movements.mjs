@@ -26,7 +26,7 @@ function fit({id,src,a,b,ending,off,over,straight},radii){
  let best
  const {node,path}=src,tubes=tunnels(network[src.rid].code,(path.length-1)*25,src.rev)
  // A ramp cannot leave through a tunnel wall.
- const open=i=>['hatsudaiminamiC2-','tomigayaC2+'].includes(id)||!tubes.some(([from,to])=>i*25+150>from&&i*25<to+30)
+ const open=i=>['hatsudaiminamiC2-','tomigayaC2+','nishiikebukuroC2+','nishiikebukuroC2-','nakanochojabashiC2+'].includes(id)||!tubes.some(([from,to])=>i*25+150>from&&i*25<to+30)
  // Leave room to complete the merge before Nishi-Shinjuku.
  const last=id==='tomigayaYAMA-'?node-24:id==='hatagayaKOS-'?node-18:straight||open(node-5)?node-5:node+16
  // An exit just before the end of its road would leave no room to draw both.

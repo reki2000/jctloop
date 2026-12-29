@@ -1,4 +1,4 @@
-import {isStreet} from './tokyo-streets.js'
+import {isStreet,exitStreet} from './tokyo-streets.js'
 import {shinshu} from './shinshu.js'
 import {hakozakiLinks} from './hakozaki-links.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
@@ -54,6 +54,10 @@ export function prepare(i,rev,paths,names,lessons,stops){
  if(rev&&/^(E1M|E2A|E3)$/.test(r.code))e=e.replace(/ (Entry|Exit)$/,kind==='entry'?' Entry':' Exit')
  const branch=junction(r,j,network,label)
  const type=branch?'junction':kind
+ const exit=ramps&&!branch&&(kind==='exit'||kind==='both')
+ const destination=exit&&network.find(v=>v.code===exitStreet(r.code,rev,j))
+ const local=exit?(destination?'　手動走行 → '+destination.ja:'　一般道未接続'):''
+ const localEn=exit?(destination?' · Manual → '+destination.en:' · No playable street'):''
  const site=entranceInfo(r.code,j,d,rev,type)
  const [jp,en]=branch||({entry:['入口・本線合流','Entry / Merge'],exit:['出口・一般道','Exit / Local road'],both:['出口・入口合流','Exit / Merge'],rest:['休憩施設','Rest area'],link:['路線接続','Road link']}[type])
  if(!r.group&&!branch&&['entry','exit','both'].includes(type)&&!/[出入]口/.test(j)){
@@ -63,6 +67,6 @@ export function prepare(i,rev,paths,names,lessons,stops){
  if(site?.number){j=site.number+' '+j;e=site.number+' '+e}
  const info=ramps?'　入口 '+ramps[0]+' / 出口 '+ramps[1]:''
  const tr=v=>v.replaceAll('内回り','inner').replaceAll('外回り','outer').replaceAll('上り','inbound').replaceAll('下り','outbound').replaceAll('東行き','east').replaceAll('西行き','west').replaceAll('北行き','north').replaceAll('南行き','south').replaceAll('、',', ')
- return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):''),site?.etc?(type==='both'?'出入口・入口はETC専用':'ETC専用入口・本線合流'):jp,site?.etc?(type==='both'?'Exit / ETC-only entry':'ETC-only entry · Merge'):en,type,site]
+ return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info+local,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):'')+localEn,site?.etc?(type==='both'?'出入口・入口はETC専用':'ETC専用入口・本線合流'):jp,site?.etc?(type==='both'?'Exit / ETC-only entry':'ETC-only entry · Merge'):en,type,site]
  }).sort((a,b)=>a[0]-b[0])
 }
