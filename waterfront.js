@@ -1,7 +1,6 @@
 import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
 import {natural} from './grain.js'
-import {shoreline} from './coast.js'
 import {wallLining,ceiling} from './tunnel-lining.js'
 const paint=c=>natural(new T.MeshLambertMaterial({color:c}),'steel'),lit=c=>new T.MeshBasicMaterial({color:c})
 const steel=paint(0xb5c6d3),silver=paint(0xe8f3ff),night=paint(0x284056),red=paint(0xd63b26),blue=paint(0x216b91),gold=paint(0xe69831),glass=paint(0x266074)
@@ -82,7 +81,6 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
  const code=localRainbow?'11':net?.code
- if(localRainbow||net&&['11','9','B','B-L','K5','K6','K3','C2','CA'].includes(code))shoreline(track,at,length,localRainbow?'local':'network')
  if(!['CA','B','K5','K3','11'].includes(code))return
  const total=localRainbow?length:(net.path.length-1)*25
  const D=m=>reverse?total-m:m

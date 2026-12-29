@@ -1,3 +1,4 @@
+import {mappedWater} from './water-map.js'
 import {carriageway} from './cross-section.js'
 import * as T from 'three'
 import {natural} from './grain.js'
@@ -22,7 +23,10 @@ export function waterways({track,events,offset,length,at,bar,beam,reverse,widen=
   if(j.includes('トンネル'))continue
   const min=d-span/2,max=d+span/2
   const level=j==='鶴見つばさ橋'?-12:Math.min(P(min,0,0).y,P(d,0,0).y,P(max,0,0).y)-10
-  for(const polygon of polys){
+  // Keep bridge details, but use one continuous surface through the crossing.
+  const center=P(d,0,0)
+  const mapped=mappedWater(center.x,center.z)
+  for(const polygon of mapped?[]:polys){
    const g=new T.ShapeGeometry(new T.Shape(polygon.map(([x,z])=>new T.Vector2(x,-z))))
    const river=new T.Mesh(g,water)
    river.rotation.x=-Math.PI/2;river.position.y=level;track.add(river)

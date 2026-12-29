@@ -1,3 +1,4 @@
+import {mappedWater} from './water-map.js'
 import {shoreline} from './coast.js'
 import {convert} from './map-roads.js'
 import {overlapsLandmark} from './landmark-data.js'
@@ -119,3 +120,24 @@ for(const grid of ['network','local']){
  assert(!wet(3100,5200),grid+' Daiba')
  assert(wet(2100,3800),grid+' Rainbow Bridge')
 }
+
+// Cross-sections at and between bridges. Both banks must remain dry.
+for(const [river,x,z,bank] of [
+ ['Sumida',5425,-5400,125],['Sumida',4225,-3000,125],
+ ['Sumida',3675,-1000,150],['Sumida',3600,0,150],
+ ['Arakawa',925,-9450,150],['Arakawa',6375,-7100,175],
+ ['Arakawa',8650,-4000,210],['Arakawa',9700,-2000,225],
+ ['Arakawa',8750,1000,275]
+]){
+ const group=new T.Group()
+ shoreline(group,()=>({x,z}),0,'network')
+ group.updateMatrixWorld()
+ for(const dx of [-bank,0,bank]){
+  const ray=new T.Raycaster(new T.Vector3(x+dx,10,z),new T.Vector3(0,-1,0))
+  assert.equal(ray.intersectObjects(group.children).length,dx===0?1:0,river+' at '+[x+dx,z])
+  assert.equal(mappedWater(x+dx,z),dx===0)
+ }
+}
+// A one-metre rounding gap at this tile boundary used to split the Arakawa.
+for(const z of [-13320.5,-13319.5,-13318.5])assert(mappedWater(-9300,z))
+console.log('Sumida and Arakawa river surfaces and banks passed')

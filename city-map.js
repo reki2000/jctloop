@@ -1,3 +1,4 @@
+import {mappedWater} from './water-map.js'
 import rivers from './rivers.json' with {type:'json'}
 import {bayAlignment} from './road-map.js'
 
@@ -37,6 +38,7 @@ export function cityMap(roads,towers){
     const X=x+(d-b)*scale,Z=z-(c-a)*scale
     if(near(stations,X,Z,([u,v])=>Math.hypot(X-u,Z-v)<43))continue
     if(near(blocks,X,Z,([u,v,w,l])=>Math.abs(X-u)<w/2+16&&Math.abs(Z-v)<l/2+16))continue
+    if(mappedWater(X,Z)||[-12,12].some(dx=>[-12,12].some(dz=>mappedWater(X+dx,Z+dz))))continue
     insert(blocks,[X,Z,23,24,22+noise(seed+5)*45])
    }
   }

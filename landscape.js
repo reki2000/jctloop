@@ -1,3 +1,4 @@
+import {shoreline} from './coast.js'
 import * as T from 'three'
 import {add,flat,tex,cube} from './kit.js'
 import {cell} from './city-map.js'
@@ -114,6 +115,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
   }
  }
  yield
+ if(net||!west)shoreline(track,at,L,net?'network':'local')
  const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
  if(net?.code==='C1')yield* park({fork,ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  const banked=yield* countryside(plan,{net,reverse,cube,model,beam,random,overWater})
