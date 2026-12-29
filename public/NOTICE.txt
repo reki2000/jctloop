@@ -58,3 +58,8 @@ https://www.mlit.go.jp/road/census/r3/data/csv/kasyo12.csv
 ランドマークの配置と方位は地理院地図（標準地図・全国最新写真）を参考に推定。建物・橋はゲーム用に作成した簡略モデルです。
 https://maps.gsi.go.jp/
 https://github.com/reki2000/jctloop/blob/main/LANDMARKS.md
+
+建物の外壁 walls.webp は Poly Haven の素材8点を縮小し、平均色で割って1枚にまとめたものです。CC0。
+https://polyhaven.com/license
+rectangular_facade_tiles, rectangular_facade_tiles_02, rounded_square_tiled_wall, exterior_wall_cladding_03, concrete_wall_008, concrete_tile_facade, exterior_wall_cladding, painted_plaster_wall
+https://polyhaven.com/a/rectangular_facade_tiles （ほかも同じ形式のURL）

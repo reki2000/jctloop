@@ -1,12 +1,17 @@
 import {add} from './kit.js'
-import {facadeMaterial,cityGeometry} from './facade.js'
+import {facadeMaterial,frameMaterial} from './facade.js'
+import {cityBlocks} from './blocks.js'
 import {scene} from './stage.js'
 
 // Buildings of the Tokyo courses, in fixed blocks culled by distance.
-export const buildings=facadeMaterial()
+export const buildings=facadeMaterial(),frames=frameMaterial()
+// Add the gathered buildings of a stretch of road or of the city to a group.
+export function* raise(gathered,parent){
+ for(const [g,open] of gathered.build())yield add(g,open?frames:buildings,parent)
+}
 let blocks=[],hidden=false
 export function city(data){
- blocks=cityGeometry(data).map(g=>add(g,buildings,scene))
+ blocks=[...raise(cityBlocks(data),scene)]
  showCity(!hidden)
 }
 export function showCity(visible){
