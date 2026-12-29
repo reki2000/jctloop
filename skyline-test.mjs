@@ -148,3 +148,19 @@ for(const [river,x,z,bank] of [
 // A one-metre rounding gap at this tile boundary used to split the Arakawa.
 for(const z of [-13320.5,-13319.5,-13318.5])assert(mappedWater(-9300,z))
 console.log('Sumida and Arakawa river surfaces and banks passed')
+
+const {trains,lowerOffset,deckGap}=await import('./rainbow.js')
+const upper=roads.find(r=>r.code==='11'),lower=roads.find(r=>r.code==='RB')
+for(let m=1250;m<=2500;m+=25){
+ assert.deepEqual(upper.path[m/25].slice(0,2),lower.path[(m+lowerOffset)/25].slice(0,2))
+ assert.equal(bridgeElevation('11',m,0)-bridgeElevation('RB',m+lowerOffset,0),deckGap)
+}
+const rail=new T.Group()
+trains(rail,(m,x,y)=>new T.Vector3(x,y,m),new T.BoxGeometry())
+assert.equal(rail.children.length,12)
+const positions=rail.children.map(c=>c.position.z)
+rail.userData.trainTime(1)
+rail.children.forEach((c,i)=>{
+ assert.equal(c.position.z-positions[i],i<6?-14:14)
+ assert(Math.abs(c.position.x)<4)
+})

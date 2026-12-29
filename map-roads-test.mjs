@@ -20,7 +20,7 @@ function check(path,grid){
   const scale=range?430/range:Math.min(480/w,342/h)
   const [cx,cy]=range?path[0]:[x+w/2,y+h/2]
   let count=0
-  const g={canvas:{width:600,height:430},save(){},beginPath(){},restore(){},stroke(){},moveTo(){},lineTo(a,b){
+  const g={canvas:{width:600,height:430},save(){},fill(){},beginPath(){},restore(){},stroke(){},moveTo(){},lineTo(a,b){
    assert(Number.isFinite(a+b))
    if(a>=0&&a<=600&&b>=0&&b<=430)count++
   }}

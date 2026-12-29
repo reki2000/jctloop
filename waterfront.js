@@ -1,3 +1,4 @@
+import {lowerOffset,deckGap,lowerSpan,railStart,railEnd,trains} from './rainbow.js'
 import {boothAt,crossSection} from './ramp-traffic.js'
 import * as T from 'three'
 import {natural} from './grain.js'
@@ -11,6 +12,7 @@ const ice=lit(0xcdffff),lamp=lit(0xffbb45),signal=lit(0x63ffba),violet=lit(0x674
 // estimates, with a common saddle across Daikoku between the two spans.
 export const aquaBore=[240,9190]
 export function rainShelters(code,total,reverse,ranges){
+ if(code==='RB')return [reverse?[total-lowerSpan[1],total-lowerSpan[0]]:lowerSpan]
  if(code!=='CA')return ranges
  const [a,b]=aquaBore
  return [...ranges,reverse?[total-b,total-a]:[a,b]]
@@ -21,6 +23,13 @@ export const bridges={
  '11':[[1500,570,126,62,'suspension',1450]]
 }
 export function bridgeElevation(code,m,h){
+ if(code==='RB'){
+  const [a,b]=lowerSpan
+  const station=Math.max(a,Math.min(b,m))
+  const level=bridgeElevation('11',station-lowerOffset,0)-deckGap
+  const t=Math.min(1,Math.abs(station-m)/(m<a?a:900))
+  return level+(-5-level)*t*t*(3-2*t)
+ }
  const list=bridges[code]
  if(!list)return h
  let total=0,target=0
@@ -40,7 +49,7 @@ function face(j,e,color='#124e63'){
   c.font='bold 73px Arial';c.fillText(e,512,226,950)
  }
 }
-export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
+export function roadside({cube,track,offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
  const near=(d,pad=0)=>d>=offset-pad&&d<offset+length+pad
  const point=(d,x,y)=>at(d-offset,x,y)
  function gate(d,x,y,full,name,etc=false){
@@ -81,13 +90,14 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
   const {edge,width,height}=crossSection(boothAt,linked)
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
- const code=localRainbow?'11':net?.code
+ const lower=net?.code==='RB'
+ const code=localRainbow||lower?'11':net?.code
  if(!['CA','B','K5','K3','11','E2A'].includes(code))return
  const total=localRainbow?length:(net.path.length-1)*25
  const D=m=>reverse?total-m:m
  const X=x=>reverse?-x:x
- const box=(m,x,...args)=>bar(D(m),X(x),...args)
- const P=(m,x,y)=>point(D(m),X(x),y)
+ const box=(m,x,y,...args)=>bar(D(m),X(x)+(lower?4.5:0),y+(lower?deckGap:0),...args)
+ const P=(m,x,y)=>point(D(m),X(x)+(lower?4.5:0),y+(lower?deckGap:0))
  const line=(a,b,w,mat)=>beam(P(...a),P(...b),w,mat)
  if(code==='CA'){
   for(let m=aquaBore[0];m<aquaBore[1];m+=12)if(near(D(m),18)){
@@ -124,12 +134,38 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
  // outside both shoulders and the single cable plane over the median.
  if(bridges[code]){
   for(const [station,span,height,deck,kind] of bridges[code]){
-   const mid=localRainbow||station
+   const mid=localRainbow||station+(lower?lowerOffset:0)
    const top=height-deck
    if(!near(D(mid),1000))continue
+   if(code==='11'){
+    const shift=mid-1500
+    const rail=(m,x,y)=>P(m+shift,X(5.625+x),y-deckGap)
+    const part=(m,x,y,...args)=>box(m+shift,X(5.625+x),y-deckGap,...args)
+    for(let m=railStart-25;m<railEnd;m+=10){
+     if(!near(D(m+shift),60))continue
+     if(lower){
+      part(m,0,deckGap-.65,23,1.3,10.4,steel)
+      part(m,0,deckGap-1.55,28,.55,1.2,silver)
+     }else{
+      part(m,0,-.65,33,1.1,10.5,night)
+      for(const s of [-1,1])part(m,10*s,.04,.15,.04,5,ice)
+     }
+     for(const s of [-1,1]){
+      part(m,s*2,-.12,3.8,.35,10.4,steel)
+      for(const lane of [1,3])part(m,s*lane,.11,.32,.15,10.4,night)
+      part(m,s*4,.65,.26,1.3,10.4,silver)
+      part(m,s*15,-.2,2,.6,10.4,steel)
+      part(m,s*16,.9,.2,1.8,10.4,silver)
+      part(m,s*15.6,4.9,.5,10.1,.55,silver)
+      beam(rail(m-5,s*15.6,.25),rail(m+5,s*15.6,9),.41,steel)
+      part(m,s*12,8,.23,.19,3.8,ice)
+     }
+    }
+    trains(track,rail,cube)
+   }
    if(!localRainbow)for(const side of [-1,1])for(let delta=span/2+85;delta<1450;delta+=85){
     const m=mid+side*delta
-    if(!near(D(m),90))continue
+    if(!near(D(m),90)||code==='11'&&Math.abs(m-mid)<1000)continue
     const rise=P(m,0,0).y+12
     if(rise<15)continue
     for(const x of [0,X(11)]){
@@ -137,7 +173,7 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
      box(m,x,-2,11,1.8,4,silver)
     }
    }
-   const left=X(-8),right=X(19),center=X(5.5)
+   const left=X(code==='11'?-12:-8),right=X(code==='11'?23:19),center=X(5.5)
    for(const tower of [mid-span/2,mid+span/2]){
     for(const x of [left,right]){
      const h=kind==='single'?12:top

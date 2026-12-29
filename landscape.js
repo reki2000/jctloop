@@ -134,7 +134,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  yield
  if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:ramps,extra:m=>widen(m-offset)})
  yield
- roadside({track,offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
+ roadside({cube,track,offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
  yield
  const tokai=west&&(isE1||!net)?tomeiScenery({net,total:plan.total,reverse,offset,length:L,events,at,bar,beam,panel,random}):null

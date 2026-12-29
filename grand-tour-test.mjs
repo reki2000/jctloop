@@ -76,3 +76,19 @@ for(let i=1;i<tour.ahead.length;i++)assert(tour.ahead[i][0]>=tour.ahead[i-1][0])
 const plan=tourProfile(tour,profile,false)
 for(const leg of tour.legs)if(leg.limit)for(let m=leg.base+10;m<leg.base+leg.end-leg.start;m+=25)
  assert(plan.speed[Math.floor(m/plan.step)]<=leg.limit+.01)
+
+const osaka=grandTour(roads,east,take,[],'西船場JCT',null,true)
+continuous(osaka.path,'Osaka')
+assert.deepEqual(osaka.path[0],osaka.path.at(-1))
+assert.equal(osaka.paint.percent(0),0)
+assert.equal(osaka.paint.percent(osaka.length),100)
+assert.deepEqual(new Set(osaka.paint.tracks.map(t=>t.code)),new Set(['H1','H4','H6','H12','H13','H14','H16','E26']))
+for(const leg of osaka.legs){
+ const next=osaka.advance()
+ if(leg.wrap)assert.equal(leg.wrap,next.points)
+ for(const t of leg.turns){
+  assert(t.at>leg.start&&t.at<=leg.end)
+  assert.equal(follow(t,t.at-1,t.at+1,tourLane(t)),t.at===leg.end?next.entry:undefined,t.name)
+ }
+}
+assert.equal(osaka.index,0)

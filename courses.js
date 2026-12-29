@@ -5,6 +5,24 @@ import {interchanges} from './movements-data.js'
 
 // code, both ends in the outbound direction, and what the road is known for.
 export const roadGroups=[
+ {ja:'東京の通り・一般道',en:'Tokyo streets',roads:[
+  ['AOYA','赤坂見附','渋谷','Akasaka-mitsuke','Shibuya'],
+  ['MEIJ','新宿','広尾','Shinjuku','Hiroo'],
+  ['YAMA','西新宿','大鳥神社','Nishi-shinjuku','Otori Shrine'],
+  ['KOMA','恵比寿南','五本木','Ebisu-minami','Gohongi'],
+  ['RB','芝浦ふ頭','お台場海浜公園','Shibaura-futo','Odaiba-kaihinkoen','ゆりかもめと並走','Alongside Yurikamome'],
+  ['KOS','新宿','給田','Shinjuku','Kyuden'],
+  ['ROPP','霞が関','渋谷','Kasumigaseki','Shibuya'],
+  ['TAMA','渋谷','瀬田','Shibuya','Seta'],
+  ['MEJI','練馬','目白','Nerima','Mejiro']]},
+ {ja:'湖を渡る橋',en:'Lake crossings',roads:[
+  ['R354','かすみがうら','行方','Kasumigaura','Namegata'],
+  ['R477','堅田','今浜','Katata','Imahama']]},
+ {ja:'信州・軽井沢',en:'Shinshu and Karuizawa',roads:[
+  ['E20','高井戸','小淵沢','Takaido','Kobuchizawa'],
+  ['SN','小淵沢','小諸','Kobuchizawa','Komoro','諏訪湖・松本・更埴','Suwa · Matsumoto · Koshoku'],
+  ['E18','藤岡','小諸','Fujioka','Komoro'],
+  ['E17','練馬','湯沢','Nerima','Yuzawa']]},
  {ja:'新東名・小牧〜博多',en:'Shin-Tomei and Hakata',roads:[
   ['E1A','海老名南','新御殿場','Ebina-Minami','Shin-Gotemba','新秦野〜新御殿場は仮想区間','Simulated beyond Shin-Hadano'],
   ['E1AW','新御殿場','豊田東','Shin-Gotemba','Toyota-Higashi'],
@@ -34,7 +52,7 @@ export const roadGroups=[
   ['C4','茅ヶ崎','多古','Chigasaki','Tako','海老名・八王子・鶴ヶ島・久喜白岡・つくば・大栄','Ebina · Hachioji · Tsurugashima · Kuki-Shiraoka · Tsukuba · Taiei'],
   ['C4E','松尾横芝','木更津','Matsuo-Yokoshiba','Kisarazu','東金','Togane']]},
  {ja:'湾岸・神奈川',en:'Bay area and Kanagawa',roads:[
-  ['11','芝浦','有明','Shibaura','Ariake','レインボーブリッジ','Rainbow Bridge'],
+  ['11','芝浦','有明','Shibaura','Ariake','レインボーブリッジ上層','Rainbow Bridge'],
   ['B','並木','高谷','Namiki','Koya','ベイブリッジ・つばさ橋・お台場・浦安','Bay Bridge · Tsubasa Bridge · Odaiba · Urayasu'],
   ['CA','川崎浮島','木更津','Kawasaki-Ukishima','Kisarazu','海ほたる','Umihotaru'],
   ['K1','羽田','石川町','Haneda','Ishikawacho'],
@@ -70,6 +88,8 @@ export const roadGroups=[
 ]
 // Starting points worth picking by name, on the road's own direction.
 export const sights={
+ RB:[['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1825,false],['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1050,true]],
+ SN:[['諏訪湖','Lake Suwa',25500,false]],
  HU:[['ゲートタワービル直前','Gate Tower approach',1375,false]],
  F2:[['万博記念公園・太陽の塔','Tower of the Sun',40750,false]],
  H1:[['通天閣とあべのハルカス','Tsutenkaku and Harukas',7350,false]],
@@ -126,6 +146,7 @@ export const junctions=[
 ]
 
 export function directionName(code,reverse){
+ if(code==='ALPS')return ['松本・碓氷軽井沢経由','Via Matsumoto and Usui-Karuizawa']
  if(code==='H1')return ['時計回り','Clockwise']
  if(code==='HU')return ['梅田出口','Umeda Exit']
  if(code==='F2')return reverse?['堺方面','To Sakai']:['池田方面','To Ikeda']

@@ -1,3 +1,4 @@
+import {isStreet} from './tokyo-streets.js'
 import {elevatedJoint} from './joints.js'
 import * as T from 'three'
 import {flat} from './kit.js'
@@ -13,6 +14,27 @@ export function* roadDeck(plan){
  // The post faces the traffic beside it, on either side of the road.
  const post=(d,x,y,s)=>{align(o,d,x,y);o.scale.set(1,1,1);if(s<0)o.rotateY(Math.PI);o.updateMatrix();posts.push(o.matrix.clone())}
  yield* strip(-half,0,half,0,roadMat,18)
+ if(isStreet(plan.roadCode)){
+  const curb=flat(0x9b9991),paving=flat(0x787976)
+  yield* strip(-half,0,half,0,roadMat,18,false,true)
+  yield* strip(half,.1,carriageway.spacing-half,.1,curb)
+  for(const opposite of [false,true]){
+   const side=opposite?1:-1
+   for(const edge of [-edgeLine,edgeLine])yield* strip(edge,.02,edge+.12,.02,lanePaint,1,false,opposite)
+   yield* strip(side*half,0,side*half,.16,curb,1,false,opposite)
+   yield* strip(side*half,.16,side*9,.16,paving,1,false,opposite)
+   yield* strip(side*9,.16,side*19,-1.2,paving,1,false,opposite)
+   for(let d=Math.ceil(origin/32)*32-origin;d<L;d+=32){
+    if(fork&&Math.abs(d-split)<300||open(d))continue
+    const x=opposite?carriageway.spacing+6:-6
+    post(d,x,.16,side)
+    block(d,x,1,.32,1.9,.32,0x55616a)
+    block(d+12,x,.55,1,.8,5,0x52744a)
+   }
+  }
+  if(posts.length)track.add(lampPosts(posts))
+  return
+ }
  const concrete=new T.MeshBasicMaterial({map:wall,side:T.DoubleSide})
  for(let s of [-1,1]){
  yield* strip(s*edgeLine,.02,s*(edgeLine+lineWidth),.02,lanePaint)
@@ -72,9 +94,9 @@ export function* roadDeck(plan){
   let profile=layout(origin+d),x=profile.x,y=profile.other-profile.own
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)
   if((d+origin)%40===0){
-   if(x>=10.8)block(d,x,y-11,1.7,20,2.5,0x8b8d89)
+   if(x>=10.8&&plan.roadCode!=='11')block(d,x,y-11,1.7,20,2.5,0x8b8d89)
    else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(junctionTraits.stack==='cover'&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x8b8d89)
-   if(x>10.8||y>0){post(d,x+5.2,y+.17,1)
+   if((x>10.8||y>0)&&plan.roadCode!=='RB'){post(d,x+5.2,y+.17,1)
    block(d,x+3.37,y+8.83,.86,.05,.24,0xffe8bc)}
   }
  }

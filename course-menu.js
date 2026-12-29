@@ -77,7 +77,7 @@ function roadCard(en,rid,start,known,note){
  const r=network[rid],n=en?1:0,ring=r.code==='C1'||r.code==='C2'||r.code==='H1'
  const ends=known||[strip(r.ev[0]?.[1]||''),strip(r.ev.at(-1)?.[1]||''),strip(r.ev[0]?.[2]||''),strip(r.ev.at(-1)?.[2]||'')]
  const [a,b]=en?ends.slice(2):ends
- const ways=(r.oneWay?[false]:[false,true]).map(reverse=>({
+ const ways=(r.oneWay||r.forwardOnly?[false]:[false,true]).map(reverse=>({
   name:directionName(r.code,reverse)[n],
   detail:ring?'':reverse?b+' → '+a:a+' → '+b,
   map:()=>({path:reverse?r.path.slice().reverse():r.path,spacing:25,grid:'network'}),
@@ -124,6 +124,8 @@ function tourCards(en,tours,start){
  }
  const pair=(title,note,ways)=>card(en,{title,note:note+' · '+km(ways[0].tour()),ways})
  return [
+  pair(t('大阪　塗りつぶし周回','Osaka · Coverage loop'),t('阪神高速と近畿道','Hanshin and Kinki expressways'),[
+   way(t('西船場JCT発着','From Nishi-Semba JCT'),'',()=>tours.osaka())]),
   card(en,{title:t('C1 + C2　全線制覇','C1 + C2 · Every road'),
    note:t('両環状と連絡路を双方向とも走って戻る','Both loops and the roads between, both ways'),ways:[full],extra}),
   pair(t('C1 ⇄ C2　湾岸ショート','C1 ⇄ C2 · Bay sprint'),t('台場・辰巳・箱崎','Daiba · Tatsumi · Hakozaki'),[
@@ -185,7 +187,7 @@ export function courseMenu(en,tours,start){
   roadCard(en,find('C1'),start),roadCard(en,find('C2'),start),...tours?tourCards(en,tours,start):[]],true))
  for(const {ja,en:english,roads} of roadGroups)box.append(group(t(ja,english),()=>roads.map(([code,a,b,c,d,note,noteEn])=>
   roadCard(en,find(code),start,[a,b,c,d],t(note,noteEn)))))
- box.append(group(t('長距離','Long distance'),()=>[hakataCard(en,start)]))
+ box.append(group(t('長距離','Long distance'),()=>[roadCard(en,find('ALPS'),start,['三宅坂','練馬','Miyakezaka','Nerima']),hakataCard(en,start)]))
  if(!tours)box.append(group(t('JCTを選んで分岐を練習　'+junctions.length+'か所','Junctions · '+junctions.length),()=>[
   ...junctions.map(j=>junctionCard(en,j,start)),rotaryCard(en,start)]))
  const merges=mergeApproaches(network)

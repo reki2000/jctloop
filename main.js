@@ -1,3 +1,4 @@
+import {isStreet} from './tokyo-streets.js'
 import {openViewer} from './junction-viewer.js'
 import {paceMerge} from './merge-practice.js'
 import {rotaryParking,addRotaryEntry} from './hakozaki.js'
@@ -249,6 +250,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(idx>=5)features.push(...riverEvents(idx===5?'E1':network[rid].code,(paths[idx].length-1)*(idx===5?75:25),idx>=5&&reverse,idx===5))
  gates=features.filter(a=>a[3]==='toll').map(a=>a[0])
  plan=tour?.plan||profile(paths[idx],idx>=5,fast,[...ev,...features],idx===6?25:75)
+ if(!fast&&idx===6&&isStreet(network[rid].code))for(let i=0;i<plan.speed.length;i++)plan.speed[i]=Math.min(plan.speed[i],50/3.6)
  if(!fast&&idx===6&&network[rid].code==='HR')plan.speed.fill(30/3.6)
  if(!fast&&!tour&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
  d=start;prev=-Infinity;stamp=""
@@ -434,7 +436,7 @@ function options(demo=false){
  if(demo)el('fast').onchange=e=>fast=!!e.target.selectedIndex
  else{el('s0').onchange=e=>time=e.target.selectedIndex;el('s1').onchange=e=>weather=e.target.selectedIndex;el('s2').onchange=e=>hood=!!e.target.selectedIndex}
  const tours=demo?{choice:tourChoice,make:arcs=>ringTour(network,east,choices,arcs),horikiri:(outbound,bay)=>horikiriTour(network,east,choices,outbound,bay),
-  grand:(from,via)=>grandTour(network,east,choices,rotaryRoads,from,via)}:null
+  osaka:()=>grandTour(network,east,choices,[],'西船場JCT',null,true),grand:(from,via)=>grandTour(network,east,choices,rotaryRoads,from,via)}:null
  article.append(courseMenu(en,tours,course=>{
   if(course.tour){start(true,false,course.tour);return}
   idx=course.idx??6;rid=course.rid??rid;reverse=!!course.reverse;chapter=course.start||0
@@ -524,12 +526,12 @@ function toggleHeading(){
 function showMap(){
  article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅、ピンクはランドマークです。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways, yellow stations and pink landmarks.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
  if(tour){
-  article.querySelector('h2').textContent=t('C1 ⇄ C2　走行記録','C1 ⇄ C2 · Coverage')
+  article.querySelector('h2').textContent=tour.osaka?t('大阪　走行記録','Osaka · Coverage'):t('C1 ⇄ C2　走行記録','C1 ⇄ C2 · Coverage')
   const m=lap>1?tour.length:tour.distance(d)
   const legend=article.querySelector('p')
   legend.innerHTML=t('水色は内回り・下り、オレンジは外回り・上り、黄緑はこの先5 km。区間の重複は数えません。','Cyan marks inner and outbound, orange outer and inbound, lime the next 5 km. Each direction counts once.')
   for(const track of tour.paint.tracks){
-   const percent=Math.floor(100*track.when.filter(x=>x<=m).length/track.when.length)
+   const percent=Math.floor(100*track.when.filter(x=>x<=m).length/track.when.filter(x=>!Number.isNaN(x)).length)
    const row=document.createElement('div')
    const color=track.rev?'#ff9961':'#42e5ff'
    row.className='coverageRow'
@@ -926,11 +928,11 @@ function loop(now){
  let message=rotaryHint?t('左端　箱崎経由 → ','Far left via rotary → ')+hakoApproach.access.target[en]+'　'+rotaryHint+' m':parking?.parked?t('箱崎PA　停車中・自動発進','Hakozaki PA · Parked · Auto departure'):paHint?(auto?t('箱崎PA　左へ入庫','Hakozaki PA · Enter left'):t('箱崎PA　左端へ寄せて入庫','Hakozaki PA · Keep far left to enter')):inPA&&isUrayasu(parking.stop)?t('浦安　料金所を通過して自動合流','Urayasu · Toll gate and assisted merge'):inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):next===parking?.stop&&isUrayasu(next)?t('浦安出口は左端へ　／　直進で本線','Far left for Urayasu · Ahead to stay on B'):!parking?.approach&&next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||(reverse?'':westNotes[next[1]]?.[en])||t(reverse?'東京方面　残り ':'博多方面　残り ',reverse?'Tokyo　':'Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  if(tour){
   const pct=tour.paint.percent(lap>1?tour.length:tour.distance(d))
-  $('#map span').innerHTML='<i style="color:#42e5ff">'+t('内','IN')+'</i> / <i style="color:#ff9961">'+t('外','OUT')+'</i>　<b>'+pct+'%　⛶</b>'
+  $('#map span').innerHTML='<i style="color:#42e5ff">'+(tour.osaka?t('下','OUT'):t('内','IN'))+'</i> / <i style="color:#ff9961">'+(tour.osaka?t('上','IN'):t('外','OUT'))+'</i>　<b>'+pct+'%　⛶</b>'
   const dir=directionName(tour.current.code,reverse)[en]
   const bayshore=tour.current.code==='C2'&&(reverse?L-d:d)>46125
   const here=spiral&&d<spiral.end?t('大橋ループ','Ohashi loop'):bayshore?t('湾岸線','B')+' · C2 '+dir:(network[rid].access?t('箱崎ロータリー','Hakozaki rotary'):tour.current.code+' '+dir)
-  el('title').textContent='C1 ⇄ C2　'+here+'　'+(tour.current.visit+1)+'/'+tour.visits.length
+  el('title').textContent=(tour.osaka?t('大阪　','Osaka · '):'C1 ⇄ C2　')+here+'　'+(tour.current.visit+1)+'/'+tour.visits.length
   const turn=tour.current.turns.find(f=>f.at>=d)
   if(turn&&turn.at-d<1800){
    const name=network[rid].ev.find(e=>e[1]===turn.name)

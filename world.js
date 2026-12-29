@@ -70,6 +70,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  lightTunnels(active.shelters,active.base+d,at(d),at(d+4))
  lampLights.update(day,elapsed)
  for(const set of foliage)set.userData.lod(cam.position)
+ active.track.userData.trainTime?.(elapsed)
  drawTraffic(active,own,{d,v,brake,traffic,day,wet,elapsed,dt,localRain})
  updateSkyline(landmarkGrid,cam.position,day)
  updateHills(landmarkGrid,cam.position,day,wet)

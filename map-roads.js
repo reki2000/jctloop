@@ -1,3 +1,4 @@
+import {drawLakes} from './lakes.js'
 import {project} from './geography.js'
 // The nationwide backdrop is not needed to drive, so it arrives after the
 // first frames. Maps drawn earlier register to be drawn once more.
@@ -43,6 +44,7 @@ export function drawHighways(g,X,Y,scale,grid='network',view){
  const pen=thumbnail?1.9:width<700?4:3.2
  const metres=width/scale
  g.save()
+ drawLakes(g,X,Y,grid,view)
  g.beginPath()
  for(const {points,left,right,top,bottom} of chunks(grid)){
   if(view){

@@ -75,3 +75,28 @@ assert.deepEqual(central.ev.map(e=>e[1]),['大浜北町','新開橋'])
 assert(Math.abs(central.path.length*25-52000)<1000)
 for(const [id,target] of [['atsugiE1+','E85'],['machidaE1-','R16'],['hayakawaE84S+','R135'],['west7E1M+','E26']])
  assert.equal(roads[forks[id].left.rid].code,target)
+
+// The itinerary crosses the same fitted forks as a manual drive.
+const {shinshu}=await import('./shinshu.js')
+const alps=shinshu(roads)
+assert.deepEqual(alps.ev.filter(e=>['三宅坂JCT','松本IC','碓氷軽井沢IC','藤岡JCT','練馬IC'].includes(e[1])).map(e=>e[1]),
+ ['三宅坂JCT','松本IC','碓氷軽井沢IC','藤岡JCT','練馬IC'])
+for(let i=1;i<alps.path.length;i++){
+ const [x,z]=alps.path[i-1],[u,v]=alps.path[i]
+ assert(Math.hypot(u-x,v-z)<33,'Gap on Shinshu itinerary at '+i*25)
+}
+const {lakeGrid}=await import('./lakes.js')
+for(const [lon,lat,h] of [[136.1,35.25,84],[137.59,34.74,0],[140.4,36.03,0],[138.085,36.05,759],[139.75,35.68,-1]]){
+ const [x,z]=project([lon,lat])
+ assert.equal(lakeGrid(x,z,40,1,1)[0],h)
+ assert.equal(lakeGrid((lon-139.626402)*91300,(35.627268-lat)*111000,40,1,1,true)[0],h)
+}
+for(const [id,dest] of [['hatsudaiKOS+','4'],['hatagaya4+','KOS'],['takagicho3+','ROPP'],['sangenjayaTAMA-','3'],['nerimaE17->','MEJI']])
+ assert.equal(roads[forks[id].left.rid].code,dest)
+for(const [code,h] of [['R354',0],['R477',84]]){
+ const road=roads.find(r=>r.code===code)
+ const [x,z]=road.path[road.ev[1][0]/25]
+ assert.equal(lakeGrid(x,z,40,1,1)[0],h,code)
+}
+for(const id of ['tomigayaC2+','hatsudaiminamiC2-'])assert.equal(roads[forks[id].left.rid].code,'YAMA')
+assert.equal(roads[forks['shibuyaStreetAOYA+>'].left.rid].code,'TAMA')

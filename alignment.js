@@ -58,8 +58,13 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
   layout=m=>forkDeck(normal(m),fork,m)
  }
  let ranges=tunnels(roadCode,total,reverse)
- const mountain=roadCode==='E1',longDrive=mountain&&spacing===75
  let profileRanges=ranges
+ // Leave the Yamate tunnel mouth open across the active surface-road fork.
+ if(roadCode==='C2'&&['初台南','富ヶ谷'].includes(fork?.name)){
+  const lo=fork.at-60,hi=fork.at+220
+  ranges=ranges.flatMap(([a,b])=>b<=lo||a>=hi?[[a,b]]:[[a,lo],[hi,b]].filter(([x,y])=>y>x))
+ }
+ const mountain=roadCode==='E1',longDrive=mountain&&spacing===75
  if(mountain){
   ranges=mountainBores(total,reverse,longDrive)
   profileRanges=[]

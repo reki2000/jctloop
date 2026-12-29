@@ -8,6 +8,7 @@ import {rotaryEntryStation} from './hakozaki-links.js'
 // is a closed walk on the junctions of the game: first the quickest way to the
 // chosen stop, then all that is left with as little repetition as possible.
 // Routes 4 and 7 meet the C2 only toward the suburbs, so they join nothing.
+const osakaRoads=['H1','H4','H6','H12','H13','H14','H16','E26']
 const scope=['C1','C2','3','5','6M','9','11','1H']
 
 // Junctions in the order they are offered, C1 first, then C2 and between.
@@ -25,7 +26,7 @@ export const tourStopsBy=[...tourPlaces,...sights.map(([ja,en])=>({key:ja,ja,en}
 const stay=f=>['left','right'].find(dir=>follow(f,f.at-1,f.at+1,tourLane({...f,dir}))===undefined&&!f[dir])
 
 // Nodes are places on a directed road. An edge is a stretch of road or a turn.
-export function tourGraph(network,east,choices,links){
+export function tourGraph(network,east,choices,links,osaka=false){
  const nodes=new Map(),edges=[]
  const node=(rid,rev,m,side)=>{
   const id=[rid,+rev,m,side].join()
@@ -33,7 +34,7 @@ export function tourGraph(network,east,choices,links){
   return nodes.get(id)
  }
  const edge=(from,to,cost,more)=>{const e={from,to,cost,...more};edges.push(e);from.out.push(e);to.in.push(e)}
- const inside=scope.map(code=>network.findIndex(r=>r.code===code))
+ const inside=(osaka?osakaRoads:scope).map(code=>network.findIndex(r=>r.code===code))
  const c2=network.findIndex(r=>r.code==='C2'),bay=network.findIndex(r=>r.code==='B')
  const {index,first,last}=bayAlignment(network),lengthOf=rid=>(network[rid].path.length-1)*25
  // The Bayshore between Oi and Kasai is driven as part of the C2.
@@ -76,6 +77,14 @@ export function tourGraph(network,east,choices,links){
     if(second)edge(here,land(second.leg,f.name),next.at-leg.start+200,{turns:[{fork,dir:side,leg},{fork:second.fork,dir:s,leg:second.leg}],name})
    }
   }
+ }
+ if(osaka){
+  // Route 1 is one-way. Crossing its sampling seam is not a fork.
+  const r=road(inside[0],false),rid=r.rid,at=lengthOf(rid)
+  r.cuts.set(0,null)
+  r.cuts.set(at,{at})
+  edge(node(rid,false,at,'before'),node(rid,false,0,'after'),0,
+   {turns:[{fork:{rid,at,name:'湊町JCT',osakaWrap:true},leg:{rid,rev:false,start:0,osakaWrap:true}}]})
  }
  // The rotary under Hakozaki joins Routes 6 and 9 both ways, so it also
  // serves to turn round.
@@ -204,7 +213,7 @@ export function planGrandTour(graph,from,via=null){
    if(!lead.length)throw Error('No way to '+via)
   }
   const driven=new Set([...lead,opening])
-  for(const ramp of ramps.some(e=>driven.has(e))?[null]:ramps){
+  for(const ramp of !ramps.length||ramps.some(e=>driven.has(e))?[null]:ramps){
    const copies=new Int32Array(edges.length),balance=new Int32Array(nodes.length)
    for(const e of edges)if(e===ramp||e.wanted&&!driven.has(e)){copies[e.index]=1;balance[e.to.index]++;balance[e.from.index]--}
    balance[stop.index]++;balance[opening.from.index]--
@@ -243,8 +252,8 @@ function calls(e,place){
 }
 
 // Turn the walk into the legs and turns that a demo drives.
-export function grandTour(network,east,choices,links,from,via=null){
- const graph=tourGraph(network,east,choices,links)
+export function grandTour(network,east,choices,links,from,via=null,osaka=false){
+ const graph=tourGraph(network,east,choices,links,osaka)
  for(const e of graph.edges)if(e.road)e.total=graph.lengthOf(e.rid)
  const plan=planGrandTour(graph,from,via)
  const legs=[],path=[],visits=[],steps=plan.edges.flatMap(e=>e.turns||[])
@@ -252,7 +261,7 @@ export function grandTour(network,east,choices,links,from,via=null){
  for(const {fork,dir,leg} of steps){
   const signs=fork.signs?.[dir==='left'?0:1],name=fork.name||'竹橋JCT'
   const guide=fork.guide||(signs?[signs[0]+' '+signs[1],signs[0]+' · '+signs[2].replace(/ {2,}/g,' / ')]:[(fork.ja||name).replace(/^左 /,''),fork.en||fork.nameEn||name])
-  turns.push({...fork,name,dir,guideJa:(fork.only?'':dir==='left'?'左へ　':'右へ　')+guide[0],guideEn:(fork.only?'':dir==='left'?'Left · ':'Right · ')+guide[1]})
+  if(!fork.osakaWrap)turns.push({...fork,name,dir,guideJa:(fork.only?'':dir==='left'?'左へ　':'右へ　')+guide[0],guideEn:(fork.only?'':dir==='left'?'Left · ':'Right · ')+guide[1]})
   if(!leg)continue
   const {rid,rev,start}=entry,road=network[rid]
   const points=entry.rotaryEntry?road.path:drivePath(road,rev,entry,fork.rotary?null:fork),end=fork.at
@@ -262,13 +271,14 @@ export function grandTour(network,east,choices,links,from,via=null){
    turns.unshift({...entry.onward,rid,rev,dir,guideJa:'左へ　C1 神田橋',guideEn:'Left · C1 Kandabashi'})
   }
   visits.push({ring:road.access?'箱崎':road.code,rev:!!rev,turns:[[name.replace('JCT','')+'JCT',network[fork.rid??rid]?.ev.find(v=>v[1]===name)?.[2]||fork.nameEn||'Hakozaki']]})
-  legs.push({rid,rev,entry,start,end,turns,points,base:path.length*25,code:road.code,visit:visits.length-1,limit:road.access?35/3.6:null})
+  legs.push({rid,rev,entry:entry.osakaWrap?null:entry,start,end,turns,points,base:path.length*25,code:road.code,visit:visits.length-1,limit:road.access?35/3.6:null})
   path.push(...points.slice(start/25,end/25))
   entry=leg;turns=[]
  }
+ for(const [i,l] of legs.entries())if(!l.entry)legs[i-1].wrap=l.points
  const length=path.length*25
  path.push(path[0])
- return {legs,path,length,visits,called:plan.edges.slice(0,plan.lead).reduce((a,e)=>a+e.cost,0),paint:tracks(network,graph,legs),index:0,
+ return {osaka,legs,path,length,visits,called:plan.edges.slice(0,plan.lead).reduce((a,e)=>a+e.cost,0),paint:tracks(network,graph,legs),index:0,
   get current(){return legs[this.index]},
   distance(d){return this.current.base+d-this.current.start},
   advance(){this.index=(this.index+1)%legs.length;return this.current}}

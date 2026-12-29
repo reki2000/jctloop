@@ -1,3 +1,5 @@
+import {isStreet} from './tokyo-streets.js'
+import {shinshu} from './shinshu.js'
 import {hakozakiLinks} from './hakozaki-links.js'
 import {rotary,rotaryEvents} from './hakozaki.js'
 import {cityMap} from './city-map.js'
@@ -18,11 +20,13 @@ for(const r of network){
  r.ev.push(...extra)
  r.ev.sort((a,b)=>a[0]-b[0])
 }
+network.push(shinshu(network))
 export const roadCount=network.length
 export const hakoLinks=hakozakiLinks(network)
 network.push(rotary,...hakoLinks.flatMap(r=>r.access.options))
 export function access(r,row,rev){
  const [d,j]=row
+ if(isStreet(r.code)||['RB','R354','R477'].includes(r.code))return 'link'
  if(j==='博多駅'||j==='関門橋')return 'link'
  if(['E1M','E2A','E3'].includes(r.code)){
   if(['中国吹田IC','水城IC','金の隈IC'].includes(j))return rev?'exit':'entry'
