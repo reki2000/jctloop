@@ -15,7 +15,9 @@ for(const [height,...flat] of rows){
  // Centre and size along the building of every part.
  const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1])
  for(const [outline,from,tall,what] of parts){
-  assert(area(outline)>0&&from>=0&&tall>0&&from+tall<20)
+  assert(area(outline)>0&&from>=0&&tall>0&&from+tall<9)
+  // Nothing but masts rises more than about a storey and a half.
+  if(area(outline)>.1)assert(from+tall<5,'roofs stay low')
   for(const [x,z] of outline)assert(x>Math.min(...xs)-.5&&x<Math.max(...xs)+.5&&z>Math.min(...zs)-.5&&z<Math.max(...zs)+.5,'parts stay on the roof')
   if(what===finish.hoarding)boards++
   if(what===finish.wall&&height<=60&&area(outline)>.1){
