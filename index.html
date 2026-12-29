@@ -7,6 +7,11 @@
 // Shown until the first frame. Each finished file or stage moves the bar by
 // its share of the usual start-up time.
 (function(){
+ function fitInterface(){
+  document.body.style.setProperty("--ui-scale",Math.max(1,Math.min(innerWidth/1920,innerHeight/1080)))
+ }
+ fitInterface()
+ addEventListener("resize",fitInterface)
  var box=document.getElementById('loading'),bar=box.querySelector('.loadBar'),text=box.querySelector('p'),done=0,seen={}
  var files=[[/three[^/]*\.js/,18],[/(index-|main)[^/]*\.js/,18],[/network\.bin/,8],[/towers\.bin/,8],[/west\.bin/,4],[/city\.bin/,8],[/highways\.bin/,4]]
  function stage(name,share){

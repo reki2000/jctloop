@@ -2,11 +2,12 @@ import {Vector3} from 'three'
 import stations from './stations.json' with {type:'json'}
 const canvas=document.querySelector('#pins'),g=canvas.getContext('2d')
 const p=new Vector3()
-let oldW,oldH
+let oldW,oldH,oldRatio
 export function pins(camera,active,network,en,signs=[]){
- const w=innerWidth,h=innerHeight,ratio=Math.min(2,devicePixelRatio)
- if(oldW!==w||oldH!==h){
-  oldW=w;oldH=h;canvas.width=w*ratio;canvas.height=h*ratio
+ const scale=Number(document.body.style.getPropertyValue("--ui-scale"))||1
+ const w=innerWidth/scale,h=innerHeight/scale,ratio=Math.min(2,devicePixelRatio*scale)
+ if(oldW!==w||oldH!==h||oldRatio!==ratio){
+  oldW=w;oldH=h;oldRatio=ratio;canvas.width=w*ratio;canvas.height=h*ratio
   g.setTransform(ratio,0,0,ratio,0,0)
  }
  g.clearRect(0,0,w,h)
