@@ -31,3 +31,48 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    concurrency:
+      group: github-pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: jctloop-dist
+          path: dist
+      - name: Publish the tested build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s dist/index.html
+          test -s dist/network.bin
+          test -s dist/relief.bin
+          if [[ "$(git -C site ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Skipping this build."
+            exit 0
+          fi
+          rsync -a --delete --exclude='/.git' --exclude='/CNAME' --exclude='/.nojekyll' dist/ site/
+          cd site
+          touch .nojekyll
+          git add -A
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m "Publish JCT LOOP from $GITHUB_SHA"
+            git push origin HEAD:gh-pages
+          fi
+          # Pushes made with GITHUB_TOKEN do not start a Pages build.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
