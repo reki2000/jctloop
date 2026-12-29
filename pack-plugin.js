@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs'
 import {deflateSync} from 'node:zlib'
 import {pack,packed} from './pack.js'
 
-export const packFile=name=>deflateSync(pack(name,JSON.parse(readFileSync(new URL(`data/${name}.json`,import.meta.url)))),{level:9})
+export const packFile=name=>name==='relief'?readFileSync(new URL('./public/relief.bin',import.meta.url)):deflateSync(pack(name,JSON.parse(readFileSync(new URL(`data/${name}.json`,import.meta.url)))),{level:9})
 // The game loads data/<name>.json as <name>.bin. Serve it packed during
 // development and write the same files on build.
 export const packData=()=>({

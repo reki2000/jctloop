@@ -1,3 +1,5 @@
+import {elevation} from './routes.js'
+import {mapped,terrain} from './relief.js'
 import {shoreline} from './coast.js'
 import * as T from 'three'
 import {add,flat,tex,cube} from './kit.js'
@@ -11,7 +13,7 @@ import {park} from './kitanomaru.js'
 import {tunnelStages} from './structures.js'
 import {roadside} from './waterfront.js'
 import {tomeiScenery} from './tomei.js'
-import {tokaiScenery} from './tokai-scenery.js'
+import {tokaiScenery,hakataStation} from './tokai-scenery.js'
 import {countryside,isCountry} from './countryside.js'
 import {foliageTiles} from './scenery-batch.js'
 import {roadMat,lanePaint} from './surfaces.js'
@@ -115,8 +117,17 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
   }
  }
  yield
- if(net||!west)shoreline(track,at,L,net?'network':'local')
- const overWater=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
+ const hasTerrain=west&&(!net||mapped(net.code))
+ if(hasTerrain)yield* terrain(plan,!net)
+ else if(net||!west)shoreline(track,at,L,net?'network':'local')
+ const river=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
+ const overWater=m=>{
+  if(river(m))return true
+  if(net?.code==='E2A'&&Math.abs((reverse?plan.total-m:m)-535500)<850)return true
+  if(!hasTerrain)return false
+  const {x,z}=at(m-offset)
+  return elevation(x,z,!net)<0
+ }
  if(net?.code==='C1')yield* park({fork,ramps:ramps,offset,length:L,total:(net.path.length-1)*25,reverse,model,bar,beam,at,random,splitActive:!!alternatePoint})
  const banked=yield* countryside(plan,{net,reverse,cube,model,beam,random,overWater})
  const isMountain=west&&(!net||net.code==='E1')
@@ -164,8 +175,9 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     const country=isCountry(net.code),lone=country&&random(d*.77+side)>.18
     const p=at(d,side*((banked(d)?95:42)+random(d)*39))
     if(grid.get(cell(p.x,p.z))?.some(v=>Math.hypot(v.x-p.x,v.z-p.z)<31))continue
-    if(net.code==='CA'||net.code==='B')continue
+    if(net.code==='CA'||net.code==='B'||hasTerrain&&elevation(p.x,p.z)<0)continue
     if(net.group&&p.y>12){
+     if(hasTerrain)continue
      // A bend or a ramp may bring the road back towards the slope.
      const foot=at(d,side*100),off=v=>Math.hypot((v.x??v[0])-foot.x,(v.z??v[1])-foot.z)<78
      if(!grid.get(cell(foot.x,foot.z))?.some(off)&&!fork?.path.some(off))mountain(offset+d,side*100,55+random(d)*35,65,green)
@@ -178,6 +190,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  }
  // Raised one square at a time between the steps of the road.
  for(const _ of raise(lots,track))yield
+ if(net?.code==='E3')hakataStation({reverse,offset,L,endAt:plan.total,bar,panel})
  if(tokai)tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,bar,mountain,panel})
  if(west&&bridge&&nearby(bridge,600)){
    for(let z of [-230,230]){

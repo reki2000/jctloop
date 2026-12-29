@@ -16,6 +16,7 @@ export function rainShelters(code,total,reverse,ranges){
  return [...ranges,reverse?[total-b,total-a]:[a,b]]
 }
 export const bridges={
+ E2A:[[535500,712,133,65,'suspension',2000]],
  B:[[16500,460,172,61,'twin',1650],[19650,510,180,61,'single',1650]],
  '11':[[1500,570,126,62,'suspension',1450]]
 }
@@ -81,7 +82,7 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
  const code=localRainbow?'11':net?.code
- if(!['CA','B','K5','K3','11'].includes(code))return
+ if(!['CA','B','K5','K3','11','E2A'].includes(code))return
  const total=localRainbow?length:(net.path.length-1)*25
  const D=m=>reverse?total-m:m
  const X=x=>reverse?-x:x
@@ -121,7 +122,7 @@ export function roadside({track,offset,length,at,bar,beam,panel,net,reverse,even
  }
  // The carriageway frame already flips on reverse runs. Keep the pylons
  // outside both shoulders and the single cable plane over the median.
- if(code==='B'||code==='11'){
+ if(bridges[code]){
   for(const [station,span,height,deck,kind] of bridges[code]){
    const mid=localRainbow||station
    const top=height-deck

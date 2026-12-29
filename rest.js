@@ -1,3 +1,4 @@
+import {legs} from './western-junctions.js'
 import {westDistance} from './west.js'
 // Approximate game chainages, in the stored path direction (not GPS guidance).
 // Sources: MLIT N06-23 road sections and junctions, Shutoko PA directory
@@ -42,6 +43,9 @@ const west=[
 // Separate the game tapers from adjacent ramps. These are diversion
 // points, not the coordinates of the buildings or measured ramp lengths.
 const network={
+ ...Object.fromEntries(legs.map(([code,start,end])=>[code,west
+  .filter(([m])=>westDistance(m)>start&&westDistance(m)<end)
+  .map(([m,...row])=>[westDistance(m)-start,...row])])),
  '1H':rows('+8.15/平和島/Heiwajima -8.25/平和島/Heiwajima'),
  '3':rows('-10.95/用賀/Yoga'),
  '4':rows('-4.6/代々木/Yoyogi -9.4/永福/Eifuku'),
@@ -57,7 +61,7 @@ const network={
  C4:rows('17.3/厚木/Atsugi 67.4/狭山/Sayama 99.2/菖蒲/Shobu 175.1/江戸崎/Edosaki'),
  C4E:rows('43.8/高滝湖/Takatakiko'),
  E1:west.filter(([m])=>m<346700).map(([m,...row])=>[m>162150?m-800:m,...row]),
- E1AW:rows('26.3/駿河湾沼津SA/Surugawan-Numazu 57.5/清水/Shimizu'),
+ E1AW:rows('26.3/駿河湾沼津SA/Surugawan-Numazu 57.5/清水/Shimizu 91/静岡SA/Shizuoka 116/掛川/Kakegawa 137/遠州森町/Enshu-Morimachi 146/浜松SA/Hamamatsu 173/長篠設楽原/Nagashino-Shitaragahara 192/岡崎SA/Okazaki'),
  E4:rows('15.6/蓮田SA/Hasuda 40.6/羽生/Hanyu 57.9/佐野SA/Sano 79.3/都賀西方/Tsuga-Nishikata 99.3/大谷/Oya 111/上河内SA/Kamikawachi 127.8/矢板北/Yaita-Kita 141.6/黒磯/Kuroiso 161/那須高原SA/Nasu-Kogen'),
  E6:rows('15.5/守谷SA/Moriya 36.1/谷田部東/Yatabe-Higashi 50.4/千代田/Chiyoda 63.2/美野里/Minori 72.9/友部SA/Tomobe 85.5/田野/Tano 101.9/東海/Tokai 117.8/日立中央/Hitachi-Chuo 136.8/中郷SA/Nakago 150.5/関本/Sekimoto 169.4/湯ノ岳/Yunotake'),
  E14:rows('+4.7/京葉市川/Keiyo-Ichikawa 17/幕張/Makuhari'),

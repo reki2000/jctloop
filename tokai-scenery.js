@@ -1,10 +1,9 @@
 import * as T from 'three'
 import {add} from './kit.js'
-import {westDistance} from './routes.js'
+import {westDistance,elevation} from './routes.js'
 import {mountainTunnels} from './mountain-tunnels.js'
-import {fuji} from './fuji.js'
-import {white,red,maroon,navy,slate,railWhite,green,rock,pine,urban} from './scenery-materials.js'
-const {sin}=Math
+import {white,red,maroon,navy,slate,railWhite,pine,urban} from './scenery-materials.js'
+
 
 // Landmarks and terrain between Tokyo and Hakata.
 export function tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,bar,mountain,panel}){
@@ -28,24 +27,18 @@ export function tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,
      if(city){
        for(let k=0;k<3;k++){
          let h=22+random(d+k*s)*72,x=s*(45+random(d*s+k)*95)
-         if(clear(at(local(d+k*28),x),20))bar(d+k*28,x,h/2-15,25,h,25,urban).rotation.set(0,0,0)
+         const site=at(local(d+k*28),x)
+         if(elevation(site.x,site.z,!net)>=0&&clear(site,20))bar(d+k*28,x,h/2-15,25,h,25,urban).rotation.set(0,0,0)
        }
      }else if(!(j>81200&&j<88000&&s*orientation>0||j>130000&&j<146000&&s*orientation<0)){
-       for(let [x,h,r,mat] of [[360,135+95*sin(d*.032),245,rock],[129,55+30*sin(d*.022),90,green]]){
-         if(clear(at(local(d),s*x),r))mountain(d,s*x,h,r,mat)
-       }
        for(let j=0;j<10;j++){
            let z=d+9*j,x=s*((s>0?35:24)+random(d+j)*16),h=21+random(d-j)*10
-           if(leg.length&&onLeg(at(local(z),x)))continue
+           const tree=at(local(z),x)
+           if(onLeg(tree)||elevation(tree.x,tree.z,!net)<0)continue
            mountain(z,x,h,6,pine);mountain(z,x,h-4,10,pine)
          }
      }
    }
- }
- const fujiD=tokai.station(84000)
- if(nearby(fujiD)){
-   fuji(track,at(local(fujiD),orientation*440,-14))
-   for(let d=fujiD-1100;d<fujiD+1000;d+=85)if(nearby(d,300)&&clear(at(local(d),150*orientation),99))mountain(d,150*orientation,34+sin(d)*6,99,green)
  }
  // A ship passing the Yui coast, plus fishing boats at Lake Hamana.
  for(let [mark,side] of [[135970,-142],[136410,-235],[250930,120],[251140,-105],[1055450,170]]){
@@ -71,8 +64,10 @@ export function tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,
  }
  mountainTunnels(plan,{offset,local,bar,mountain,clear})
  // Hakata Station closes the road: ahead on arrival, behind on departure.
- const hakata=westDistance(1155800)
- if(!isE1&&(reverse?offset===0:hakata-offset<L&&hakata>offset)){
+ if(!isE1)hakataStation({reverse,offset,L,endAt:westDistance(1155800),bar,panel})
+}
+export function hakataStation({reverse,offset,L,endAt:hakata,bar,panel}){
+ if(reverse?offset===0:hakata-offset<=L&&hakata>offset){
    const face=reverse?-1:1,end=reverse?0:offset+L
    bar(end+face*25,0,17,138,46,24,urban)
    for(let j=-15;j<=15;j++)bar(end+face*12.5,j*4.4,17,.45,45,.65,railWhite)

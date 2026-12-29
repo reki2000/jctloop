@@ -1,3 +1,4 @@
+import {westernSites} from './western-junctions.js'
 // Approximate 25 m chainages from GSI road junctions, with nearest N02-23 railway stations.
 export const interchanges={
  E16B:[
@@ -87,6 +88,9 @@ const specials={
  '西銀座':['銀座方面','Ginza']
 }
 
+for(const {name,exits,ends} of westernSites){
+ links.set(name.slice(0,-3),[Object.keys(exits)[0].slice(0,-1),Object.keys(ends)[0].slice(0,-1)])
+}
 export function junction(road,name,roads,label){
  const n=name.split('/').find(a=>a.includes('JCT'))?.replace('JCT','')
  if(!n)return null

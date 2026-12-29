@@ -32,7 +32,7 @@ export function buildMovements(network,fits,plan,sites=interchanges,ends=continu
  // The junction's own event, or the end that touches the other road.
  function locate(key,site,leaving=false){
   const way=directed(key),{rid,path}=way,road=network[rid]
-  const named=site.name&&road.ev.find(e=>e[1].replace('/IC','').endsWith(site.name)||e[1].endsWith('/'+site.name.slice(-5))&&e[1].includes(site.name.slice(0,2)))
+  const named=site.name&&road.ev.find(e=>e[1]===site.name)||site.name&&road.ev.find(e=>e[1].replace('/IC','').endsWith(site.name)||e[1].endsWith('/'+site.name.slice(-5))&&e[1].includes(site.name.slice(0,2)))
   let stored=named?Math.round(named[0]/25):null
   if(stored===null){
    const other=network.find(r=>r.code===(site.at||[]).find(c=>c!==road.code))

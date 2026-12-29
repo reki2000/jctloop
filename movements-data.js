@@ -1,3 +1,4 @@
+import {westernSites,westernJoins} from './western-junctions.js'
 // Junctions described by their movements. Each road is written with its
 // driving direction: 'C3+' follows data/network.json, 'C3-' runs against it.
 //
@@ -16,6 +17,7 @@ const bayEast=['B','空港中央　東京','Haneda Airport   Tokyo'],baySouth=['
 const k1North=['K1','羽田　東京','Haneda   Tokyo'],k1South=['K1','横浜公園　狩場','Yokohama-koen   Kariba']
 import {tomeiSites} from './tomei-junctions.js'
 export const interchanges=[
+ ...westernSites,
  ...tomeiSites,
  {id:'kasai',name:'葛西JCT',wide:true,exits:{'C2-':['B+'],'C2+':['C2+'],'B+':['C2+'],'B-':['C2+']},
   // The ring turns north here, and straight on is the Bayshore.
@@ -175,6 +177,7 @@ export const interchanges=[
 
 // Roads that change their name without a junction.
 export const continuations=[
+ ...westernJoins,
  {at:['1H','K1'],joins:[['1H+','K1+'],['K1-','1H-']],panels:{'K1+':['K1','横浜　大師','Yokohama   Daishi'],'1H-':['1','都心環状　芝浦','C1   Shibaura']}},
  {at:['3','E1'],joins:[['3+','E1+'],['E1-','3-']],panels:{'E1+':['E1','東名　名古屋','Tomei   Nagoya'],'3-':['3','渋谷　都心環状','Shibuya   C1']}},
  {at:['4','E20'],joins:[['4+','E20+'],['E20-','4-']],panels:{'E20+':['E20','中央道　八王子','Chuo   Hachioji'],'4-':['4','新宿　都心環状','Shinjuku   C1']}},

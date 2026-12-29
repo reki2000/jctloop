@@ -159,6 +159,11 @@ function scan(src,i,dest,node,options,clear=false){
  let best=null
  for(let j=node+8;j<=node+80;j+=3)for(const r of options.radii??[260,200,150,110,80,60]){
   const fit=sweep(src,i,dest,j,r,{...options,limit:best?.cost??1e9})
+  // Reject excessive grades before choosing a radius in mountainous areas.
+  if(fit&&fit.path.slice(fit.start/25+1,fit.until/25+1).some(([x,z,h],k)=>{
+   const [u,v,y]=fit.path[fit.start/25+k]
+   return Math.abs(y-h)*.28>=.09*Math.hypot(u-x,v-z)
+  }))continue
   if(fit&&(!best||fit.cost<best.cost)&&!(clear&&!clears(fit,src.slice(i),options.split)))best={...fit,end:j,r}
  }
  return best

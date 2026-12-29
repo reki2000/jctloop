@@ -8,7 +8,7 @@ import {interchanges,junction,rampType} from './interchanges.js'
 const [rows,towers]=await Promise.all(['network','towers'].map(load))
 export const network=buildRoadMap(rows)
 export const buildings=cityMap(network,towers)
-export const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E1AI:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
+export const label=r=>({E14T:'E14',E14K:'E14',E1M:'E1',E1AW:'E1A',E1AI:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
 for(const r of network){
  const extra=interchanges[r.code]||[]
  r.ev=r.ev.filter(e=>!extra.some(a=>a[1]===e[1]))
@@ -23,6 +23,11 @@ export const hakoLinks=hakozakiLinks(network)
 network.push(rotary,...hakoLinks.flatMap(r=>r.access.options))
 export function access(r,row,rev){
  const [d,j]=row
+ if(j==='博多駅'||j==='関門橋')return 'link'
+ if(['E1M','E2A','E3'].includes(r.code)){
+  if(['中国吹田IC','水城IC','金の隈IC'].includes(j))return rev?'exit':'entry'
+  if(['門司港IC','大野城IC','月隈IC','半道橋IC'].includes(j))return rev?'entry':'exit'
+ }
  if(j==='小松川JCT'&&!rev)return null
  if(j==='東海JCT'||j==='昭和島JCT'){
   if(r.code==='B-L')return (j==='昭和島JCT')===rev?'junction':null
@@ -37,10 +42,12 @@ export function prepare(i,rev,paths,names,lessons,stops){
  stops.length=16
  if(r===rotary)return rotaryEvents()
  if(r.access)return r.access.signs.map(e=>e.slice())
- return r.ev.filter(row=>access(r,row,rev)).map(([d,j,e,x,z,s,a,rail,m,b,ramps])=>{
+ return r.ev.filter(row=>access(r,row,rev)).map(row=>{
+ let [d,j,e,x,z,s,a,rail,m,b,ramps]=row
  const n=s?stops.push([x/3,z/3,s,a])-1:null
  const dirs=['東','南東','南','南西','西','北西','北','北東'],eng=['E','SE','S','SW','W','NW','N','NE']
- const kind=rampType(r,j,d,rev,ramps)
+ const kind=access(r,row,rev)
+ if(rev&&/^(E1M|E2A|E3)$/.test(r.code))e=e.replace(/ (Entry|Exit)$/,kind==='entry'?' Entry':' Exit')
  const branch=junction(r,j,network,label)
  const type=branch?'junction':kind
  const site=entranceInfo(r.code,j,d,rev,type)

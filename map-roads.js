@@ -1,3 +1,4 @@
+import {project} from './geography.js'
 // The nationwide backdrop is not needed to drive, so it arrives after the
 // first frames. Maps drawn earlier register to be drawn once more.
 let highways=[]
@@ -17,6 +18,7 @@ export function convert(x,y,grid){
   return [((lon+180)*65536/360-58206)*508,
    ((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*32768-25809)*508]
  }
+ if(x< -257100)return project([139.75+x/90500,35.68-y/111000]).slice(0,2)
  return [x,y]
 }
 

@@ -1,14 +1,19 @@
+import {legs,westernSites} from './western-junctions.js'
 import {interchanges} from './movements-data.js'
 // Courses of the menu. Every road or junction appears once. The direction and
 // the starting point are chosen after the course.
 
 // code, both ends in the outbound direction, and what the road is known for.
 export const roadGroups=[
+ {ja:'新東名・小牧〜博多',en:'Shin-Tomei and Hakata',roads:[
+  ['E1A','海老名南','新御殿場','Ebina-Minami','Shin-Gotemba','新秦野〜新御殿場は仮想区間','Simulated beyond Shin-Hadano'],
+  ['E1AW','新御殿場','豊田東','Shin-Gotemba','Toyota-Higashi'],
+  ...legs.map(([code,,,,,...ends])=>[code,...ends])]},
  {ja:'東名高速と接続道路',en:'Tomei and connections',roads:[
   ['E1','東京','小牧','Tokyo','Komaki'],
   ['E52','清水','新清水','Shimizu','Shin-Shimizu'],
-  ['E69','三ヶ日','浜松いなさ方面','Mikkabi','Towards Hamamatsu-Inasa'],
-  ['E1AI','四日市方面','新東名方面','From Yokkaichi','Towards Shin-Tomei'],
+  ['E69','三ヶ日','浜松いなさ','Mikkabi','Hamamatsu-Inasa'],
+  ['E1AI','四日市方面','土岐方面','From Yokkaichi','Towards Toki'],
   ['NS','日進','長久手方面','Nisshin','Towards Nagakute'],
   ['E19','小牧','多治見方面','Komaki','Towards Tajimi']]},
 
@@ -48,13 +53,14 @@ export const sights={
 // Approaches to each junction: road, reversed, where it leads, and the start
 // when the usual distance before the junction does not fit.
 export const junctions=[
- ...['aoba','ebina','isehara','gotemba','shimizu','mikkabi','toyota','nisshin','komaki','shinShimizu'].map(id=>{
-  const {name,exits,ends,panels}=interchanges.find(site=>site.id===id)
+ ...['aoba','ebina','isehara','gotemba','shimizu','mikkabi','toyota','nisshin','komaki','shinShimizu','ebinaminami',...westernSites.map(s=>s.id)].map(id=>{
+  const {name,english,exits,ends,panels}=interchanges.find(site=>site.id===id)
   const ways=Object.entries({...exits,...ends}).map(([key,targets])=>{
    const to=i=>targets.map(t=>panels[t][i].trim()).join(' / ')
    return [key.slice(0,-1),key.endsWith('-'),to(1),to(2)]
   })
-  return [name.slice(0,-3),id==='aoba'?'Yokohama-Aoba':id==='shinShimizu'?'Shin-Shimizu':id[0].toUpperCase()+id.slice(1),ways]
+  const names={ebinaminami:'Ebina-Minami',aoba:'Yokohama-Aoba',shinShimizu:'Shin-Shimizu'}
+  return [name.slice(0,-3),english||names[id]||id[0].toUpperCase()+id.slice(1),ways]
  }),
  ['竹橋','Takebashi',[['C1',false,'池袋・神田橋','Ikebukuro / Kandabashi'],['C1',true,'池袋・三宅坂','Ikebukuro / Miyakezaka'],['5',true,'銀座・新宿','Ginza / Shinjuku']]],
  ['神田橋','Kandabashi',[['C1',true,'八重洲線（通行止め前）','Yaesu (historic)',null,true]]],

@@ -1,3 +1,4 @@
+import {loadRelief} from './elevation.js'
 import C from './data/path.json' with {type:'json'}
 import extra from './data/extra.json' with {type:'json'}
 import {load} from './pack.js'
@@ -6,7 +7,11 @@ import {westernEvents} from './west.js'
 export {westDistance} from './west.js'
 export {C}
 const [H,M,S,D]=extra
-export const [W,cuts]=await load('west')
+export const [[W,cuts],elevation]=await Promise.all([load('west'),loadRelief()])
+// Limit the grade of the road through valleys, cuttings and tunnels.
+for(const p of W)p[2]=Math.max(0,elevation(p[0],p[1],true))+5
+for(let i=1;i<W.length;i++)W[i][2]=Math.min(W[i][2],W[i-1][2]+9)
+for(let i=W.length-2;i>=0;i--)W[i][2]=Math.min(W[i][2],W[i+1][2]+9)
 export const paths=[C,[...C.slice(0,33),...H],[...C.slice(0,13),...M],[...S,...C.slice(6)],[...C.slice(0,33),...H.slice(0,5),...D],W].map(p=>smoothRoad(p))
 export const names=[
 ['C1 都心環状線・内回り','C1 Inner Loop'],
