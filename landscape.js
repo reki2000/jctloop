@@ -14,7 +14,9 @@ import {tokaiScenery} from './tokai-scenery.js'
 import {countryside,isCountry} from './countryside.js'
 import {foliageTiles} from './scenery-batch.js'
 import {roadMat,lanePaint} from './surfaces.js'
-import {ridge,hills,pine,green,urban,lining,ivory,navy,slate,white,red,maroon,railWhite} from './scenery-materials.js'
+import {blocks} from './blocks.js'
+import {raise} from './town.js'
+import {ridge,hills,pine,green,lining,ivory,navy,slate,white,red,maroon,railWhite} from './scenery-materials.js'
 const {sin}=Math
 
 // Everything beside the road. Models are collected by material and turned
@@ -48,15 +50,10 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    align(m,local(d),x,y)
  }
  const random=n=>.5+.5*sin(n*47.682+sin(n*1.31)*509)
+ const lots=blocks()
  function apartment(x,base,z,w,h,l){
    if(net&&sites.some(([,,a,b])=>Math.abs(x-a)<w/2+32&&Math.abs(z-b)<l/2+26))return
-   const b=model(cube,urban);b.position.set(x,base+h/2,z);b.scale.set(w,h,l)
-   if(h>36){
-     const trim=model(cube,urban)
-     trim.position.set(x,base+h,z);trim.scale.set(w+.48,.58,l+.48)
-     const plant=model(cube,urban)
-     plant.position.set(x,base+h+1.1,z);plant.scale.set(w*.42,1.7,l*.46)
-   }
+   lots.add([[x-w/2,z-l/2],[x+w/2,z-l/2],[x+w/2,z+l/2],[x-w/2,z+l/2]],base,h)
  }
  if(hakoAccess&&nearby(hakoAccess.src.start,300)){
   const gate=hakoAccess.src.start
@@ -173,6 +170,8 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     apartment(p.x,p.y-15,p.z,23,22+random(d+side)*(country?24:45),24)
    }
  }
+ // Raised one square at a time between the steps of the road.
+ for(const _ of raise(lots,track))yield
  if(tokai)tokaiScenery(plan,{offset,net,reverse,tokai,local,nearby,random,bar,mountain,panel})
  if(west&&bridge&&nearby(bridge,600)){
    for(let z of [-230,230]){

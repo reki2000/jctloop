@@ -10,7 +10,7 @@ export const liveries=[
  {ja:'ムギワラ製パン',en:'MUGIWARA BAKERY',cab:0xf0c14b,body:0xfdf4dc,ink:'#8a4b1f',accent:'#e39a3b',tel:'焼きたてをお届け中',logo:'bread',style:'band'}
 ].map((l,index)=>({...l,index}))
 
-function logo(c,kind,x,y,r,ink,accent){
+export function logo(c,kind,x,y,r,ink,accent){
  c.save();c.translate(x,y);c.scale(r/100,r/100);c.lineCap=c.lineJoin='round'
  const fill=(color,draw)=>{c.fillStyle=color;c.beginPath();draw();c.fill()}
  if(kind==='whale'){

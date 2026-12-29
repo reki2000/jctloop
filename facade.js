@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {noise} from './grain.js'
+import {liveries,logo} from './liveries.js'
 
 // Shared by static PLATEAU meshes and instanced roadside buildings.
 // Varying this uniform never rebuilds geometry or recompiles a shader.
@@ -31,6 +32,29 @@ function wallSheet(){
   }
   picture.src='walls.webp'
   return walls
+}
+
+// Eight hoardings of the hauliers and of the lessor of the frames.
+function hoardingSheet(){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=1024
+  const c=canvas.getContext('2d',{alpha:false})
+  c.textAlign='center'
+  for(let i=0;i<8;i++){
+    const l=liveries[i],x=i%2*512,y=Math.floor(i/2)*256,back=l?(i%2?l.ink:'#f7f6f1'):i===6?'#f4f4f0':'#173f7a',front=l?(i%2?'#fffdf5':l.ink):i===6?'#1b3f8f':'#fff'
+    c.fillStyle=back;c.fillRect(x,y,512,256)
+    if(l){
+      c.fillStyle=l.accent;c.fillRect(x,y+206,512,50)
+      if(!(i%2))logo(c,l.logo,x+92,y+106,62,l.ink,l.accent)
+    }
+    const [name,line]=l?[l.ja,l.en]:i===6?['広告募集中','貸看板  屋上・壁面']:['湾岸の夜を、走ろう。','JCT LOOP'],middle=l&&!(i%2)?x+332:x+256,room=l&&!(i%2)?320:470
+    c.fillStyle=front
+    c.font='bold 82px sans-serif';c.fillText(name,middle,y+128,room)
+    c.font='bold 36px sans-serif';c.fillText(line,middle,y+186,room)
+  }
+  const t=new T.CanvasTexture(canvas)
+  t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
+  return t
 }
 
 // An atlas of four 16 x 16 suites of rooms. The three linear channels
@@ -112,7 +136,7 @@ function officeSheet(){
 
 export function facadeMaterial(){
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
-  const {sheet,occupants}=officeSheet(),walls=wallSheet()
+  const {sheet,occupants}=officeSheet(),walls=wallSheet(),hoardings={value:hoardingSheet()}
   material.onBeforeCompile=shader=>{
     shader.uniforms.offices={value:sheet}
     shader.uniforms.occupants={value:occupants}
@@ -120,7 +144,8 @@ export function facadeMaterial(){
     shader.uniforms.sunward=sun
     shader.uniforms.walls=walls
     shader.uniforms.grains=noise()
-    const varying='varying vec4 vPanel; varying vec4 vStyle; varying vec3 vEye; varying vec3 vFacing; varying float vTurn;'
+    shader.uniforms.hoardings=hoardings
+    const varying='varying vec4 vPanel; varying vec4 vStyle; varying vec3 vEye; varying vec3 vFacing; varying float vTurn,vPart;'
     shader.vertexShader=varying+`
       #ifndef USE_INSTANCING
         attribute vec3 panel;
@@ -131,11 +156,13 @@ export function facadeMaterial(){
         vec2 span=vec2(abs(normal.x)>.5?dims.z:dims.x,dims.y);
         float seed=fract(dot(instanceMatrix[3].xz,vec2(.0179,.0237)));
         vec3 n=normalize(mat3(instanceMatrix)*normal);
+        vPart=0.;
         vTurn=-1.; // the uv of a box runs the other way round
         vEye=cameraPosition-(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
       #else
         vec2 span=panel.xy;
-        float seed=panel.z;
+        vPart=floor(panel.z*.1);
+        float seed=panel.z-10.*vPart;
         vec3 n=normal;
         vTurn=1.;
         vEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
@@ -148,7 +175,7 @@ export function facadeMaterial(){
       vStyle=vec4(seed,kind,0.,variant);
     `)
     shader.fragmentShader=varying+`
-      uniform sampler2D offices,occupants,grains;uniform vec2 sunRain;uniform vec3 sunward;
+      uniform sampler2D offices,occupants,grains,hoardings;uniform vec2 sunRain;uniform vec3 sunward;
       uniform lowp sampler2DArray walls;
       vec3 paint(float k){
         return k<1.?vec3(.60,.585,.545):k<2.?vec3(.52,.45,.36):k<3.?vec3(.44,.45,.45):k<4.?vec3(.27,.165,.115)
@@ -158,6 +185,36 @@ export function facadeMaterial(){
       float within(vec2 p,vec4 o,vec2 aa){
         vec2 e=clamp((min(p-o.xy,o.zw-p))/aa+.5,0.,1.);
         return e.x*e.y;
+      }
+      // Sides of the things on a roof. See 'finish' in rooftops.js.
+      vec3 rooftop(vec2 p,vec2 span,vec2 aa,float seed,float variant,vec3 wall,vec3 light,float lamps){
+        if(vPart<1.5)return wall*light;
+        if(vPart<2.5){
+          // Louvres between posts. Far away only their mean shade remains.
+          float slat=mix(smoothstep(.0,.75,fract(p.y/.21)),.62,smoothstep(.04,.13,aa.y));
+          float post=smoothstep(.07+aa.x,.07,abs(fract(p.x/1.8)-.5)*1.8)*(1.-smoothstep(.2,.6,aa.x));
+          vec3 metal=mix(vec3(.20,.215,.23),vec3(.52,.53,.52),smoothstep(.3,.7,fract(seed*57.3)));
+          return metal*light*max(.32+.68*slat,post);
+        }
+        if(vPart<3.5){
+          // A row of condensers, each with a round fan behind a grille.
+          vec2 unit=vec2((fract(p.x/1.35)-.5)*1.35,p.y-span.y*.55);
+          float gap=smoothstep(.60-aa.x,.60+aa.x,abs(unit.x)),r=length(unit);
+          float fan=(1.-smoothstep(.40,.40+aa.y*1.5,r))*step(1.2,span.x);
+          float ring=mix(.5+.5*smoothstep(.2,.8,abs(fract(r*11.)-.5)*2.),.75,smoothstep(.02,.06,aa.y));
+          return vec3(.60,.60,.57)*light*(1.-.8*gap)*mix(1.,.34*ring,fan);
+        }
+        if(vPart<4.5){
+          // Panelled water tank.
+          vec2 rib=abs(fract(p/1.05)-.5)*1.05;
+          float line=smoothstep(.46-aa.x,.50,max(rib.x,rib.y))*(1.-smoothstep(.08,.3,aa.x));
+          return vec3(.66,.63,.52)*light*(1.-.35*line);
+        }
+        if(span.x<2.)return vec3(.3)*light;
+        // Hoardings are lit by lamps after dark. Outside, u runs leftwards.
+        vec2 at=vec2(1.-p.x/span.x,p.y/span.y),pick=vec2(floor(fract(seed*67.1)*2.),floor(fract(seed*29.9)*4.));
+        vec3 art=texture2D(hoardings,(pick+at*.992+.004)/vec2(2.,4.)).rgb;
+        return art*(light*.72+lamps*vec3(.62,.60,.55));
       }
       `+shader.fragmentShader.replace('#include <map_fragment>',`
       vec2 p=vPanel.xy, span=max(vPanel.zw,vec2(.1));
@@ -174,12 +231,16 @@ export function facadeMaterial(){
       float crown=(kind<.5?1.5:kind<1.5?1.35:kind<2.5?1.8:2.1)+.7*variant;
       float pier=kind<.5?.3:kind<1.5?.55:kind<2.5?1.15:.8;
       float per=kind<.5?6.:kind<1.5?2.:kind<2.5?3.:2.;
-      side=min(side,span.x*.16);crown=min(crown,span.y*.2);
-      // Party walls keep one narrow stairwell column of windows.
-      if(span.x<13.&&fract(seed*7.77)>.5)side=max(side,(span.x-size.x-pier)*.5);
+      side=min(side,span.x*.07);crown=min(crown,span.y*.2);
+      // Single windows never stand alone in the middle of a wall: a face takes
+      // two bays or more across its whole width, or none if it is too narrow.
+      // Glass fronts and window bands run through on any width.
+      bool punched=kind==1.||kind==3.;
+      float bare=punched&&span.x<4.4?0.:1.;
+      if(span.x<9.)pier=min(pier,.35);
       vec2 inner=span-vec2(2.*side,crown);
       float modules=max(1.,floor(inner.x/(per*size.x+pier)+.5));
-      if(modules<1.5)per=max(1.,floor((inner.x-pier)/size.x+.5));
+      if(modules<1.5)per=max(punched?2.:1.,floor((inner.x-pier)/size.x+.5));
       float module=inner.x/modules;
       float along=(p.x-side)/module,group=floor(along);
       float local=(along-group)*module-pier*.5;
@@ -192,7 +253,7 @@ export function facadeMaterial(){
       vec2 aa=max(fwidth(p),vec2(.008));
       float glazed=clamp(min(local,module-pier-local)/aa.x+.5,0.,1.);
       glazed=mix(glazed,1.-pier/module,smoothstep(.35,1.3,aa.x));
-      glazed*=clamp(min(p.x-side,span.x-side-p.x)/aa.x+.5,0.,1.)*clamp((inner.y-p.y)/aa.y+.5,0.,1.);
+      glazed*=bare*step(vPart,.5)*clamp(min(p.x-side,span.x-side-p.x)/aa.x+.5,0.,1.)*clamp((inner.y-p.y)/aa.y+.5,0.,1.);
       vec2 sheet=vec2(mod(kind,2.),floor(kind*.5));
       vec3 view=normalize(vEye);
       float away=length(vEye);
@@ -342,82 +403,39 @@ export function facadeMaterial(){
         vec3 world=cameraPosition-vEye;
         float pool=texture2D(grains,world.xz/31.).r,grit=texture2D(grains,world.xz/5.).b;
         surface=mix(vec3(.22,.25,.23),vec3(.36,.36,.35),variant)*(.6+.6*pool+.12*(grit-.5))*exposure;
-      }else if(span.y<2.||span.x<.95)surface=steel*exposure*.8;
+        if(vPart>.5)surface=(vPart<1.5?steel:vec3(.42,.44,.45))*exposure;
+      }else if(vPart>.5)surface=rooftop(p,span,aa,seed,variant,steel,exposure,dusk+night*1.3);
+      else if(span.y<2.||span.x<.95)surface=steel*exposure*.8;
       diffuseColor.rgb=surface;
     `)
   }
   return material
 }
 
-// Indexed quads keep adjacent bays on a single face. Structural details
-// on the roof are limited to taller buildings; no meshes per window.
-export function cityGeometry(data){
-  const chunks=new Map()
-  for(const row of data){
-    const height=row[0]
-    if(height<=11)continue
-    const x=row[1],z=row[2],key=Math.floor(x/260)+','+Math.floor(z/260)
-    if(!chunks.has(key))chunks.set(key,{p:[],n:[],uv:[],panel:[],index:[]})
-    const {p,n,uv,panel,index}=chunks.get(key)
-    const seed=Math.abs(Math.sin(x*6.81+z*.76))
-    const vertices=[]
-    let cx=0,cz=0
-    for(let i=1;i<row.length;i+=2){
-      vertices.push([row[i],row[i+1]])
-      cx+=row[i];cz+=row[i+1]
-    }
-    cx/=vertices.length;cz/=vertices.length
-    // A face runs between real corners. Collinear splits and the facets of
-    // curved walls share one run, so only its two ends get a blank margin.
-    function runs(ring){
-      const edges=ring.map(([a,b],i)=>{
-        const [c,d]=ring[(i+1)%ring.length]
-        return {a,b,c,d,w:Math.hypot(c-a,d-b)}
-      }).filter(e=>e.w>=.01)
-      const sharp=(e,f)=>((e.c-e.a)*(f.c-f.a)+(e.d-e.b)*(f.d-f.b))/(e.w*f.w)<.86
-      const first=Math.max(0,edges.findIndex((e,i)=>sharp(edges.at(i-1),e)))
-      let run
-      for(let k=0;k<edges.length;k++){
-        const e=edges[(first+k)%edges.length]
-        if(!k||sharp(edges[(first+k-1)%edges.length],e))run={length:0}
-        e.run=run;e.from=run.length;run.length+=e.w
+// Railings and hoarding frames: steel bars with nothing between them. They
+// have a material of their own, as cutting holes slows down solid walls.
+export function frameMaterial(){
+  const material=new T.MeshBasicMaterial({side:T.DoubleSide,color:0x8c9299})
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.sunRain=light
+    shader.vertexShader='attribute vec3 panel;varying vec4 vBar;varying float vAway;\n'+shader.vertexShader.replace('#include <uv_vertex>',`
+      vBar=vec4(uv*panel.xy,panel.xy);vAway=distance(cameraPosition,(modelMatrix*vec4(position,1.)).xyz);`)
+    shader.fragmentShader='varying vec4 vBar;varying float vAway;uniform vec2 sunRain;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      if(vAway>230.)discard;
+      vec2 p=vBar.xy,aa=fwidth(p)*.55,span=vBar.zw;
+      vec2 thick=max(vec2(span.y<1.5?.022:.06),aa);
+      bool bar;
+      if(span.y<1.5){
+        // Railing: posts and three rails.
+        bar=abs(fract(p.x/1.5+.5)-.5)*1.5<thick.x||abs(fract(p.y/span.y*2.+.5)-.5)*span.y*.5<thick.y;
+      }else{
+        float size=span.y/max(1.,floor(span.y/2.+.5));
+        vec2 q=vec2(p.x/2.1,p.y/size),f=fract(q);
+        float brace=min(abs(f.x-f.y),abs(f.x+f.y-1.))*1.4;
+        bar=abs(fract(q.x+.5)-.5)*2.1<thick.x||abs(fract(q.y+.5)-.5)*size<thick.y||brace<max(thick.x,thick.y)*.7;
       }
-      return edges
-    }
-    function prism(ring,base,h){
-      const top=base+h
-      let start=p.length/3
-      for(let i=0;i<ring.length;i++){
-        const [a,b]=ring[i]
-        p.push(a,top,b);n.push(0,127,0);uv.push(0,0);panel.push(1,1,seed)
-        if(i>=2)index.push(start,start+i-1,start+i)
-      }
-      for(const {a,b,c,d,w,run,from} of runs(ring)){
-        const dx=c-a,dz=d-b
-        start=p.length/3
-        p.push(a,base,b,c,base,d,c,top,d,a,top,b)
-        const u=from/run.length*65535,v=(from+w)/run.length*65535
-        uv.push(u,0,v,0,v,65535,u,65535)
-        const nx=Math.round(127*dz/w),nz=Math.round(-127*dx/w)
-        for(let k=0;k<4;k++){n.push(nx,0,nz);panel.push(run.length,h,seed)}
-        index.push(start,start+1,start+2,start,start+2,start+3)
-      }
-    }
-    prism(vertices,-15,height)
-    if(height>37){
-      const inset=scale=>vertices.map(([a,b])=>[cx+(a-cx)*scale,cz+(b-cz)*scale])
-      prism(inset(1.018),height-15.24,.63)
-      if(seed>.34)prism(inset(.39),height-14.62,1.7)
-    }
+      if(!bar)discard;
+      diffuseColor.rgb*=.10+.85*sunRain.x;`)
   }
-  return Array.from(chunks.values(),({p,n,uv,panel,index})=>{
-    const g=new T.BufferGeometry()
-    g.setIndex(index)
-    g.setAttribute('position',new T.Float32BufferAttribute(p,3))
-    g.setAttribute('normal',new T.Int8BufferAttribute(n,3,true))
-    g.setAttribute('uv',new T.Uint16BufferAttribute(uv,2,true))
-    g.setAttribute('panel',new T.Float32BufferAttribute(panel,3))
-    g.computeBoundingSphere()
-    return g
-  })
+  return material
 }
