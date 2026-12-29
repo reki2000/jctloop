@@ -11,6 +11,11 @@ import {roadGroups,junctions,sights,approachStart,directionName} from './courses
 const roads=buildRoadMap(JSON.parse(readFileSync('data/network.json')))
 const find=code=>roads.find(r=>r.code===code)
 const listed=roadGroups.flatMap(g=>g.roads.map(r=>r[0]))
+for(const code of ['C3','C4','C4E']){
+ assert(listed.includes(code))
+ assert.equal(directionName(code,false)[0],'外回り')
+ assert.equal(directionName(code,true)[0],'内回り')
+}
 assert.equal(new Set(listed).size,listed.length,'a road is listed twice')
 for(const code of [...listed,...Object.keys(sights)])assert(find(code),code)
 for(const [code,rows] of Object.entries(sights))for(const [,,m] of rows)assert(m<(find(code).path.length-1)*25)
@@ -19,7 +24,7 @@ for(const [name,,list] of junctions)for(const a of list){
  const road=find(a[0]),length=(road.path.length-1)*25,start=approachStart(road,name,a)
  assert(start>=0&&start<length-500,name+' '+a[0])
  // The branch must still lie ahead of the start, within a short drive.
- const at=road.ev.find(e=>e[1]===name+'JCT')?.[0]
+ const at=road.ev.find(e=>e[1].replace('/IC','')===name+'JCT')?.[0]
  if(at===undefined)continue
  const ahead=(a[1]?length-at:at)-start,ring=['C1','C2'].includes(a[0])
  assert((ring?(ahead+length)%length:ahead)<2700,name+' '+a[0]+' '+ahead)

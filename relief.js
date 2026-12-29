@@ -4,7 +4,7 @@ import {natural} from './grain.js'
 import {elevation} from './routes.js'
 import {westernSites} from './western-junctions.js'
 
-const country=new Set(['E1','E1A','E1AW','E1AI','E69','E52','E19','NS','E1M','E2A','E3',
+const country=new Set(['C3','C4','C4E','E1','E1A','E1AW','E1AI','E69','E52','E19','NS','E1M','E2A','E3',
  ...westernSites.map(s=>Object.keys(s.ends)[0].slice(0,-1))])
 const land=natural(new T.MeshLambertMaterial({color:0x73915e}),'forest')
 export const mapped=code=>country.has(code)
@@ -28,17 +28,18 @@ export function* terrain({track,at,L,fork},west){
    limit[index]=Math.min(limit[index],y-9+Math.max(0,d-85)*.55)
   }
  }
- const positions=[],faces=[],sea=[]
+ const positions=[],faces=[],sea=[],wet=new Uint8Array(width*rows)
  for(let j=0;j<rows;j++){
   if(!(j%12))yield
   for(let i=0;i<width;i++){
    const x=x0+i*step,z=z0+j*step,k=j*width+i,h=elevation(x,z,west)
+   wet[k]=h<0
    const y=h<0?-13.9:Math.min(-10.1+.28*h,limit[k])
    positions.push(x,y,z)
    if(!i||!j)continue
    const a=k-width-1,b=k-width,c=k-1
    faces.push(a,c,b,b,c,k)
-   if([a,b,c,k].some(n=>positions[n*3+1]<-12))sea.push(a,c,b,b,c,k)
+   if([a,b,c,k].some(n=>wet[n]))sea.push(a,c,b,b,c,k)
   }
  }
  function mesh(indices,mat,vertices){

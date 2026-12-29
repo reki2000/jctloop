@@ -29,8 +29,11 @@ export const roadGroups=[
   ['7','両国','京葉道路','Ryogoku','Keiyo Road'],
   ['9','箱崎','辰巳','Hakozaki','Tatsumi'],
   ['S1','江北','川口','Kohoku','Kawaguchi']]},
- {ja:'外環・湾岸・神奈川',en:'Gaikan, bay area and Kanagawa',roads:[
+ {ja:'外環・圏央道',en:'Gaikan and Ken-O',roads:[
   ['C3','大泉','高谷','Oizumi','Koya','美女木・川口・三郷・京葉','Bijogi · Kawaguchi · Misato · Keiyo'],
+  ['C4','茅ヶ崎','多古','Chigasaki','Tako','海老名・八王子・鶴ヶ島・久喜白岡・つくば・大栄','Ebina · Hachioji · Tsurugashima · Kuki-Shiraoka · Tsukuba · Taiei'],
+  ['C4E','松尾横芝','木更津','Matsuo-Yokoshiba','Kisarazu','東金','Togane']]},
+ {ja:'湾岸・神奈川',en:'Bay area and Kanagawa',roads:[
   ['11','芝浦','有明','Shibaura','Ariake','レインボーブリッジ','Rainbow Bridge'],
   ['B','並木','高谷','Namiki','Koya','ベイブリッジ・つばさ橋・お台場・浦安','Bay Bridge · Tsubasa Bridge · Odaiba · Urayasu'],
   ['CA','川崎浮島','木更津','Kawasaki-Ukishima','Kisarazu','海ほたる','Umihotaru'],
@@ -53,13 +56,13 @@ export const sights={
 // Approaches to each junction: road, reversed, where it leads, and the start
 // when the usual distance before the junction does not fit.
 export const junctions=[
- ...['aoba','ebina','isehara','gotemba','shimizu','mikkabi','toyota','nisshin','komaki','shinShimizu','ebinaminami',...westernSites.map(s=>s.id)].map(id=>{
+ ...['oizumi','bijogi','kawaguchi','misato','chigasaki','hachioji','tsurugashima','kuki','tsukuba','taiei','togane','kisarazu','aoba','ebina','isehara','gotemba','shimizu','mikkabi','toyota','nisshin','komaki','shinShimizu','ebinaminami',...westernSites.map(s=>s.id)].map(id=>{
   const {name,english,exits,ends,panels}=interchanges.find(site=>site.id===id)
   const ways=Object.entries({...exits,...ends}).map(([key,targets])=>{
    const to=i=>targets.map(t=>panels[t][i].trim()).join(' / ')
    return [key.slice(0,-1),key.endsWith('-'),to(1),to(2)]
   })
-  const names={ebinaminami:'Ebina-Minami',aoba:'Yokohama-Aoba',shinShimizu:'Shin-Shimizu'}
+  const names={kuki:'Kuki-Shiraoka',ebinaminami:'Ebina-Minami',aoba:'Yokohama-Aoba',shinShimizu:'Shin-Shimizu'}
   return [name.slice(0,-3),english||names[id]||id[0].toUpperCase()+id.slice(1),ways]
  }),
  ['竹橋','Takebashi',[['C1',false,'池袋・神田橋','Ikebukuro / Kandabashi'],['C1',true,'池袋・三宅坂','Ikebukuro / Miyakezaka'],['5',true,'銀座・新宿','Ginza / Shinjuku']]],
@@ -93,7 +96,7 @@ export const junctions=[
 
 export function directionName(code,reverse){
  const [out,back]=code==='C1'||code==='C2'?[['内回り','Inner'],['外回り','Outer']]:
-  code==='C3'?[['外回り','Outer'],['内回り','Inner']]:
+  ['C3','C4','C4E'].includes(code)?[['外回り','Outer'],['内回り','Inner']]:
   code==='B'?[['東行き','Eastbound'],['西行き','Westbound']]:[['下り','Outbound'],['上り','Inbound']]
  return reverse?back:out
 }
@@ -103,7 +106,7 @@ export function directionName(code,reverse){
 export function approachStart(road,name,[,reverse,,,start]){
  const total=(road.path.length-1)*25
  if(start>0)return start
- const at=road.ev.find(e=>e[1]===name+'JCT')?.[0]
+ const at=road.ev.find(e=>e[1].replace('/IC','')===name+'JCT')?.[0]
  if(at===undefined)throw Error(name+'JCT is not on '+road.code)
  // Edobashi stands at both ends of its loop and at the foot of Route 6.
  const station=reverse?total-at:name==='江戸橋'&&start&&road.code==='C1'?total:at
