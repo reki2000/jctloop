@@ -72,52 +72,52 @@ export function rooftop(ring,height,seed){
   const mast=(u,v,from,tall)=>put(u,v,.11,.11,from,tall,finish.wall)
   if(height>60){
     // Cooling towers and lift motors of a tower hide behind one tall screen.
-    const crown=r(1)<.68&&inset(ring,1.3),tall=4.2+3.2*r(2)
+    const crown=r(1)<.68&&inset(ring,1.3),tall=2.2+1.3*r(2)
     if(crown){
-      parts.push([crown,0,tall,finish.louvre],[inset(ring,1.7)??crown,tall,1.1,finish.frame])
-      if(r(3)<.5)put((r(4)-.5)*w*.4,0,w*.22,l*.3,tall,2.4,finish.wall)
+      parts.push([crown,0,tall,finish.louvre],[inset(ring,1.7)??crown,tall,.8,finish.frame])
+      if(r(3)<.5)put((r(4)-.5)*w*.4,0,w*.22,l*.3,tall,1.1,finish.wall)
     }else{
       put(0,0,w*.72,l*.66,0,tall,finish.louvre)
-      put((r(4)-.5)*w*.3,0,w*.26,l*.4,tall,2.6,finish.wall)
+      put((r(4)-.5)*w*.3,0,w*.26,l*.4,tall,1.1,finish.wall)
     }
-    mast((r(5)-.5)*w*.3,(r(6)-.5)*l*.3,tall,4+5*r(7))
+    mast((r(5)-.5)*w*.3,(r(6)-.5)*l*.3,tall,2.5+2*r(7))
     return parts
   }
   // The top floor steps back where a street limits the height of the front.
   let floor=0,W=w,L=l
-  if(kind&&height>14&&height<42&&w>10&&l>8&&r(8)<.24){
-    W=w-2.4;L=l-3.2;floor=3.4
+  if(kind&&height>14&&height<42&&w>10&&l>8&&r(8)<.12){
+    W=w-2.4;L=l-3.2;floor=3
     put(0,0,W,L,0,floor,finish.windows)
   }
   const end=r(9)<.5?-1:1,front=r(10)<.5?-1:1
-  const board=!floor&&height>12&&height<42&&w>8&&l>5&&r(11)<.17
+  const board=!floor&&height>12&&height<42&&w>8&&l>5&&r(11)<.1
   // Up to an eighth of the building area may stand above the height limit.
   let shaft=0
   if(height>13||w*l>90){
     const size=Math.min(w*l/8,46)
     const deep=Math.min(L*.72,Math.max(2.4,Math.sqrt(size)*(.9+.5*r(12)))),wide=Math.min(W*.42,Math.max(2.2,size/deep))
-    const u=end*(W/2-wide/2-.2),v=(board?-front:(r(13)<.6?front:0))*(L/2-deep/2-.2),tall=height>24&&r(14)<.5?5.4:3.1
+    const u=end*(W/2-wide/2-.2),v=(board?-front:(r(13)<.6?front:0))*(L/2-deep/2-.2),tall=floor?1.3:height>24&&r(14)<.35?2.9:2.2
     shaft=wide
     put(u,v,wide,deep,floor,tall,finish.wall)
-    if(r(15)<(kind===1?.5:.22)&&deep>2.5){
-      put(u,v,1.7,1.7,floor+tall,.6,finish.plant)
-      put(u,v,2.1,2.1,floor+tall+.6,1.9,finish.tank)
-    }else if(r(16)<.42)mast(u,v,floor+tall,2.4+3*r(17))
+    if(r(15)<(kind===1?.3:.12)&&deep>2.5&&!floor){
+      put(u,v,1.4,1.4,tall,.25,finish.plant)
+      put(u,v,1.8,1.8,tall+.25,1.1,finish.tank)
+    }else if(r(16)<.3)mast(u,v,floor+tall,1.5+1.5*r(17))
   }
   const free=W-shaft-2.4,middle=-end*(shaft+.8)/2
   if(free>3){
-    if((kind===0||kind===2)&&L>7&&W*L>130)put(middle,0,free*(.55+.3*r(18)),L*(.4+.25*r(19)),floor,2.2+1.3*r(20),finish.louvre)
+    if((kind===0||kind===2)&&L>7&&W*L>130)put(middle,0,free*(.55+.3*r(18)),L*(.4+.25*r(19)),floor,1.5+.4*r(20),finish.louvre)
     else{
       const units=Math.max(1,Math.round(Math.min(free,3+7*r(21))/1.35))*1.35,row=board?-front*L*.12:0
-      put(middle,row-1.1,units,.85,floor,1.55,finish.plant)
-      if(L>7&&r(22)<.55)put(middle,row+1.3,units*.6,.85,floor,1.55,finish.plant)
+      put(middle,row-1.1,units,.85,floor,1.3,finish.plant)
+      if(L>7&&r(22)<.55)put(middle,row+1.3,units*.6,.85,floor,1.3,finish.plant)
     }
   }
   if(board){
-    const wide=Math.min(w*.88,12.5),tall=wide*.44,v=front*(l/2-.35)
-    put(0,v-front*.45,wide*.96,.7,0,1.9+tall*.94,finish.frame)
-    put(0,v,wide,.22,1.9,tall,finish.hoarding)
-    put(0,v-front*.17,wide,.1,1.9,tall,finish.wall) // its plain back
+    const wide=Math.min(w*.8,8),tall=wide*.42,v=front*(l/2-.35)
+    put(0,v-front*.45,wide*.96,.7,0,1.2+tall*.94,finish.frame)
+    put(0,v,wide,.22,1.2,tall,finish.hoarding)
+    put(0,v-front*.17,wide,.1,1.2,tall,finish.wall) // its plain back
   }else if(!floor&&height<45&&r(23)<(kind===1?.55:.25)){
     const rail=inset(ring,.16)
     if(rail)parts.push([rail,1,.75,finish.frame])
