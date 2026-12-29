@@ -235,7 +235,7 @@ C2と湾岸線の大井から葛西の共用部では、同じ地点でも路線
 
 ## 配布とライセンス
 
-[GitHub Pages](https://reki2000.github.io/jctloop/) では gh-pages のルートを配信します。更新時は `npm run build` で作った dist の内容を置き換えます。読める元データは `data/*.json` にあり、開発時とビルド時に `pack.js` が小さい `.bin` に変換します。自作コードは [MIT](LICENSE) です。[地図・音源の出典と個別条件](public/NOTICE.txt) を確認してください。
+[GitHub Pages](https://reki2000.github.io/jctloop/)  は gh-pages のルートを配信します。[GitHub Actions](https://github.com/reki2000/jctloop/actions/workflows/build.yml) では main 宛てのプルリクエストと main の更新時に Node.js 24 で `npm ci`、`npm test`、`npm run build` を実行します。手動実行には Run workflow を使います。成功した実行の Artifacts から `jctloop-dist` を14日間ダウンロードできます。公開時は別途 gh-pages の配信ファイルを成果物の内容で更新します。読める元データは `data/*.json` にあり、開発時とビルド時に `pack.js` が小さい `.bin` に変換します。自作コードは [MIT](LICENSE) です。[地図・音源の出典と個別条件](public/NOTICE.txt) を確認してください。
 
 追加コースは2023年の道路と駅のデータを基に、一部を地理院ベクトルタイルで補いました。方向や支線を区別する内部コードがあります。東京23区の建物は約4.2万棟を簡略化しました。駅名の英字表記は一部自動変換です。新コースの音楽は24曲を基に路線別の旋律・打楽器を重ねています。
 
