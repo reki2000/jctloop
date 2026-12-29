@@ -6,9 +6,12 @@ import {dimensions} from './fleet.js'
 const markers=[[430,'分岐JCT','JCT','E1'],[1200,'東京IC 出入口','Tokyo IC','E1'],[2400,'休憩PA','PA','rest'],[3200,'A 出口','Exit','1'],[3700,'B 入口','Entry','1']]
 const {ramps}=junctions(markers,4600,true)
 const routes=itineraries(ramps)
-assert.equal(routes.length,4)
+assert.equal(routes.length,5)
+assert.equal(routes[0].b,null)
+assert.equal(routes[1].a,null)
+assert.equal(routes[1].start-routes[0].end,50)
 assert.equal(itineraries(ramps,[[900,2800]]).length,2)
-assert.deepEqual(routes.map(r=>r.gates.length),[2,0,1,1])
+assert.deepEqual(routes.map(r=>r.gates.length),[1,1,0,1,1])
 for(const extra of [0,3.5,7]){
  const car={x:-2}
  for(const trip of routes){
@@ -44,7 +47,7 @@ for(const auto of [true,false])for(const speed of [18,35,70,150]){
    }
   })
  }
- if(auto&&speed<=70)assert.equal(seen.size,4)
+ if(auto&&speed<=70)assert.deepEqual([...seen].sort(),speed===18?[1,2,3,4]:[0,1,2,3,4])
  if(speed<=35)assert(toll>0)
  console.log({auto,speed,seen:[...seen],toll})
 }

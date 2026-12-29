@@ -122,3 +122,8 @@ for(const outer of [true,false])for(const side of [-1,0,1]){
  for(const label of expected)assert(labels.includes(label))
  assert.deepEqual(angles,side?[outer?side*.46:Math.PI]:[])
 }
+
+// The rotary owns 601/602. A second generic ramp intersects its exit.
+const hako=junctions([[900,'601/602 箱崎 出入口','Hakozaki','6M',0,'','',null,null,'both']],2400,false)
+assert.equal(hako.ramps.length,0)
+assert(hako.boards.some(b=>b.j.includes('箱崎')))

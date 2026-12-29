@@ -7,7 +7,7 @@ import {wallLining,ceiling} from './tunnel-lining.js'
 // Widths, structures and portals are scenic models, not survey drawings.
 // The network and the long drive were projected with slightly different
 // east-west scales. Interpolate between shared N06-23 interchange anchors.
-const anchors=[[0,0],[34050,33900],[40200,40050],[83850,83425],[88950,88500],[146625,145900],[162150,161350]]
+const anchors=[[0,0],[34050,33900],[40200,40050],[83850,83425],[88950,88500],[146625,145900],[162150,161350],[346700,345900]]
 const crossings=[
   [3365,510,'多摩川','Tama River'],[13108,150,'鶴見川','Tsurumi River'],
   [34450,560,'相模川','Sagami River'],[60650,380,'酒匂川','Sakawa River'],

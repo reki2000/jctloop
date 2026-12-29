@@ -11,8 +11,8 @@ const V=T.Vector3,up=new V(0,1,0),{line:edgeLine,lineWidth,half}=carriageway
 // painted gore and crash cushion between both legs.
 export function* gore(plan){
  const {track,origin,L,at,level,correction,fork,split,edge,outerExit,exitOffset,junctionTraits,o,piece,lamps,walls}=plan
- if(!fork||split< -300||split>=L+50)return
- const samples=fork.path.slice(0,13)
+ if(!fork||fork.passed||split< -300||split>=L+50)return
+ const samples=fork.path
  // Legs that cross again soon after the nose need their height sooner.
  const gap=(i,j)=>{const p=at(split+i*25);return Math.hypot(samples[j][0]-p.x,samples[j][1]-p.z)}
  const crossing=samples.length>9&&[5,6,7,8,9].some(i=>[i-1,i,i+1].some(j=>gap(i,j)<9&&gap(3,3)>8))

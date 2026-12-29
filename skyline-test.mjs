@@ -64,7 +64,14 @@ import {rotaryParking} from './hakozaki.js'
 const network=buildRoadMap(roads)
 const links=hakozakiLinks(network)
 assert.equal(links.length,3)
-for(const {path,access} of links.flatMap(r=>r.access.options)){
+for(const {path,access,over} of links.flatMap(r=>r.access.options)){
+ // Check the ends as well as the centre of each visible overhead slab.
+ const drive=new T.CatmullRomCurve3(path.map(([x,z,h])=>new T.Vector3(x,h*.28,z)))
+ const road=drive.getPoints((path.length-1)*10)
+ for(const {a,b} of over)for(const t of [0,.25,.5,.75,1]){
+  const [x,y,z]=a.map((v,k)=>v+t*(b[k]-v))
+  assert(!road.some(p=>Math.abs(p.y-y)<4&&Math.hypot(p.x-x,p.z-z)<10.5))
+ }
  const {src,dest,enter,leave,merge,shift,signs}=access
  for(const [station,road] of [[275,src],[merge,dest]]){
   for(const delta of [-1,0,1])assert.deepEqual(path[station/25+delta],road.point(delta))

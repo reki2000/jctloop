@@ -1,3 +1,4 @@
+import {onOtherLeg} from './fork-width.js'
 import {tex,glow} from './kit.js'
 import {scene,cam,shadeCar} from './stage.js'
 import {carriageway} from './cross-section.js'
@@ -46,6 +47,7 @@ export function drawTraffic(track,own,{d,v,brake,traffic,day,wet,elapsed,dt,loca
   const t=traffic[i]
   if(!t){r.visible=false;return}
   r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
+  if(track.fork?.passed&&t.d<track.split+300&&onOtherLeg(track.fork,t.x,i))r.visible=false
   if(!r.visible)return
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))
   r.position.copy(place(t.d,t.x,.035+(t.y||0),i))

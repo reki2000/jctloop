@@ -67,7 +67,7 @@ function* structure(plan){
 function select(active,link,split){
  const {fork,choice,at,L,base,branchPoint}=active
  const merge=choice?.only&&choice.seam&&choice.left===link&&choice.at-base===split
- const branch=fork&&branchPoint&&fork.at-base===split&&fork.section===link.section&&link.side
+ const branch=fork&&branchPoint&&fork.at-base===split&&fork.section===link.section&&fork.paths===link.paths&&link.side
  if(!merge&&!branch)return false
  const other=branch&&link.side!==fork.side
  if(split<0||split+225>L||

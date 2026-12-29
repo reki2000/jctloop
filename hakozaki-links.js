@@ -20,15 +20,22 @@ function overhead(roads,path){
    for(let i=from/25;i<to/25;i++)pieces.push({a:point(i),b:point(i+1),i})
   }
  }
- const below=[...path,...Array.from({length:32},(_,i)=>rotaryPoint(i*25))]
- const along=below.flatMap(([x,z,h],i)=>{
-  const n=path[i+1]
-  return i<path.length-1?[[x,h*.28,z],[(x+n[0])/2,(h+n[2])*.14,(z+n[1])/2]]:[[x,h*.28,z]]
- })
+ // Test the entire beam against the driven spline. A midpoint check
+ // misses the end of a 25 m slab cutting across a curved exit.
+ const curve=new CatmullRomCurve3(path.map(([x,z,h])=>new Vector3(x,h*.28,z)))
+ const along=curve.getPoints((path.length-1)*10).map(p=>p.toArray())
+ for(let i=0;i<800;i+=2){
+  const [x,z,h]=rotaryPoint(i)
+  along.push([x,h*.28,z])
+ }
  const middle=({a,b})=>a.map((v,k)=>(v+b[k])/2)
- const kept=pieces.filter(p=>{
-  const [x,y,z]=middle(p)
-  return !along.some(q=>Math.hypot(q[0]-x,q[2]-z)<11&&Math.abs(q[1]-y)<4.4)
+ const kept=pieces.filter(({a,b})=>{
+  const dx=b[0]-a[0],dz=b[2]-a[2],length2=dx*dx+dz*dz
+  return !along.some(([x,y,z])=>{
+   const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/length2))
+   return Math.abs(y-a[1]-t*(b[1]-a[1]))<4.5&&
+    Math.hypot(x-a[0]-t*dx,z-a[2]-t*dz)<11.5
+  })
  })
  const centres=kept.map(middle)
  for(const [n,p] of kept.entries()){

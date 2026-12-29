@@ -1,3 +1,4 @@
+import {bindForkPaths} from './fork-paths.js'
 import {interchanges,continuations} from './movements-data.js'
 import {sweep,flyover} from './sweep.js'
 
@@ -53,7 +54,7 @@ export function buildMovements(network,fits,plan,sites=interchanges,ends=continu
   const {left,right,only,signs}=parts
   const f={section,...label(src),rid:src.rid,rev:src.rev,at:at*25,signs,shared:false,only:!!only,closed:false,generated:true,
    shift:movementSections[section].shift,lead:movementSections[section].lead??740,seam:!!only||!!(left&&right),side:right?1:-1,...parts}
-  for(const [a,b] of [[left,right],[right,left]])if(a)a.alt=b?b.path.slice(b.start/25,b.start/25+13):src.path.slice(at,at+13)
+  bindForkPaths(f,src.path,at)
   return forks[key]=f
  }
  const say=([route,ja])=>route+' '+ja,tell=([route,,en])=>route+' '+en

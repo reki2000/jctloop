@@ -14,7 +14,9 @@
 const c3West=['C3','大泉　関越道','Oizumi   Kan-etsu'],c3East=['C3','高谷　常磐道','Koya   Joban']
 const bayEast=['B','空港中央　東京','Haneda Airport   Tokyo'],baySouth=['B','幸浦　横横道路','Sachiura   Yokosuka']
 const k1North=['K1','羽田　東京','Haneda   Tokyo'],k1South=['K1','横浜公園　狩場','Yokohama-koen   Kariba']
+import {tomeiSites} from './tomei-junctions.js'
 export const interchanges=[
+ ...tomeiSites,
  {id:'kasai',name:'葛西JCT',wide:true,exits:{'C2-':['B+'],'C2+':['C2+'],'B+':['C2+'],'B-':['C2+']},
   // The ring turns north here, and straight on is the Bayshore.
   joins:[['C2+','B+'],['C2-','C2-']],

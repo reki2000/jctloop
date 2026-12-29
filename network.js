@@ -8,7 +8,7 @@ import {interchanges,junction,rampType} from './interchanges.js'
 const [rows,towers]=await Promise.all(['network','towers'].map(load))
 export const network=buildRoadMap(rows)
 export const buildings=cityMap(network,towers)
-export const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
+export const label=r=>({E14T:'E14',E14K:'E14',E1AW:'E1A',E1AI:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)
 for(const r of network){
  const extra=interchanges[r.code]||[]
  r.ev=r.ev.filter(e=>!extra.some(a=>a[1]===e[1]))
@@ -38,7 +38,7 @@ export function prepare(i,rev,paths,names,lessons,stops){
  if(r===rotary)return rotaryEvents()
  if(r.access)return r.access.signs.map(e=>e.slice())
  return r.ev.filter(row=>access(r,row,rev)).map(([d,j,e,x,z,s,a,rail,m,b,ramps])=>{
- const n=stops.push([x/3,z/3,s,a])-1
+ const n=s?stops.push([x/3,z/3,s,a])-1:null
  const dirs=['東','南東','南','南西','西','北西','北','北東'],eng=['E','SE','S','SW','W','NW','N','NE']
  const kind=rampType(r,j,d,rev,ramps)
  const branch=junction(r,j,network,label)

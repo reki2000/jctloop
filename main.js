@@ -305,7 +305,12 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
    const next=pending[0]
    junctionDeadline=junctionHandoffDeadline(link?.start??0,handoff,next.at)
    requestSection(handoff,next,forkView(next))
-  }else requestSection(handoff)
+  }else{
+   // The original mesh has already carried us beyond the nose. Keep
+   // the selected deck profile without rebuilding the opposite leg.
+   if(visibleFork)visibleFork={...visibleFork,passed:true}
+   requestSection(handoff)
+  }
  }else section(d,false,preparedRotary)
  guidance.at(-1)[0]=L
  if(choice?.path||[choice,...pending].some(f=>f?.seam))guidance.pop() // Both directions continue beyond this course boundary.

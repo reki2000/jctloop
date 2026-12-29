@@ -68,3 +68,18 @@ for(const f of Object.values(forks))for(const leg of [f.left,f.right])if(leg&&!l
  if(next)assert(activate(next)>leg.start-200,`${f.name} then ${next.name} ${leg.start} ${next.at}`)
 }
 console.log(count+' movements at '+interchanges.length+' junctions and '+continuations.length+' road ends passed')
+
+import {forkView} from './fork-width.js'
+const tomei=roads.find(r=>r.code==='E1')
+const sites=tomei.ev.filter(e=>e[1].endsWith('JCT')).map(e=>e[1])
+assert.deepEqual(sites,['横浜青葉','海老名','伊勢原','御殿場','清水','三ヶ日','豊田','日進','小牧'].map(n=>n+'JCT'))
+for(const name of sites)assert(Object.values(forks).some(f=>roads[f.rid]===tomei&&f.name===name&&f.left))
+for(const f of Object.values(forks))if(!f.only){
+ const view=forkView(f)
+ for(const leg of [f.left,f.right])if(leg){
+  const after=forkView(null,leg)
+  assert.equal(view.paths,after.paths)
+  assert.equal(after.path,leg.alt)
+  assert.equal(after.paths[leg===f.left?'left':'right'][0],leg.path[leg.start/25])
+ }
+}

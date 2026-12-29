@@ -56,7 +56,7 @@ const network={
  C3:rows('5.1/新倉/Niikura'),
  C4:rows('17.3/厚木/Atsugi 67.4/狭山/Sayama 99.2/菖蒲/Shobu 175.1/江戸崎/Edosaki'),
  C4E:rows('43.8/高滝湖/Takatakiko'),
- E1:tomei,
+ E1:west.filter(([m])=>m<346700).map(([m,...row])=>[m>162150?m-800:m,...row]),
  E1AW:rows('26.3/駿河湾沼津SA/Surugawan-Numazu 57.5/清水/Shimizu'),
  E4:rows('15.6/蓮田SA/Hasuda 40.6/羽生/Hanyu 57.9/佐野SA/Sano 79.3/都賀西方/Tsuga-Nishikata 99.3/大谷/Oya 111/上河内SA/Kamikawachi 127.8/矢板北/Yaita-Kita 141.6/黒磯/Kuroiso 161/那須高原SA/Nasu-Kogen'),
  E6:rows('15.5/守谷SA/Moriya 36.1/谷田部東/Yatabe-Higashi 50.4/千代田/Chiyoda 63.2/美野里/Minori 72.9/友部SA/Tomobe 85.5/田野/Tano 101.9/東海/Tokai 117.8/日立中央/Hitachi-Chuo 136.8/中郷SA/Nakago 150.5/関本/Sekimoto 169.4/湯ノ岳/Yunotake'),

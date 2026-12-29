@@ -1,3 +1,4 @@
+import {bindForkPaths} from './fork-paths.js'
 import {records,takebashiRecords,kandaRecords,sections} from './junction-data.js'
 import {join,ramp,turnInto,moveBeside} from './connectors.js'
 import {ohashiLoop} from './ohashi.js'
@@ -73,9 +74,7 @@ export function compose(network,table){
    if(!spec)continue
    fork[dir]={...fit(spec,src,key),section,name:record.legName||record.name,side,shared,only:!!only,shift:traits.shift}
   }
-  for(const [leg,other] of [[fork.left,fork.right],[fork.right,fork.left]]){
-   if(leg)leg.alt=other?other.path.slice(other.start/25,other.start/25+13):src.path.slice(src.index,src.index+13)
-  }
+  bindForkPaths(fork,src.path,src.index)
   if(record.followsLeft){
    // The approach itself ends here, so finish it along the left leg.
    const j=fork.left.start/25,n=src.path.length-src.index
