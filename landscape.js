@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {add,flat,tex,cube} from './kit.js'
 import {cell} from './city-map.js'
-import {sites} from './landmarks.js'
+import {overlapsLandmark} from './landmark-data.js'
 import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {crossSection} from './ramp-traffic.js'
 import {carriageway} from './cross-section.js'
@@ -52,7 +52,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  const random=n=>.5+.5*sin(n*47.682+sin(n*1.31)*509)
  const lots=blocks()
  function apartment(x,base,z,w,h,l){
-   if(net&&sites.some(([,,a,b])=>Math.abs(x-a)<w/2+32&&Math.abs(z-b)<l/2+26))return
+   if(net&&overlapsLandmark(x,z,w,l))return
    lots.add([[x-w/2,z-l/2],[x+w/2,z-l/2],[x+w/2,z+l/2],[x-w/2,z+l/2]],base,h)
  }
  if(hakoAccess&&nearby(hakoAccess.src.start,300)){

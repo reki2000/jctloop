@@ -15,9 +15,10 @@ export const roadGroups=[
   ['7','両国','京葉道路','Ryogoku','Keiyo Road'],
   ['9','箱崎','辰巳','Hakozaki','Tatsumi'],
   ['S1','江北','川口','Kohoku','Kawaguchi']]},
- {ja:'湾岸・神奈川',en:'Bay area and Kanagawa',roads:[
+ {ja:'外環・湾岸・神奈川',en:'Gaikan, bay area and Kanagawa',roads:[
+  ['C3','大泉','高谷','Oizumi','Koya','美女木・川口・三郷・京葉','Bijogi · Kawaguchi · Misato · Keiyo'],
   ['11','芝浦','有明','Shibaura','Ariake','レインボーブリッジ','Rainbow Bridge'],
-  ['B','並木','高谷','Namiki','Koya','ベイブリッジ・つばさ橋・お台場','Bay Bridge · Tsubasa Bridge · Odaiba'],
+  ['B','並木','高谷','Namiki','Koya','ベイブリッジ・つばさ橋・お台場・浦安','Bay Bridge · Tsubasa Bridge · Odaiba · Urayasu'],
   ['CA','川崎浮島','木更津','Kawasaki-Ukishima','Kisarazu','海ほたる','Umihotaru'],
   ['K1','羽田','石川町','Haneda','Ishikawacho'],
   ['K3','本牧','狩場','Honmoku','Kariba'],
@@ -54,6 +55,8 @@ export const junctions=[
  ['大井','Oi',[['C2',false,'有明・横浜','Ariake / Yokohama'],['B',false,'新宿・芝浦・有明','Shinjuku / Shibaura / Ariake'],['B',true,'新宿・横浜','Shinjuku / Yokohama']]],
  ['東海','Tokai',[['B',true,'羽田線・空港中央','Haneda Line / Airport',22800]]],
  ['昭和島','Showajima',[['1H',true,'湾岸線・都心環状','Bayshore / C1',1650]]],
+ ['高谷','Koya',[['C3',false,'東関東道・湾岸線','Higashi-Kanto / Bayshore'],['B',false,'外環・東関東道','Gaikan / Higashi-Kanto',60050],['E51',true,'外環・湾岸線','Gaikan / Bayshore']]],
+ ['京葉','Keiyo',[['C3',false,'千葉・東京','Chiba / Tokyo'],['C3',true,'東京','Tokyo'],['E14',false,'三郷・高谷','Misato / Koya'],['E14',true,'三郷','Misato']]],
  ['葛西','Kasai',[['B',false,'中央環状・千葉','C2 / Chiba']]],
  ['大橋','Ohashi',[['C2',false,'用賀・渋谷','Yoga / Shibuya'],['C2',true,'用賀・渋谷','Yoga / Shibuya'],['3',false,'大井・新宿','Oi / Shinjuku'],['3',true,'大井・新宿','Oi / Shinjuku']]],
  ['西新宿','Nishi-shinjuku',[['C2',false,'大橋・高井戸','Ohashi / Takaido'],['C2',true,'池袋・高井戸','Ikebukuro / Takaido'],['4',true,'池袋・東名・都心','Ikebukuro / Tomei / C1']]],
@@ -67,6 +70,7 @@ export const junctions=[
 
 export function directionName(code,reverse){
  const [out,back]=code==='C1'||code==='C2'?[['内回り','Inner'],['外回り','Outer']]:
+  code==='C3'?[['外回り','Outer'],['内回り','Inner']]:
   code==='B'?[['東行き','Eastbound'],['西行き','Westbound']]:[['下り','Outbound'],['上り','Inbound']]
  return reverse?back:out
 }

@@ -15,7 +15,7 @@ import {kandabashi} from './junction-build.js'
 import {sections} from './junction-data.js'
 import {forkView,constrain,approachWidth,branchLaneShift,onOtherLeg,approachCar} from './fork-width.js'
 import {approaches,follow} from './takebashi.js'
-import {parkingAccess} from './parking.js'
+import {parkingAccess,isUrayasu} from './parking.js'
 let parking,hakoApproach,parkingQueue=[]
 import {itineraries,dispatch,pose} from './ramp-traffic.js'
 import {junctions,makeRoom} from './junctions.js'
@@ -24,7 +24,7 @@ let trips=[]
 import {laneProfile,mergeAssist,sharedLanes,kosugeLanes,legLanes} from './lanes.js'
 let lanes
 import {nav,gestures,nextJunction,exits} from './map-view.js'
-import {sites} from './landmarks.js'
+import {sites} from './landmark-data.js'
 import {carriageway} from './cross-section.js'
 import {convert,drawHighways,onHighways,setHighways} from './map-roads.js'
 import {riverEvents} from './rivers.js'
@@ -318,7 +318,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx>=5&&reverse))
  const pa=code.startsWith('HR')&&guidance.find(e=>e[1]==='箱崎PA')
  parkingQueue=auto||pa||link?.stop?[]:guidance
-  .filter(e=>e[3]==='rest'&&e[0]-48>d&&hasParkingLane(code,e[1]))
+  .filter(e=>e[0]-48>d&&(isUrayasu(e)||e[3]==='rest'&&hasParkingLane(code,e[1])))
   .map(stop=>parkingAccess(stop,trips)).filter(Boolean)
  if(rerouting&&pa&&parking?.stop[0]===pa[0])parking.stop=pa
  else parking=pa?rotaryParking(pa,auto):parkingAccess(link?.stop,trips)||parkingQueue.shift()
@@ -486,7 +486,7 @@ function map(c,big=false,view=nav){
    break
   }
  }
- if(big&&idx!==5)for(const [ja,english,x,z] of sites){
+ if(big&&idx!==5)for(const {ja,english,x,z} of sites){
   const [a,b]=project(...convert(x,z,idx<5?'local':'network'))
   if(!available(a-9,b-9,a+9,b+9))continue
   dot(a,b,8,'#ff94be');label(a,b,t(ja,english),'#ffb3d4')
@@ -915,7 +915,7 @@ function loop(now){
  let text=[rotaryHint,inPA,paHint,parking?.parked,en,mode,next[0],Math.ceil(dist/10),road,id,auto,idx,muted].join()
  if(text!==stamp){
  stamp=text;el('title').textContent=spiral&&d<spiral.end?t('大橋JCT　ループ','Ohashi JCT · Loop'):names[road][en]+(historic?t('（通行止め前）',' (historic)'):'')+'　/　'+km(L)+(looping()?'　LAP '+lap:'')
- let message=rotaryHint?t('左端　箱崎経由 → ','Far left via rotary → ')+hakoApproach.access.target[en]+'　'+rotaryHint+' m':parking?.parked?t('箱崎PA　停車中・自動発進','Hakozaki PA · Parked · Auto departure'):paHint?(auto?t('箱崎PA　左へ入庫','Hakozaki PA · Enter left'):t('箱崎PA　左端へ寄せて入庫','Hakozaki PA · Keep far left to enter')):inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):!parking?.approach&&next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||(reverse?'':westNotes[next[1]]?.[en])||t(reverse?'東京方面　残り ':'博多方面　残り ',reverse?'Tokyo　':'Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
+ let message=rotaryHint?t('左端　箱崎経由 → ','Far left via rotary → ')+hakoApproach.access.target[en]+'　'+rotaryHint+' m':parking?.parked?t('箱崎PA　停車中・自動発進','Hakozaki PA · Parked · Auto departure'):paHint?(auto?t('箱崎PA　左へ入庫','Hakozaki PA · Enter left'):t('箱崎PA　左端へ寄せて入庫','Hakozaki PA · Keep far left to enter')):inPA&&isUrayasu(parking.stop)?t('浦安　料金所を通過して自動合流','Urayasu · Toll gate and assisted merge'):inPA?parking.stop[1+en]+t('　場内走行・自動合流',' · Assisted return'):next===parking?.stop&&isUrayasu(next)?t('浦安出口は左端へ　／　直進で本線','Far left for Urayasu · Ahead to stay on B'):!parking?.approach&&next===parking?.stop?t('PAへは入口手前で左端に寄せる','Keep far left before the PA entrance'):['toll','sight','river'].includes(next[3])?next[5+en]:next[1]==='箱崎PA'?t('箱崎ロータリー経由','Via Hakozaki rotary'):next[3]==='rest'?t('左へ休憩施設　／　先で本線に合流','Rest area left · rejoins ahead'):idx===5?(next[5+en]||(reverse?'':westNotes[next[1]]?.[en])||t(reverse?'東京方面　残り ':'博多方面　残り ',reverse?'Tokyo　':'Hakata　')+km(L-d)):next[4]!=null?'<span>▣　'+stops[next[4]][2+en]+t('駅',' Station')+'</span>'+(next[7+en]||auto?'<br>'+(next[9]==='junction'?t('分岐　','Branch · '):'')+(next[7+en]||next[5+en]):''):lessons[idx][en]
  if(tour){
   const pct=tour.paint.percent(lap>1?tour.length:tour.distance(d))
   $('#map span').innerHTML='<i style="color:#42e5ff">'+t('内','IN')+'</i> / <i style="color:#ff9961">'+t('外','OUT')+'</i>　<b>'+pct+'%　⛶</b>'

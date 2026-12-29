@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {parkingAccess} from './parking.js'
+import {parkingAccess,isUrayasu,urayasuStart} from './parking.js'
 import {junctions} from './junctions.js'
 import {itineraries} from './ramp-traffic.js'
 import {fittedJunctions} from './junction-build.js'
@@ -98,3 +98,24 @@ for(const {rid,code,station,reverse,name,start} of lessons){
  }
  if(name==='永福PA')assert(gates[0][0]>station+338)
 }
+
+const bay=roads.find(r=>r.code==='B'),length=(bay.path.length-1)*25
+for(const reverse of [false,true]){
+ const [m,j,e,,,,,,,,directions]=bay.ev.find(row=>row[1]==='浦安')
+ const station=reverse?length-m:m
+ const stop=[station,j+' 出入口',e+' Entry/Exit','B',,,,,,rampType(bay,j,m,reverse,directions)]
+ assert(isUrayasu(stop))
+ assert.equal(urayasuStart(bay,reverse),station-750)
+ const {ramps}=junctions([stop],length,false)
+ const trips=itineraries(ramps,tunnels('B',length,reverse))
+ const access=parkingAccess(stop,trips)
+ assert(access)
+ const [{a,b,gates}]=trips
+ assert.equal(gates.length,1)
+ assert(!access.enter(a-1,a+1,-2))
+ assert(access.enter(a-1,a+1,-3))
+ assert(access.active(gates[0]))
+ assert.equal(access.point(b).x,-2)
+ assert(!access.active(b))
+}
+console.log('Urayasu exit, toll and return passed in both directions')

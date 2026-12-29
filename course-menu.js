@@ -1,3 +1,4 @@
+import {urayasuStart} from './parking.js'
 import {network,roadCount,hakoLinks,label,access} from './network.js'
 import {roadGroups,junctions,sights,directionName,approachStart} from './courses.js'
 import {tourPlaces,tourStopsBy} from './grand-tour.js'
@@ -81,6 +82,7 @@ function roadCard(en,rid,start,known,note){
   detail:ring?'':reverse?b+' → '+a:a+' → '+b,
   map:()=>({path:reverse?r.path.slice().reverse():r.path,spacing:25,grid:'network'}),
   starts:()=>[[en?(ring?'Whole loop':'Entire road'):ring?'一周':'全区間',0],
+   ...(r.code==='B'?[[en?'★ Urayasu exit and return':'★ 浦安出入口・本線復帰',urayasuStart(r,reverse)]]:[]),
    ...(sights[r.code]||[]).filter(s=>s[3]===reverse).map(s=>['★ '+s[n],s[2]]),
    ...(reverse?[...r.ev].reverse():r.ev).filter(e=>access(r,e,reverse))
     .map(e=>[e[1+n],Math.max(0,(reverse?total(r)-e[0]:e[0])-350)])],

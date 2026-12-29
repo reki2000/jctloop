@@ -2,6 +2,13 @@ import {carriageway} from './cross-section.js'
 import {pose} from './ramp-traffic.js'
 
 const {lane}=carriageway
+// Urayasu uses the linked exit/entry deck. The local street is omitted.
+export const isUrayasu=event=>event?.[3]==='B'&&event[9]==='both'&&event[1].split(' ')[0]==='浦安'
+export function urayasuStart(road,reverse){
+ const [m]=road.ev.find(e=>e[1]==='浦安')
+ return (reverse?(road.path.length-1)*25-m:m)-750
+}
+
 // Use the same wheel path as ramp traffic, including the lowered deck.
 export function parkingAccess(stop,trips){
  if(!stop)return null

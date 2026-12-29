@@ -20,7 +20,7 @@ export const interchanges=[
   joins:[['C2+','B+'],['C2-','C2-']],
   panels:{'B+':['B','千葉　東関東道','Chiba   Higashi-Kanto'],'B-':['B','有明　横浜','Ariake   Yokohama'],
    'C2+':['C2','小松川　東北道','Komatsugawa   Tohoku'],'C2-':['B','有明　横浜','Ariake   Yokohama']}},
- {id:'koya',name:'高谷JCT',exits:{'B+':['C3-'],'E51-':['C3-']},ends:{'C3+':['E51+','B-']},joins:[['B+','E51+'],['E51-','B-']],
+ {id:'koya',name:'高谷JCT',anchor:'C3-',nameEn:'Koya JCT',exits:{'B+':['C3-'],'E51-':['C3-']},ends:{'C3+':['E51+','B-']},joins:[['B+','E51+'],['E51-','B-']],
   panels:{'B-':['B','東京　葛西','Tokyo   Kasai'],'C3-':['C3','三郷　常磐道','Misato   Joban'],'E51+':['E51','成田　千葉','Narita   Chiba']}},
  {id:'misato',name:'三郷JCT',joins:[['6S+','E6+'],['E6-','6S-']],
   exits:{'6S+':['C3-','C3+'],'E6-':['C3+','C3-'],'C3+':['E6+','6S-'],'C3-':['6S-','E6+']},

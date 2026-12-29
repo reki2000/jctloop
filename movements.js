@@ -68,11 +68,13 @@ export function buildMovements(network,fits,plan,sites=interchanges,ends=continu
   return made
  }
  for(const site of sites){
-  const {panels}=site,off=site.wide?{split:-1,merge:-1,aside:16}:{split:-1,merge:-1},first=Object.keys(panels)[0]
+  const {panels}=site,off=site.wide?{split:-1,merge:-1,aside:16}:{split:-1,merge:-1},first=site.anchor||Object.keys(panels)[0]
   const here={...site,centre:directed(first).path[locate(first,{...site,centre:[0,0]}).node]}
   const tasks=[...Object.entries(site.exits||{}).map(e=>[...e,false]),...Object.entries(site.ends||{}).map(e=>[...e,true])]
   for(const [key,[one,two],ending] of tasks){
    const src=locate(key,here),id=site.id+key,a=locate(one,here,true),b=two&&locate(two,here,true)
+   // On B the route boundary is recorded instead of the nearby Koya exit.
+   if(site.nameEn&&src.event[1]!==site.name)src.event=[src.node*25,site.name,site.nameEn]
    const single=ending&&!two
    if(plan)Object.assign(fits,plan({id,src,a,b,ending,off:single?{split:0,merge:-1}:off,over}))
    const l=build(id,src,a,single?{split:0,merge:-1}:off)

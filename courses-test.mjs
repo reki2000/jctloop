@@ -6,7 +6,7 @@ import {eastJunctions} from './east-junctions.js'
 import {horikiriTour,ringTour} from './ring-tour.js'
 import {westernEvents} from './west.js'
 import {itinerary} from './navigation.js'
-import {roadGroups,junctions,sights,approachStart} from './courses.js'
+import {roadGroups,junctions,sights,approachStart,directionName} from './courses.js'
 
 const roads=buildRoadMap(JSON.parse(readFileSync('data/network.json')))
 const find=code=>roads.find(r=>r.code===code)
@@ -42,3 +42,13 @@ assert.equal(out.find(e=>e[1].startsWith('大野城'))[9],'exit')
 assert.equal(back.find(e=>e[1].startsWith('大野城'))[9],'entry')
 assert.equal(itinerary(back,[],total,true,true).at(-1)[1],'東京IC')
 console.log('Course menu checks passed')
+assert(listed.includes('C3'))
+assert.equal(directionName('C3',false)[0],'外回り')
+assert.equal(directionName('C3',true)[0],'内回り')
+for(const [name,,list] of junctions.filter(j=>['高谷','京葉'].includes(j[0]))){
+ for(const a of list){
+  const start=approachStart(find(a[0]),name,a)
+  const fork=Object.values(east).find(f=>roads[f?.rid]?.code===a[0]&&f.rev===a[1]&&f.name===name+'JCT'&&!f.only)
+  assert(fork&&fork.at>start&&fork.at-start<2700,name+' '+a[0])
+ }
+}

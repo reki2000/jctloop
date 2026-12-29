@@ -12,7 +12,7 @@ const east=eastJunctions(roads),takebashi=approaches(roads),kanda=kandabashi(roa
 const approach=(rid,rev)=>{
  const {code}=roads[rid]
  const directions={
-  C1:['内回り','外回り'], C2:['内回り','外回り'],
+  C1:['内回り','外回り'], C2:['内回り','外回り'], C3:['外回り','内回り'],
   B:['東行き','西行き'], 'B-L':['湾岸方面','羽田方面']
  }
  return code+' '+(directions[code]??['下り','上り'])[Number(rev)]

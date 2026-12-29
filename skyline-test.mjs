@@ -1,3 +1,4 @@
+import {overlapsLandmark} from './landmark-data.js'
 import {bridges,bridgeElevation} from './waterfront.js'
 import {riverEvents} from './rivers.js'
 import assert from 'node:assert/strict'
@@ -8,12 +9,25 @@ import {facilities} from './facilities.js'
 import {entranceInfo} from './etc.js'
 import roads from './data/network.json' with {type:'json'}
 const scene=new T.Scene(),update=skyline(scene)
-update('network',new T.Vector3(),1)
 for(const [i,g] of scene.children.entries()){
- const [name,,x,z,h]=sites[i]
- assert.deepEqual(g.position.toArray(),[x,-14,z])
- const bounds=new T.Box3().setFromObject(g)
- assert.ok(Math.abs(bounds.max.y+14-h)<1,name)
+ const {ja:name,x,z,height:h}=sites[i]
+ assert(overlapsLandmark(x,z,10,10))
+ const {halfSpan,yaw}=sites[i],a=yaw*Math.PI/180
+ if(halfSpan)assert(overlapsLandmark(x+halfSpan*Math.cos(a),z-halfSpan*Math.sin(a),10,10))
+ let previous=Infinity
+ for(const [lod,d] of [0,1200,3000].entries()){
+  update("network",new T.Vector3(x+d,0,z),.5)
+  assert(g.visible)
+  const visible=g.children.filter(c=>c.visible)
+  assert.deepEqual(visible.map(c=>c.userData.lod),[lod])
+  const count=visible[0].children.reduce((sum,m)=>sum+m.count,0)
+  assert(count<previous,name+" LOD "+lod)
+  previous=count
+  assert.deepEqual(g.position.toArray(),[x,-14,z])
+  g.updateMatrixWorld()
+  const bounds=new T.Box3().setFromObject(visible[0])
+  assert.ok(Math.abs(bounds.max.y+14-h)<1,name+" "+bounds.max.y)
+ }
 }
 update('west',new T.Vector3(),0)
 assert(scene.children.every(g=>!g.visible))
