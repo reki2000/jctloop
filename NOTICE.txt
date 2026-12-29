@@ -41,6 +41,7 @@ https://maps.gsi.go.jp/development/vt.html
 https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html
 料金所、非常駐車帯、速度取締機、距離標等はゲーム上の演出を含み、現地の配置を示すものではありません。
 
+coast.json は国土地理院ベクトルタイル（試験公開 experimental_bvmap、ズーム14、waterarea）の東京湾岸・荒川下流・隅田川沿いの水域を簡略化し、ゲーム座標に変換。
 rivers.json の水面外形と横断地点は国土地理院ベクトルタイル（試験公開 experimental_bvmap、ズーム14、waterarea）と国土数値情報 N06-23 のゲーム内道路線形を照合・簡略化して作成しました。
 https://maps.gsi.go.jp/development/vt.html
 橋の長さ、橋脚、上下線の高さ、北の丸公園の植栽・掘割の深さはゲーム用の概略表現です。

@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>JCT LOOP / 首都高</title>
-<script type="module" crossorigin src="./assets/index-SiGmiBeX.js"></script>
-<link rel="modulepreload" crossorigin href="./assets/three-ByE3gKRS.js">
-<link rel="stylesheet" crossorigin href="./assets/index-D0_jM-of.css">
+<script type="module" crossorigin src="./assets/index-DwOGDkgp.js"></script>
+<link rel="modulepreload" crossorigin href="./assets/three-Cqep7IGq.js">
+<link rel="stylesheet" crossorigin href="./assets/index-DXHcVjF8.css">
 
 <body class="lobby">
 <div id="loading"><div class="wordmark"><div class="overline"><i>///</i>　TOKYO　·　EXPRESSWAY　<i>///</i></div><h1>JCT <em>LOOP</em></h1></div>
@@ -10,6 +10,11 @@
 // Shown until the first frame. Each finished file or stage moves the bar by
 // its share of the usual start-up time.
 (function(){
+ function fitInterface(){
+  document.body.style.setProperty("--ui-scale",Math.max(1,Math.min(innerWidth/1920,innerHeight/1080)))
+ }
+ fitInterface()
+ addEventListener("resize",fitInterface)
  var box=document.getElementById('loading'),bar=box.querySelector('.loadBar'),text=box.querySelector('p'),done=0,seen={}
  var files=[[/three[^/]*\.js/,18],[/(index-|main)[^/]*\.js/,18],[/network\.bin/,8],[/towers\.bin/,8],[/west\.bin/,4],[/city\.bin/,8],[/highways\.bin/,4]]
  function stage(name,share){
@@ -46,6 +51,7 @@
  <div id="menu">
   <button id="race"></button><button id="tour"></button>
   <button id="garage"><canvas aria-hidden="true"></canvas><span><small></small><b></b></span></button><button id="jukebox"></button>
+  <button id="junctionViewer"></button>
  </div>
  <div id="playerPanel" hidden>
   <small>JCT LOOP　/　ORIGINAL SOUNDTRACK</small>
