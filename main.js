@@ -58,7 +58,7 @@ import {canSwitch,rotaryEntryStation} from './hakozaki-links.js'
 import {hakoLinks,network,buildings,prepare} from './network.js'
 import {courseMenu} from './course-menu.js'
 let rid=0,reverse=false
-import {soundtrack as playMusic} from './audio.js'
+import {soundtrack as playMusic,registerRoad} from './audio.js'
 import {profile} from './limits.js'
 let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
 import {load} from './pack.js'
@@ -657,7 +657,13 @@ el('returnTitle').onclick=()=>{
 const tracks=el('tracks')
 const tunes=['JCT LOOP — MAIN TITLE','C1 / PHASE I','C1 / PHASE II','C1 / AURORA','C1 / SUNLINE','01 / NIGHT AIR','01 / COAST','02 / LIQUID','02 / GROOVE','03 / PULSE','03 / CITY','11 / NEON','11 / SKY']
 for(const [i,n] of names.slice(5,11).entries())tunes.push(n[1]+' / NIGHT',n[1]+' / DAY')
-for(const r of network)tunes.push(r.en+' / NIGHT',r.en+' / DAY')
+for(const [i,r] of network.entries()){
+ const code=network[r.access?.src.rid??i].code
+ for(const phase of [0,1]){
+  const name=registerRoad(24+2*i+phase,code)
+  tunes.push(r.en+' / '+name+(phase?' · DAY':' · NIGHT'))
+ }
+}
 tunes.forEach((n,i)=>tracks.add(new Option(n,i-1)))
 function selectSong(i){
  tracks.selectedIndex=(i+tunes.length)%tunes.length
