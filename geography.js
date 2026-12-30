@@ -12,9 +12,13 @@ export function hubeny([lon,lat],[x,y]){
 // Keep the Tokyo grid registered to existing buildings, waterways and ramps.
 // From the Komaki meridian use the local ellipsoid scale to the west.
 const seam=139.75-257100/90500
-export function project([lon,lat,h]){
+export function projectMetres([lon,lat]){
  const z=(35.68-lat)*111000
  const x=lon>=seam?(lon-139.75)*90500:-257100+hubeny([seam,lat],[lon,lat])[0]
+ return [x,z]
+}
+export function project([lon,lat,h]){
+ const [x,z]=projectMetres([lon,lat])
  return [Math.round(x),Math.round(z),h]
 }
 export function geographic(x,z,west=false){

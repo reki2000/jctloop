@@ -227,20 +227,20 @@ export function facadeMaterial(){
       size*=.93+.14*variant;
       // Windows stop short of the corners and the parapet. Between them the
       // bays sit in groups separated by blank structural piers.
-      float side=kind<.5?.75:kind<1.5?1.5:kind<2.5?1.7:1.9;
-      float crown=(kind<.5?1.5:kind<1.5?1.35:kind<2.5?1.8:2.1)+.7*variant;
-      float pier=kind<.5?.3:kind<1.5?.55:kind<2.5?1.15:.8;
-      float per=kind<.5?6.:kind<1.5?2.:kind<2.5?3.:2.;
-      side=min(side,span.x*.07);crown=min(crown,span.y*.2);
-      // Single windows never stand alone in the middle of a wall: a face takes
-      // two bays or more across its whole width, or none if it is too narrow.
-      // Glass fronts and window bands run through on any width.
-      bool punched=kind==1.||kind==3.;
-      float bare=punched&&span.x<4.4?0.:1.;
-      if(span.x<9.)pier=min(pier,.35);
-      vec2 inner=span-vec2(2.*side,crown);
-      float modules=max(1.,floor(inner.x/(per*size.x+pier)+.5));
-      if(modules<1.5)per=max(punched?2.:1.,floor((inner.x-pier)/size.x+.5));
+      float edge=kind<.5?.32:kind<1.5?.55:kind<2.5?.48:.64;
+      float crown=min(span.y*.18,.85+.45*variant);
+      float pier=kind<.5?.12:kind<1.5?.32:kind<2.5?.24:.36;
+      // Count complete bays first. End columns absorb spare width, so
+      // switching from two to three bays cannot stretch the glass by 50%.
+      float width=max(.5,span.x-2.*edge);
+      float bays=max(1.,floor(width/size.x+.42));
+      float pitch=min(width/bays,size.x*1.12);
+      float side=max(edge,(span.x-bays*pitch)*.5);
+      float bare=step(size.x*.67,pitch)*step(2.6,span.y);
+      vec2 inner=vec2(bays*pitch,span.y-crown);
+      float modules=mod(bays,3.)==0.?bays/3.:mod(bays,2.)==0.?bays/2.:bays;
+      float per=bays/modules;
+      if(per==1.)pier*=.45;
       float module=inner.x/modules;
       float along=(p.x-side)/module,group=floor(along);
       float local=(along-group)*module-pier*.5;
@@ -404,8 +404,24 @@ export function facadeMaterial(){
         float pool=texture2D(grains,world.xz/31.).r,grit=texture2D(grains,world.xz/5.).b;
         surface=mix(vec3(.22,.25,.23),vec3(.36,.36,.35),variant)*(.6+.6*pool+.12*(grit-.5))*exposure;
         if(vPart>.5)surface=(vPart<1.5?steel:vec3(.42,.44,.45))*exposure;
+      }else if(vPart>6.5){
+        // A continuous lintel and a recessed glazed ground floor. Keep
+        // the corner piers solid even where the last pane meets a return.
+        float bay=span.x/max(1.,floor(span.x/2.25+.5));
+        float jamb=min(min(p.x,span.x-p.x)-.36,abs(fract(p.x/bay+.5)-.5)*bay-.055);
+        float pane=smoothstep(-aa.x,aa.x,jamb)*smoothstep(.08,.16+aa.y,p.y)
+                   *(1.-smoothstep(span.y-.68-aa.y,span.y-.6,p.y));
+        vec3 lobby=glass*.72+vec3(.20,.15,.09)*(.16+night+.6*dusk)*(.4+variant);
+        surface=mix(steel*exposure*.7,lobby,pane);
+        surface*=.64+.36*smoothstep(.0,.65,p.y);
+        surface*=1.-.42*(1.-smoothstep(.0,.23+aa.y,abs(span.y-p.y-.55)));
       }else if(vPart>.5)surface=rooftop(p,span,aa,seed,variant,steel,exposure,dusk+night*1.3);
       else if(span.y<2.||span.x<.95)surface=steel*exposure*.8;
+      if(vPart<.5&&abs(vFacing.y)<.5){
+        float end=min(p.x,span.x-p.x);
+        float jointEdge=1.-smoothstep(.015,.035+aa.x,abs(end-edge*.65));
+        surface*=1.-.32*jointEdge*(1.-smoothstep(.05,.5,aa.x));
+      }
       diffuseColor.rgb=surface;
     `)
   }

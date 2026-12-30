@@ -1,3 +1,4 @@
+import {hasFrontage} from './street-buildings.js'
 import {streetViaduct} from './street-viaducts.js'
 import {isStreet} from './tokyo-streets.js'
 import {elevatedJoint} from './joints.js'
@@ -25,7 +26,8 @@ export function* roadDeck(plan){
    for(const edge of [-edgeLine,edgeLine])yield* strip(edge,.02,edge+.12,.02,lanePaint,1,false,opposite)
    yield* strip(side*half,0,side*half,.16,curb,1,false,opposite)
    yield* strip(side*half,.16,side*9,.16,paving,1,false,opposite)
-   yield* strip(side*9,.16,side*19,-1.2,paving,1,false,opposite)
+   if(hasFrontage(plan.roadCode))yield* strip(side*9,.16,side*42,.16,paving,1,false,opposite)
+   else yield* strip(side*9,.16,side*19,-1.2,paving,1,false,opposite)
    for(let d=Math.ceil(origin/32)*32-origin;d<L;d+=32){
     if(fork&&Math.abs(d-split)<300||open(d))continue
     const x=opposite?carriageway.spacing+6:-6

@@ -35,7 +35,7 @@ export function inset(ring,m){
   }
   return out
 }
-function inside(ring,x,z){
+export function inside(ring,x,z){
   let odd=false
   for(let i=0,j=ring.length-1;i<ring.length;j=i++){
     const [a,b]=ring[i],[c,d]=ring[j]

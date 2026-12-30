@@ -1,3 +1,4 @@
+import {hasFrontage,streetBuildings,nearRamp} from './street-buildings.js'
 import {elevation} from './routes.js'
 import {mapped,terrain} from './relief.js'
 import {shoreline} from './coast.js'
@@ -163,14 +164,24 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     const [a,b]=[fork.path[i],fork.path[i+1]],p=new T.Vector3(a[0]+(b[0]-a[0])*t,at(0).y,a[1]+(b[1]-a[1])*t)
     include(p)
    }
+   const street=hasFrontage(net.code)&&streetBuildings(net)
    let count=0
+   if(street)for(const {x,z,ring,front,height} of street.sites){
+    const samples=grid.get(cell(x,z))
+    if(!samples||overlapsLandmark(x,z,10,10))continue
+    // A ramp may diverge from the reference street.
+    if(fork&&samples.some(p=>nearRamp(ring,p)))continue
+    lots.add(ring,front.y,height,front)
+    if(++count%128===0)yield
+   }
    for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
+    if(street&&street.nearest(x,z).distance<=90)continue
     if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
     if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
     apartment(x,-14,z,w,h,l)
     if(++count%128===0)yield
    }
-   if(net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
+   if(!street&&net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
     if(overWater(offset+d))continue
     const country=isCountry(net.code),lone=country&&random(d*.77+side)>.18
     const p=at(d,side*((banked(d)?95:42)+random(d)*39))

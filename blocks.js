@@ -31,7 +31,7 @@ function lid({p,n,uv,panel,index},ring,y,mark){
   const faces=ring.length===4?[[0,2,1],[0,3,2]]:T.ShapeUtils.triangulateShape(ring.map(([a,b])=>new T.Vector2(a,b)),[]).map(([a,b,c])=>[a,c,b])
   for(const f of faces)index.push(...f.map(i=>start+i))
 }
-function walls({p,n,uv,panel,index},ring,base,h,mark){
+function walls({p,n,uv,panel,index},ring,base,h,mark,front){
   const top=base+h
   for(const {a,b,c,d,w,run,from} of runs(ring)){
     const start=p.length/3
@@ -39,7 +39,9 @@ function walls({p,n,uv,panel,index},ring,base,h,mark){
     const u=from/run.length*65535,v=(from+w)/run.length*65535
     uv.push(u,0,v,0,v,65535,u,65535)
     const nx=Math.round(127*(d-b)/w),nz=Math.round(-127*(c-a)/w)
-    for(let k=0;k<4;k++){n.push(nx,0,nz);panel.push(run.length,h,mark)}
+    const facing=front&&nx*(front.x-(a+c)/2)+nz*(front.z-(b+d)/2)>0
+    const finishMark=facing&&run.length>=3?mark+70:mark
+    for(let k=0;k<4;k++){n.push(nx,0,nz);panel.push(run.length,h,finishMark)}
     index.push(start,start+1,start+2,start,start+2,start+3)
   }
 }
@@ -57,11 +59,16 @@ export function blocks(){
   const chunks=new Map()
   return {
     // ring: outline as [x, z] corners, counter-clockwise by the shoelace sum.
-    add(ring,base,height){
+    add(ring,base,height,front){
       const [x,z]=ring[0],key=Math.floor(x/260)+','+Math.floor(z/260)
       if(!chunks.has(key))chunks.set(key,[sheet(),sheet()])
       const [solid,open]=chunks.get(key),seed=Math.abs(Math.sin(x*6.81+z*.76)),top=base+height
-      walls(solid,ring,base,height,seed)
+      if(front){
+        const lobby=Math.min(4,height*.48)
+        walls(solid,ring,-14,base+14,seed+10*finish.wall)
+        walls(solid,ring,base,lobby,seed,front)
+        walls(solid,ring,base+lobby,height-lobby,seed)
+      }else walls(solid,ring,base,height,seed)
       // Low roofs are seen from above, so they lie behind their parapet.
       const inner=height<45&&inset(ring,.32),roof=inner?top-parapet:top
       lid(solid,ring,roof,seed)
