@@ -1,3 +1,4 @@
+import {loadPlateau} from './plateau.js'
 import {isStreet,exitStreet} from './tokyo-streets.js'
 import {shinshu} from './shinshu.js'
 import {hakozakiLinks} from './hakozaki-links.js'
@@ -7,7 +8,8 @@ import {entranceInfo} from './etc.js'
 import {load} from './pack.js'
 import {buildRoadMap,direction} from './road-map.js'
 import {interchanges,junction,rampType} from './interchanges.js'
-const [rows,towers]=await Promise.all(['network','towers'].map(load))
+const [rows,towers,plateau]=await Promise.all([load('network'),load('towers'),loadPlateau()])
+export {plateau}
 export const network=buildRoadMap(rows)
 export const buildings=cityMap(network,towers)
 export const label=r=>({E14T:'E14',E14K:'E14',E1M:'E1',E1AW:'E1A',E1AI:'E1A',E16B:'E16',C4E:'C4',E51N:'E51',E50H:'E50',E84S:'E84',E83Y:'E83'}[r.code]||r.code)

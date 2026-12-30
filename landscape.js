@@ -19,7 +19,9 @@ import {countryside,isCountry} from './countryside.js'
 import {foliageTiles} from './scenery-batch.js'
 import {roadMat,lanePaint} from './surfaces.js'
 import {blocks} from './blocks.js'
-import {raise} from './town.js'
+import {raise,buildings,frames} from './town.js'
+import {buildingLayer} from './building-lod.js'
+import {footprint} from './plateau.js'
 import {ridge,hills,pine,green,lining,ivory,navy,slate,white,red,maroon,railWhite} from './scenery-materials.js'
 const {sin}=Math
 
@@ -55,6 +57,8 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  }
  const random=n=>.5+.5*sin(n*47.682+sin(n*1.31)*509)
  const lots=blocks()
+ const layer=plan.street?buildingLayer(track,[buildings,frames]):null
+ if(layer)track.userData.buildings=layer
  function apartment(x,base,z,w,h,l){
    if(net&&overlapsLandmark(x,z,w,l))return
    lots.add([[x-w/2,z-l/2],[x+w/2,z-l/2],[x+w/2,z+l/2],[x-w/2,z+l/2]],base,h)
@@ -157,6 +161,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    for(let d=0;d<=L;d+=10){
     if(d%500===0)yield
     const p=at(d),other=at(d,0,0,true)
+    if(plan.street&&widen(d)>0)include(at(d,-widen(d),0,false,true),at(d,widen(d),0,true,true))
     include(p,other)
    }
    for(const end of plan.street?.ends||[])include(end)
@@ -190,13 +195,20 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     }
    }
    const nearby=plan.nearby
-   const footprints=nearby?(nearby.front||[]).map(i=>i.value):street?.sites||[]
-   for(const {x,z,ring,front,height} of footprints){
+   const surveyed=layer&&nearby?.plateau
+   const occupied=new Map()
+   const footprints=surveyed?surveyed.map(({id,value})=>({id,...footprint(value)})):nearby?(nearby.front||[]).map(i=>i.value):street?.sites||[]
+   for(const {id,x,z,ring,front,height} of footprints){
     const samples=grid.get(cell(x,z))
     if(!samples||overlapsLandmark(x,z,10,10))continue
     // A ramp may diverge from the reference street.
     if((plan.street||fork)&&samples.some(p=>nearRamp(ring,p)))continue
-    lots.add(ring,front.y,height,front)
+    if(layer){
+     layer.add(id??'gsi:'+x+','+z,ring,front.y,height,front)
+     const key=cell(x,z)
+     if(!occupied.has(key))occupied.set(key,[])
+     occupied.get(key).push(ring)
+    }else lots.add(ring,front.y,height,front)
     if(++count%128===0)yield
    }
    const candidates=nearby?(nearby.tower||[]).map(i=>i.value):[...grid.keys()].flatMap(tile=>towers.get(tile)||[])
@@ -205,7 +217,11 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     if(!samples||!nearby&&street&&street.nearest(x,z).distance<=90)continue
     if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
     if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
-    apartment(x,-14,z,w,h,l)
+    if(layer){
+     if(overlapsLandmark(x,z,w,l)||overlapsSurvey(occupied,x,z,w,l))continue
+     const ring=[[x-w/2,z-l/2],[x+w/2,z-l/2],[x+w/2,z+l/2],[x-w/2,z+l/2]]
+     layer.add('tower:'+x+','+z+','+w+','+l+','+h,ring,-14,h)
+    }else apartment(x,-14,z,w,h,l)
     if(++count%128===0)yield
    }
    if(!plan.street&&net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
@@ -268,4 +284,16 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    }
    track.add(m)
  }
+}
+
+// Do not draw the legacy rectangular proxy through a surveyed building.
+function overlapsSurvey(occupied,x,z,w,l){
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+  for(const ring of occupied.get(cell(x+i*100,z+j*100))||[]){
+   if(ring.every(([a])=>a<x-w/2)||ring.every(([a])=>a>x+w/2))continue
+   if(ring.every(([,b])=>b<z-l/2)||ring.every(([,b])=>b>z+l/2))continue
+   return true
+  }
+ }
+ return false
 }

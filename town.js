@@ -1,6 +1,6 @@
 import {add} from './kit.js'
 import {facadeMaterial,frameMaterial} from './facade.js'
-import {cityBlocks} from './blocks.js'
+import {buildingLayer} from './building-lod.js'
 import {scene} from './stage.js'
 
 // Buildings of the Tokyo courses, in fixed blocks culled by distance.
@@ -9,19 +9,20 @@ export const buildings=facadeMaterial(),frames=frameMaterial()
 export function* raise(gathered,parent){
  for(const [g,open] of gathered.build())yield add(g,open?frames:buildings,parent)
 }
-let blocks=[],hidden=false
+let cityLayer,hidden=false
 export function city(data){
- blocks=[...raise(cityBlocks(data),scene)]
- showCity(!hidden)
+ cityLayer?.detach()
+ cityLayer=buildingLayer(scene,[buildings,frames])
+ for(const [i,[height,...flat]] of data.entries()){
+  if(height<=0)continue
+  const ring=Array.from({length:flat.length/2},(_,j)=>[flat[2*j],flat[2*j+1]])
+  cityLayer.add('city:'+i,ring,-14,height)
+ }
 }
 export function showCity(visible){
  hidden=!visible
- for(const g of blocks)g.visible=visible
+ if(hidden)cityLayer?.detach()
 }
 export function cullCity(eye){
- if(hidden)return
- for(const g of blocks){
-  if(!g.geometry.boundingSphere)g.geometry.computeBoundingSphere()
-  g.visible=g.geometry.boundingSphere.center.distanceToSquared(eye)<630000
- }
+ if(!hidden)cityLayer?.update(eye)
 }

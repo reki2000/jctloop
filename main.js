@@ -1,3 +1,4 @@
+import {indexPlateau} from './plateau.js'
 import {urban} from './street-profile.js'
 import {buildSceneIndex,indexCity} from './scene-index.js'
 import {regionalBranches,regionalTour} from './regional-tour.js'
@@ -75,7 +76,7 @@ let avoid=createAvoidance()
 import {createJoints,wheelbase} from './joints.js'
 let transmission=powertrain(),motor,thump,gasOn=false,footBrake=false,drive=transmission(0,0,false,false)
 import {canSwitch,rotaryEntryStation} from './hakozaki-links.js'
-import {hakoLinks,network,buildings,prepare} from './network.js'
+import {hakoLinks,network,buildings,plateau,prepare} from './network.js'
 import {courseMenu} from './course-menu.js'
 let rid=0,reverse=false
 import {soundtrack as playMusic,registerRoad} from './audio.js'
@@ -90,6 +91,7 @@ let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,da
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const choices=approaches(network),east=eastJunctions(network)
 buildings.scene=buildSceneIndex(network,buildings,[...choices,...Object.values(east),kandabashi(network)],regionalBranches(network))
+indexPlateau(buildings.scene,plateau)
 const rotaryRoads=hakoLinks.flatMap(r=>r.access.options)
 const drivable=new Set([...choices,...Object.values(east),kandabashi(network)].map(f=>f.name))
 let tour=null,tourChoice={from:'江戸橋JCT',via:'箱崎PA'}

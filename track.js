@@ -106,6 +106,7 @@ function select(active,link,split){
  return true
 }
 export function discardTrack(track){
+ track.userData.buildings?.detach()
  track.traverse(o=>{
   if(o.isInstancedMesh)o.dispose()
   if(o.isSprite)o.material.dispose()

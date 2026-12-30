@@ -7,6 +7,7 @@ The MIT license covers original code only. Respect the separate terms below when
 https://www.mlit.go.jp/plateau/opendata/
 https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets
 LOD1から建物の形状・高さを簡略化、道路形状をトレース・補間。city.json, towers.json, path.json, extra.json
+plateau.bin は東京都23区の建築物モデル（2025年度）の屋根外周と高さを抽出し、沿道用に簡略化・切り取り・座標変換したもの。外装や店舗、屋上設備は独自生成。
 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/
 
 国土交通省 国土数値情報 高速道路時系列データ N06-23、鉄道データ N02-23

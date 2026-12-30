@@ -76,6 +76,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  updateSkyline(landmarkGrid,cam.position,day)
  updateHills(landmarkGrid,cam.position,day,wet)
  cullCity(cam.position)
+ active.track.userData.buildings?.update(cam.position)
  reflect(own.player,hood)
  renderer.render(scene,cam);pins(cam,showPins,networkPins,en,signFaces)
 }

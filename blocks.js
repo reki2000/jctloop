@@ -32,7 +32,7 @@ function lid({p,n,uv,panel,index},ring,y,mark){
   const faces=ring.length===4?[[0,2,1],[0,3,2]]:T.ShapeUtils.triangulateShape(ring.map(([a,b])=>new T.Vector2(a,b)),[]).map(([a,b,c])=>[a,c,b])
   for(const f of faces)index.push(...f.map(i=>start+i))
 }
-function walls(sheet,ring,base,h,mark,front,upper=false){
+function walls(sheet,ring,base,h,mark,front,upper=false,rear=mark,detail=true){
   const {p,n,uv,panel,index}=sheet
   for(const {a,b,c,d,w,run,from} of runs(ring)){
     const dx=(c-a)/w,dz=(d-b)/w
@@ -48,11 +48,11 @@ function walls(sheet,ring,base,h,mark,front,upper=false){
       uv.push(u,lo,v,lo,v,hi,u,hi)
       for(let k=0;k<4;k++){
         n.push(Math.round(127*dz),0,Math.round(-127*dx))
-        panel.push(run.length,h,shop?mark+70:mark)
+        panel.push(run.length,h,shop?mark+70:front&&!facing?rear:mark)
       }
       index.push(start,start+1,start+2,start,start+2,start+3)
     }
-    const near=facing&&front.distance<55&&w>=4
+    const near=detail&&facing&&front.distance<55&&w>=4
     const trim=mark+10*finish.wall
     let cursor=0
     if(near&&shop&&run.length===w){
@@ -104,20 +104,29 @@ function coping({p,n,uv,panel,index},outer,inner,y,mark){
   }
 }
 
-export function blocks(){
+export function blocks(lod=0){
   const chunks=new Map()
   return {
     // ring: outline as [x, z] corners, counter-clockwise by the shoelace sum.
-    add(ring,base,height,front){
+    add(ring,base,height,front,spec){
       const [x,z]=ring[0],key=Math.floor(x/260)+','+Math.floor(z/260)
       if(!chunks.has(key))chunks.set(key,[sheet(),sheet()])
-      const [solid,open]=chunks.get(key),seed=Math.abs(Math.sin(x*6.81+z*.76)),top=base+height
+      const [solid,open]=chunks.get(key),seed=spec?.seed??Math.abs(Math.sin(x*6.81+z*.76)),top=base+height
+      if(lod===2){
+        walls(solid,ring,-14,top+14,seed+10*finish.wall)
+        lid(solid,ring,top,seed)
+        return
+      }
       if(front){
         const lobby=Math.min(4,height*.48)
         walls(solid,ring,-14,base+14,seed+10*finish.wall)
-        walls(solid,ring,base,lobby,seed,front)
-        walls(solid,ring,base+lobby,height-lobby,seed,front,true)
+        const rear=spec?.rear??seed
+        walls(solid,ring,base,lobby,spec?.shop??seed,front,false,rear,lod===0)
+        const rise=height-lobby,split=spec?.change?rise*spec.change/spec.storeys:rise
+        walls(solid,ring,base+lobby,split,seed,front,true,rear,lod===0)
+        if(split<rise)walls(solid,ring,base+lobby+split,rise-split,spec.upper,front,true,rear,lod===0)
       }else walls(solid,ring,base,height,seed)
+      if(lod===1){lid(solid,ring,top,seed);return}
       // Low roofs are seen from above, so they lie behind their parapet.
       const inner=height<45&&inset(ring,.32),roof=inner?top-parapet:top
       lid(solid,ring,roof,seed)
@@ -125,7 +134,7 @@ export function blocks(){
         coping(solid,ring,inner,top,seed+10*finish.wall)
         walls(solid,inner.slice().reverse(),roof,parapet,seed+10*finish.wall)
       }
-      for(const [outline,from,tall,what] of rooftop(ring,height,seed)){
+      for(const [outline,from,tall,what] of rooftop(ring,height,spec?.roof??seed)){
         const sheet=what===finish.frame?open:solid,mark=seed+10*what
         walls(sheet,outline,roof+from,tall,mark)
         if(what!==finish.frame)lid(sheet,outline,roof+from+tall,what===finish.windows?seed:mark)
