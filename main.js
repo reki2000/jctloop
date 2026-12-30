@@ -34,7 +34,7 @@ import {convert,drawHighways,onHighways,setHighways} from './map-roads.js'
 import {riverEvents} from './rivers.js'
 import {facilities} from './facilities.js'
 let gates=[]
-import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel} from './navigation.js'
+import {demoLimit,accelerate,rainTarget,itinerary,navigatorPanel,nextPoint} from './navigation.js'
 import {restStops,hasParkingLane} from './rest.js'
 // Best-time key, garage button label and settings label.
 const garage=[['car','VELA GT','VELA GT'],['ev','Model 3','Tesla Model 3 · EV'],['suv','VELA X','VELA X · SUV']]
@@ -46,7 +46,25 @@ function nextTrack(){
  manualSong=currentSong=(currentSong+1)%(tunes.length-1)
  muted=false;music();ui()
 }
-const showAhead=navigatorPanel(document.querySelector('#ahead'),nextTrack)
+function advancePoint(){
+ if(modal.open||mode!=='run'&&mode!=='pause')return
+ const target=nextPoint(guidance,d,L,tour,looping())
+ if(!target)return
+ if(target.wrap)lap++
+ if(tour){
+  tour.index=target.index
+  const leg=tour.current
+  rid=leg.rid;reverse=leg.rev;chapter=leg.start
+ }else if(idx===6&&network[rid].access&&target.station>=network[rid].access.merge){
+  const dest=network[rid].access.dest
+  rid=dest.rid;reverse=dest.rev;chapter=target.station=dest.start
+ }
+ reset(target.station,false,false,false,null,true)
+ avoid=createAvoidance()
+ log.say(t('移動先　','At · ')+target.row[1+en])
+ if(!tour&&d>=L){mode='end';v=0;ui()}
+}
+const showAhead=navigatorPanel(document.querySelector('#ahead'),advancePoint)
 import {dimensions} from './fleet.js'
 import {createLog} from './messages.js'
 import {powertrain,populate,advance,recycle,rotaryTraffic,mergeRotaryTraffic} from './driving.js'
@@ -162,7 +180,7 @@ function rotarySection(net,height,events,signs,widths){
  const road=[path,signs,0,true,25,net.code,length,false,events,widths,null,null,null,height,continuation]
  return [road,()=>[0,true,0,signs,net,buildings,false,null,null,null]]
 }
-function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null){
+function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null,seeking=false){
  windows.cancel()
  exitAt=null
  junctionDeadline=null
@@ -190,9 +208,10 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  const ramp=tour?.current.turns.find(f=>f.rotary&&f.left.rotaryEntry)
  hakoApproach=tour?ramp&&network[ramp.left.rid]:idx===6&&!auto&&hakoLinks.find(({access:{src}})=>src.rid===rid&&src.rev===reverse&&src.start>start)
  const shift=start-d
- if(!rerouting)joined=!!link
- spiral=link?.spiral||null
- slope=link?.slope||null
+ if(!rerouting)joined=seeking||!!link
+ const approach=link||(seeking&&tour?.current.entry)
+ spiral=approach?.spiral||null
+ slope=approach?.slope||null
  choice=null
  pending=idx===6&&!auto?manualForks(network,east,kandabashi(network,historic),choices,rid,reverse,start,link):[]
  if(tour)pending=tour.current.turns.filter(f=>!f.rotary)
@@ -203,7 +222,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  }
  while(pending.length&&start>=activate(pending[0]))choice=pending.shift()
  visibleFork=forkView(choice,tour&&choice?null:link)
- if(!link&&!continuing)topSpeed=0
+ if(!link&&!continuing&&!seeking)topSpeed=0
  best=0
  try{best=Number(localStorage.getItem('best-'+garage[mine][0]+(idx===6?rid+'net'+reverse:idx+(idx===5&&reverse?'back':''))+'-'+start))}catch{}
  ev=idx===6?prepare(rid,reverse,paths,names,lessons,stops):events(idx,reverse)
@@ -263,8 +282,12 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(!fast&&!tour&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
  d=start;prev=-Infinity;stamp=""
  if(!link&&!continuing){
-  run=v=x=steer=0
-  drag.cancel();keys={};lap=1;manualSong=null
+  x=steer=0
+  drag.cancel();keys={}
+  if(seeking){
+   v=Math.min(v,demoLimit(plan,tour?tour.distance(d):d,v,0,wet))
+   if(choice?.at===d&&tour)x=tourLane(choice)
+  }else{run=v=0;lap=1;manualSong=null}
  }
  const length=idx>=5?(paths[idx].length-1)*(idx===6?25:75):plan.step*(plan.speed.length-1)
  lanes=laneProfile(idx===6?network[rid].code:"local"+idx,length,idx>=5&&reverse)
@@ -882,7 +905,9 @@ function driveStep(dt){
   reset(chapter+excess,dest)
   drag.cancel()
  }
- const link=!entering&&!merging&&follow(choice,before,d,tour&&choice?tourLane(choice):x)
+ // After a jump onto the decision line, take the branch on departure.
+ const approachStart=choice?.at===before&&d>before?before-.01:before
+ const link=!entering&&!merging&&follow(choice,approachStart,d,tour&&choice?tourLane(choice):x)
  if(!auto&&!entering&&!merging&&!link&&!inside)x=mergeAssist(x,lanes.extra(before),lanes.extra(d))
  if(link){
   const dx=branchLaneShift(choice,link)

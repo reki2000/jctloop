@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {arrivals,accelerate,demoLimit,rainTarget,itinerary} from './navigation.js'
+import {arrivals,accelerate,demoLimit,rainTarget,itinerary,nextPoint} from './navigation.js'
 import {profile} from './limits.js'
 const path=JSON.parse(fs.readFileSync('data/path.json'))
 const route=itinerary([[535],[1040],[1830]],[[900,'PA','PA',1],[800,'SA','SA',-1]],5848,false,false)
@@ -50,3 +50,22 @@ for(const fast of [false,true]){
  const [eta]=arrivals([[1900]],constant,1000,25,0,0,1,fast)
  assert(Math.abs(eta-36)<.02)
 }
+
+// Seek the same first upcoming row as the panel, skipping co-located events.
+const stops=[[50,'a'],[50,'b'],[100,'finish']]
+assert.equal(nextPoint(stops,0,100).station,50)
+assert.equal(nextPoint(stops,50,100).station,100)
+assert.equal(nextPoint(stops,100,100),null)
+assert.deepEqual(nextPoint(stops,50,100,null,true),{row:stops[2],station:0,wrap:true})
+const demo={
+ legs:[{base:0,start:20},{base:100,start:600},{base:180,start:75}],
+ index:0,length:250,ahead:[[100,'turn'],[210,'next'],[350,'next lap']],
+ distance(d){const leg=this.legs[this.index];return leg.base+d-leg.start}
+}
+assert.deepEqual(nextPoint([],45,0,demo),{row:demo.ahead[0],station:600,index:1,wrap:false})
+demo.index=1
+assert.deepEqual(nextPoint([],600,0,demo),{row:demo.ahead[1],station:105,index:2,wrap:false})
+demo.index=2
+assert.deepEqual(nextPoint([],105,0,demo),{row:demo.ahead[2],station:600,index:1,wrap:true})
+demo.ahead.unshift([250,'lap'])
+assert.deepEqual(nextPoint([],105,0,demo),{row:demo.ahead[0],station:20,index:0,wrap:true})

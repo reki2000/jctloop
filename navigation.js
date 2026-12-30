@@ -39,7 +39,24 @@ function duration(t){
  const s=Math.max(1,Math.ceil(t)),two=x=>String(x).padStart(2,'0')
  return (s>=3600?Math.floor(s/3600)+':':'')+two(Math.floor(s/60)%60)+':'+two(s%60)
 }
-export function navigatorPanel(panel,nextTrack){
+// A point at a transfer belongs to the incoming leg. The navigator also
+// includes the first few points of the following lap.
+export function nextPoint(guidance,d,length,tour,loop){
+ const position=tour?tour.distance(d):d
+ const row=(tour?.ahead??guidance).find(e=>e[0]>position)
+ if(!row)return null
+ if(!tour){
+  const wrap=loop&&row[0]>=length
+  return {row,station:wrap?0:Math.min(length,row[0]),wrap}
+ }
+ const wrap=row[0]>=tour.length
+ const distance=row[0]%tour.length
+ const index=tour.legs.findLastIndex(l=>l.base<=distance)
+ const leg=tour.legs[index]
+ return {row,index,station:leg.start+(distance-leg.base),wrap}
+}
+
+export function navigatorPanel(panel,onNextPoint){
  let key='',last=-1,rows=[],times=[],oldPlan
  return (all,plan,d,v,run,wet,weather,fast,en,auto)=>{
   const coming=all.filter(e=>e[0]>d).slice(0,4)
@@ -52,10 +69,10 @@ export function navigatorPanel(panel,nextTrack){
    const sub=document.createElement('span')
    sub.textContent=en?'DIST.　 DEMO ETA':'距離　 デモ所要'
    const btn=document.createElement('button')
-   btn.id='nextTrack';btn.title=en?'Next track (N)':'次の曲 (N)'
+   btn.id='nextPoint';btn.title=en?'Go to next waypoint':'次の地点へ進む'
    btn.setAttribute('aria-label',btn.title)
    btn.innerHTML='<svg viewBox="0 0 20 16"><path d="M2 1v14l11-7zM14 1h3v14h-3z"/></svg>'
-   btn.onclick=nextTrack
+   btn.onclick=onNextPoint
    top.append(btn,sub);panel.append(top)
    rows=coming.map(e=>{
     const row=document.createElement('div')

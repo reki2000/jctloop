@@ -68,10 +68,10 @@ body{font-family:Barlow,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Noto Sans JP
 h1,#speed,#timer,#gear,#rpm,#menu small,#range,#watermark,#song,.upcoming strong{font-family:inherit}
 h1{font-family:Barlow,sans-serif;letter-spacing:-.035em}
 #speed,#timer{font-family:Barlow,sans-serif;letter-spacing:.01em}
-#nextTrack{display:grid;place-items:center;width:32px;height:26px;padding:0;color:var(--lime);pointer-events:auto;border-radius:6px}
-#nextTrack svg{fill:currentColor;width:15px}
+#nextPoint{display:grid;place-items:center;width:32px;height:26px;padding:0;color:var(--lime);pointer-events:auto;border-radius:6px}
+#nextPoint svg{fill:currentColor;width:15px}
 #actions{flex-wrap:wrap}
-@media(max-width:760px){#nextTrack{width:26px;height:21px}.navHeading{letter-spacing:0}}
+@media(max-width:760px){#nextPoint{width:26px;height:21px}.navHeading{letter-spacing:0}}
 
 /* Keep the horizon clear while driving. */
 header{left:calc(1.6vw / var(--ui-scale,1));top:calc(2.1vh / var(--ui-scale,1));width:clamp(264px,22vw,356px)}
