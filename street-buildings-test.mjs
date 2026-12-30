@@ -30,3 +30,23 @@ const box=[[0,0],[40,0],[40,40],[0,40]]
 assert(nearRamp(box,{x:20,z:20}))
 assert(nearRamp(box,{x:20,z:-6}))
 assert(!nearRamp(box,{x:20,z:-9}))
+
+// South-facing test facade. The canopy must project outwards, clear both
+// corners, and never appear on the opposite wall or in the distance.
+function canopy(distance,height=10){
+ const lots=blocks()
+ lots.add(box,0,height,{x:20,z:-distance,distance})
+ const points=[]
+ for(const [g] of lots.build()){
+  const {position:p}=g.attributes
+  for(let i=0;i<p.count;i++){
+   if(p.getY(i)>0&&p.getY(i)<4)points.push([p.getX(i),p.getY(i),p.getZ(i)])
+  }
+ }
+ return points
+}
+const rim=canopy(25)
+assert.equal(rim.length,24)
+assert(rim.every(([x,y,z])=>x>.25&&x<39.75&&y>2.45&&z<0&&z>=-1.1))
+assert.equal(canopy(80).length,0)
+assert(!canopy(25,6).some(([,,z])=>z<0))

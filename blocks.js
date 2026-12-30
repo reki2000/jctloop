@@ -31,7 +31,8 @@ function lid({p,n,uv,panel,index},ring,y,mark){
   const faces=ring.length===4?[[0,2,1],[0,3,2]]:T.ShapeUtils.triangulateShape(ring.map(([a,b])=>new T.Vector2(a,b)),[]).map(([a,b,c])=>[a,c,b])
   for(const f of faces)index.push(...f.map(i=>start+i))
 }
-function walls({p,n,uv,panel,index},ring,base,h,mark,front){
+function walls(sheet,ring,base,h,mark,front){
+  const {p,n,uv,panel,index}=sheet
   const top=base+h
   for(const {a,b,c,d,w,run,from} of runs(ring)){
     const start=p.length/3
@@ -43,6 +44,16 @@ function walls({p,n,uv,panel,index},ring,base,h,mark,front){
     const finishMark=facing&&run.length>=3?mark+70:mark
     for(let k=0;k<4;k++){n.push(nx,0,nz);panel.push(run.length,h,finishMark)}
     index.push(start,start+1,start+2,start,start+2,start+3)
+    // Solid canopy below the fascia, kept inside the ends of each face.
+    if(facing&&w>=4&&front.distance<55&&h>=3.4){
+      const dx=(c-a)/w,dz=(d-b)/w,depth=.65+.45*mark
+      const point=(u,v)=>[a+u*dx+v*dz,b+u*dz-v*dx]
+      const rim=[point(.26,depth),point(w-.26,depth),point(w-.26,.02),point(.26,.02)]
+      const y=base+h*.73,trim=mark+10*finish.wall
+      walls(sheet,rim,y,.14,trim)
+      lid(sheet,rim,y+.14,trim)
+      lid(sheet,rim,y,trim)
+    }
   }
 }
 // The flat top of a parapet between its outer and inner outline.

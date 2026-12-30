@@ -1,3 +1,4 @@
+import {shopfronts} from './shopfronts.js'
 import * as T from 'three'
 import {noise} from './grain.js'
 import {liveries,logo} from './liveries.js'
@@ -136,7 +137,7 @@ function officeSheet(){
 
 export function facadeMaterial(){
   const material=new T.MeshBasicMaterial({side:T.DoubleSide})
-  const {sheet,occupants}=officeSheet(),walls=wallSheet(),hoardings={value:hoardingSheet()}
+  const {sheet,occupants}=officeSheet(),walls=wallSheet(),hoardings={value:hoardingSheet()},shops={value:shopfronts()}
   material.onBeforeCompile=shader=>{
     shader.uniforms.offices={value:sheet}
     shader.uniforms.occupants={value:occupants}
@@ -145,6 +146,7 @@ export function facadeMaterial(){
     shader.uniforms.walls=walls
     shader.uniforms.grains=noise()
     shader.uniforms.hoardings=hoardings
+    shader.uniforms.shops=shops
     const varying='varying vec4 vPanel; varying vec4 vStyle; varying vec3 vEye; varying vec3 vFacing; varying float vTurn,vPart;'
     shader.vertexShader=varying+`
       #ifndef USE_INSTANCING
@@ -175,7 +177,7 @@ export function facadeMaterial(){
       vStyle=vec4(seed,kind,0.,variant);
     `)
     shader.fragmentShader=varying+`
-      uniform sampler2D offices,occupants,grains,hoardings;uniform vec2 sunRain;uniform vec3 sunward;
+      uniform sampler2D offices,occupants,grains,hoardings,shops;uniform vec2 sunRain;uniform vec3 sunward;
       uniform lowp sampler2DArray walls;
       vec3 paint(float k){
         return k<1.?vec3(.60,.585,.545):k<2.?vec3(.52,.45,.36):k<3.?vec3(.44,.45,.45):k<4.?vec3(.27,.165,.115)
@@ -251,6 +253,7 @@ export function facadeMaterial(){
       // Piers make the coordinates jump, so take derivatives from metres.
       vec2 dx=dFdx(p)/cell/16.,dy=dFdy(p)/cell/16.;
       vec2 aa=max(fwidth(p),vec2(.008));
+      vec2 wallDx=dFdx(p),wallDy=dFdy(p);
       float glazed=clamp(min(local,module-pier-local)/aa.x+.5,0.,1.);
       glazed=mix(glazed,1.-pier/module,smoothstep(.35,1.3,aa.x));
       glazed*=bare*step(vPart,.5)*clamp(min(p.x-side,span.x-side-p.x)/aa.x+.5,0.,1.)*clamp((inner.y-p.y)/aa.y+.5,0.,1.);
@@ -405,16 +408,19 @@ export function facadeMaterial(){
         surface=mix(vec3(.22,.25,.23),vec3(.36,.36,.35),variant)*(.6+.6*pool+.12*(grit-.5))*exposure;
         if(vPart>.5)surface=(vPart<1.5?steel:vec3(.42,.44,.45))*exposure;
       }else if(vPart>6.5){
-        // A continuous lintel and a recessed glazed ground floor. Keep
-        // the corner piers solid even where the last pane meets a return.
-        float bay=span.x/max(1.,floor(span.x/2.25+.5));
-        float jamb=min(min(p.x,span.x-p.x)-.36,abs(fract(p.x/bay+.5)-.5)*bay-.055);
-        float pane=smoothstep(-aa.x,aa.x,jamb)*smoothstep(.08,.16+aa.y,p.y)
-                   *(1.-smoothstep(span.y-.68-aa.y,span.y-.6,p.y));
-        vec3 lobby=glass*.72+vec3(.20,.15,.09)*(.16+night+.6*dusk)*(.4+variant);
-        surface=mix(steel*exposure*.7,lobby,pane);
-        surface*=.64+.36*smoothstep(.0,.65,p.y);
-        surface*=1.-.42*(1.-smoothstep(.0,.23+aa.y,abs(span.y-p.y-.55)));
+        // Read from right to left along the outward-facing wall. Use
+        // continuous derivatives across shop boundaries to keep signs sharp.
+        float units=max(1.,floor(span.x/8.+.5));
+        vec2 shopUV=vec2((1.-p.x/span.x)*units,p.y/span.y);
+        float shopId=mod(floor(seed*113.)+3.*min(floor(shopUV.x),units-1.),8.);
+        vec2 slot=vec2(mod(shopId,2.),floor(shopId*.5));
+        vec2 tileUV=(slot+clamp(vec2(fract(shopUV.x),shopUV.y),.012,.988))*vec2(.5,.25);
+        vec2 scaleUV=vec2(-.5*units,.25)/span;
+        vec3 shop=textureGrad(shops,tileUV,wallDx*scaleUV,wallDy*scaleUV).rgb;
+        float signLight=smoothstep(.73,.79,shopUV.y);
+        float lamps=shopId==6.?0.:(.25+.5*signLight)*night+.22*dusk;
+        surface=shop*(exposure+lamps);
+        surface+=glass*.21*(1.-signLight)*step(.04,shopUV.y)*step(.5,abs(shopId-6.));
       }else if(vPart>.5)surface=rooftop(p,span,aa,seed,variant,steel,exposure,dusk+night*1.3);
       else if(span.y<2.||span.x<.95)surface=steel*exposure*.8;
       if(vPart<.5&&abs(vFacing.y)<.5){
