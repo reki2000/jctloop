@@ -12,8 +12,8 @@ export function trackParts(plan){
  const {track,origin,L,at,align,fork,split,gap,edge,added}=plan
  const parts=[],lamps=[],signFaces=[]
  const o=new T.Object3D()
- function block(d,x,y,w,h,z,color,angle=0,upright=false){
-  align(o,d,x,y,Math.abs(x)<4&&w>9)
+ function block(d,x,y,w,h,z,color,angle=0,upright=false,physical=false){
+  align(o,d,x,y,physical||Math.abs(x)<4&&w>9)
   if(upright)o.lookAt(at(d-2,x,y).setY(o.position.y))
   o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
  function rememberSign(mesh){
@@ -41,6 +41,8 @@ export function trackParts(plan){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
  if((d+48)%1200===0)yield
+ if(plan.street?.turn(d+2)<0)continue
+ if(plan.street?.turn(d+2)<22&&mat===lanePaint)continue
  if(visible&&!visible(d+2))continue
  if(plan.street?.atCrossing(d+2)&&mat!==roadMat)continue
  if(!opp&&fork&&d>=split-4&&d<split+228){

@@ -1,3 +1,4 @@
+import {turnPath} from './street-turn.js'
 import {urban,streetPlan} from './street-profile.js'
 import {mapped} from './relief.js'
 import {elevation} from './routes.js'
@@ -35,6 +36,7 @@ export function* buildTrack(track,road,scenery){
   plan.nearby=Object.groupBy(items,item=>item.type)
  }
  if(urban(plan.roadCode))plan.street=streetPlan(plan,road[15])
+ if(road[15]?.turnIn||road[15]?.turnOut)plan.driveAt=turnPath(plan,road[15])
  plan.oneWay=!!net?.oneWay
  yield
  Object.assign(plan,trackParts(plan),{joints:[],foliage:[],choice:road[14],alternatePoint:null,rotaryPlate:null})
@@ -62,7 +64,7 @@ function* structure(plan){
  if(roadCode.startsWith('HR')){plan.rotaryPlate=plate;plan.ramps=[];return}
  yield
  const bays=plan.street?[]:equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode,fork:plan.fork})
- const open=d=>plan.street?.atCrossing(d)||opening(d)||bays.some(m=>Math.abs(m-d)<46)
+ const open=d=>plan.street?.turn(d)<23||plan.street?.atCrossing(d)||opening(d)||bays.some(m=>Math.abs(m-d)<46)
  Object.assign(plan,{boards,open,bays})
  yield* earthworks(plan)
  yield* roadDeck(plan)

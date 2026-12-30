@@ -4,6 +4,13 @@ const {laneWidth,lane}=carriageway
 // Rows add one or more lanes outside the two through lanes. Keep just three
 // per direction on the seven-lane Ariake–Shinonome section pending a split.
 const intervals={
+ // Tokyo arterials, approximate station boundaries listed in STREET-ROADS.md.
+ KEI1:[[0,5350,2],[9475,10975,2]],
+ KEI2:[[0,9775],[0,2350]],
+ KOS:[[0,7700],[0,2050],[4700,7700]],
+ NAKA:[[0,8650]],
+ SHOWA:[[4025,6875]],
+ TAMA:[[1825,7625]],
  C1:[[9850,11125],[12725,13925]],
  C2:[[12100,13225,2],[25125,26200,2],[46125,56550],[51500,56550]],
  '5':[[7875,8975,2]],

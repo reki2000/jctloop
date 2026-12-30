@@ -1,3 +1,4 @@
+import {turnaround} from './street-turn.js'
 import * as T from 'three'
 import {carriageway} from './cross-section.js'
 import {sections} from './junction-data.js'
@@ -15,7 +16,8 @@ const {laneWidth,half}=carriageway
 
 // Fit the centre line, heights and widths of one window. Everything drawn
 // later takes its positions from the returned plan.
-export function alignment(track,path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null,joinHeight=null){
+export function alignment(track,path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null,joinHeight=null,continuation=null,leg=null){
+ const turn=turnaround(leg)
  // Repeated stations are cached until the window is complete.
  let samples=new Map()
  function at(d,x=0,y=0,opposite=false,physical=false){
@@ -25,7 +27,13 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
    const center=west?curve.getPoint(t):curve.getPointAt(t)
    const dir=west?curve.getTangent(t):curve.getTangentAt(t)
    center.addScaledVector(dir,d<0?d:d>L?d-L:0)
-   sample={center,right:dir.cross(up).normalize(),deck:layout(origin+d)}
+   const right=dir.cross(up).normalize()
+   if(turn){
+    // Align the physical median with the survey on both sides of a return.
+    const t=Math.max(0,Math.min(1,(turn(origin+d)-180)/85))
+    center.addScaledVector(right,-carriageway.spacing/2*(1-t*t*(3-2*t)))
+   }
+   sample={center,right,deck:layout(origin+d)}
    samples?.set(d,sample)
   }
   const {center,right,deck}=sample

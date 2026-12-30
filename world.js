@@ -33,7 +33,7 @@ export function retainWrap(path,split){
  return split>=0&&split+225<=active.L&&
   matchesContinuation({path,start:0},m=>active.at(split+m))
 }
-export const at=(...args)=>active.at(...args)
+export const at=(...args)=>(active.driveAt??active.at)(...args)
 // True when a point moving along the visible track passed a painted joint.
 export const crossedJoint=(from,to)=>active.joints.some(m=>m>from&&m<=to)
 export function showTrack(next){
@@ -49,7 +49,7 @@ const updateSkyline=skyline(scene),updateHills=boso(scene)
 let lastElapsed=0
 export const localRain=(d,wet)=>exposedRain(active.shelters,active.base+d,wet)
 export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,networkPins,en,mine=0,shot=-1,f=0,parking=null){
- const {at,align,base,foliage,landmarkGrid,signFaces}=active
+ const {align,base,foliage,landmarkGrid,signFaces}=active
  const dt=Math.min(.1,Math.max(0,elapsed-lastElapsed));lastElapsed=elapsed
  pace(dt)
  // Parking lanes follow their own path beside the main road.
@@ -59,6 +59,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  })
  const place=car=>{
   if(point){car.position.copy(point(d,.04));car.lookAt(point(d-2,.04))}
+  else if(active.driveAt){car.position.copy(at(d,x,.04,false,true));car.lookAt(at(d-2,x,.04,false,true))}
   else align(car,d,x,.04,true)
  }
  const own=drive(mine,{place,x,v,steer,brake,day,hood,dt})

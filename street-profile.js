@@ -1,3 +1,4 @@
+import {turnaround} from './street-turn.js'
 import {Vector3 as V} from 'three'
 import {surface} from './tunnel-depth.js'
 import {isStreet} from './tokyo-streets.js'
@@ -27,10 +28,12 @@ export function streetPlan(plan,leg){
  const {roadCode:code,origin,reverse,total,L}=plan
  const station=d=>reverse?total-origin-d:origin+d
  const ground=d=>!elevated(code,station(d))
+ const distance=turnaround(leg)
+ const turn=d=>distance?distance(origin+d):Infinity
  const crossings=[]
  function add(m,arms){
   const d=m-origin
-  if(d< -40||d>L+40||!ground(d)||crossings.some(c=>Math.abs(c.d-d)<55))return
+  if(turn(d)<42||d< -40||d>L+40||!ground(d)||crossings.some(c=>Math.abs(c.d-d)<55))return
   crossings.push({d,arms})
  }
  for(const [m,arms] of leg?.junctions||[])add(m,arms)
@@ -39,7 +42,7 @@ export function streetPlan(plan,leg){
   if(!leg||directed>=leg.start&&directed<=leg.end)add(directed,arms)
  }
  const atCrossing=(d,pad=16)=>crossings.some(c=>Math.abs(c.d-d)<pad)
- return {ground,crossings,atCrossing,spans:!!spans[code],ends:[]}
+ return {ground,turn,crossings,atCrossing,spans:!!spans[code],ends:[]}
 }
 
 // Sample the two carriageways and the selectable fork before blocking an arm.

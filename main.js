@@ -1,3 +1,4 @@
+import {urban} from './street-profile.js'
 import {buildSceneIndex,indexCity} from './scene-index.js'
 import {regionalBranches,regionalTour} from './regional-tour.js'
 import {isStreet} from './tokyo-streets.js'
@@ -117,8 +118,8 @@ function requestSection(distance,next=choice,view=visibleFork,rolling=false){
   const net=idx===6?network[rid]:null,rev=idx>=5&&reverse
   if(net?.access&&origin===0)return rotarySection(net,joinHeight,ev,markers,lanes)
   const continuation=next??net?.access?.returnFork
-  const visible=tour?.regional?p.slice(0,tour.current.end/25+1):p
-  const path=west?renderRoad(visible,continuation,wrap,from,from+4800/spacing+1):p
+  const visible=tour?.regional?(tour.current.deck??p).slice(0,tour.current.end/25+1):p
+  const path=west?renderRoad(visible,continuation,tour?.current.turnOut?null:wrap,from,from+4800/spacing+1):p
   const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
   const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight,continuation,tour?.regional?tour.current:null]
   const landmarks=markers.filter(e=>e[9]!=='choice')
@@ -282,7 +283,8 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  if(!fast&&!tour&&idx===6&&network[rid].access)plan.speed.fill(35/3.6)
  d=start;prev=-Infinity;stamp=""
  if(!link&&!continuing){
-  x=steer=0
+  x=idx===6&&urban(network[rid].code)&&!choice?-carriageway.lane:0
+  steer=0
   drag.cancel();keys={}
   if(seeking){
    v=Math.min(v,demoLimit(plan,tour?tour.distance(d):d,v,0,wet))
@@ -846,8 +848,11 @@ function driveStep(dt){
  gasOn=v<limit-.2;footBrake=v>limit+.5
  const leaving=tour&&visibleFork&&d>=visibleFork.at&&d<visibleFork.at+165
  const ramp=hakoApproach&&hakoApproach.access.src.start-d
+ const street=idx===6&&urban(network[rid].code)
+ const leg=tour?.current
+ const turning=leg?.turnIn&&d-leg.start<45||leg?.turnOut&&leg.end-d<90
  const target=ramp>0&&ramp<420?(ramp<60?-3.2:-2):leaving&&visibleFork.own===1?-2*visibleFork.side:
-  tour&&choice&&d<=choice.at+120?tourLane(choice):2
+  tour&&choice&&d<=choice.at+120?tourLane(choice):street?-carriageway.lane:carriageway.lane
  // Overtake whenever that can be finished before the next fork.
  const inFork=!!visibleFork&&d>visibleFork.at-150&&d<visibleFork.at+330
  const ahead=choice&&choice.at>d?choice.at-d:Infinity
@@ -856,11 +861,12 @@ function driveStep(dt){
   [{id:a,d:a.d,v:a.v,length:a.length,width:a.width,x:trafficPose(a,i).x}])
  held=!!(inFork||room<Math.max(170,v*4)||parking||idx===6&&network[rid].access)
  const path=avoid({d,x,v,limit,brake:plan.brake,cars,want:target,room,dt,
-  hold:!!(inFork||parking||idx===6&&network[rid].access)})
+  hold:!!(turning||inFork||parking||idx===6&&network[rid].access)})
  if(path.cap<v)footBrake=true
  if(path.cap<=v)gasOn=false
- v=Math.max(0,accelerate(plan,v,Math.min(limit,path.cap),fast,dt))
- turn=parking?.approach?.(d)?clamp((-carriageway.lane-x)*1.4,-1,1):clamp((path.lane-x)*1.4,-1,1)
+ const turnLimit=leg?.turnOut?Math.sqrt(4.5**2+10*Math.max(0,leg.end-d-15)):Infinity
+ v=Math.min(turning&&leg.turnIn&&d-leg.start<15?4.5:turnLimit,Math.max(0,accelerate(plan,v,Math.min(limit,path.cap),fast,dt)))
+ turn=turning||parking?.approach?.(d)?clamp((-carriageway.lane-x)*1.4,-1,1):clamp((path.lane-x)*1.4,-1,1)
  }
  else {gasOn=!!gas||(!brake&&v<26);footBrake=!!brake;v=clamp(v+(brake?-23:gas?13-v*.088:v<26&&!brake?6:0)*dt,0,1000/3.6)}
  if(parkingQueue.length&&d>=parking.stop[0]+338)parking=parkingQueue.shift()

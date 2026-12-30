@@ -24,9 +24,11 @@ export function* roadDeck(plan){
   const median=carriageway.spacing/2
   crossings(plan)
   yield* strip(-half,0,half,0,roadMat,18,false,true)
-  yield* strip(half,.16,carriageway.spacing-half,.16,curb,1,false,false,ground)
+  const {turn}=plan.street
+  yield* strip(half,.16,carriageway.spacing-half,.16,curb,1,false,false,d=>ground(d)&&turn(d)>=22)
+  yield* strip(half,0,carriageway.spacing-half,0,roadMat,18,false,false,d=>turn(d)<22)
   for(let d=Math.ceil(origin/8)*8-origin;d<L;d+=8){
-   if(!ground(d)||atCrossing(d,21)||open(d)||fork&&Math.abs(d-split)<200)continue
+   if(turn(d)<26||!ground(d)||atCrossing(d,21)||open(d)||fork&&Math.abs(d-split)<200)continue
    block(d,median,.08,1.24,.16,8,0xb6b5af)
    block(d,median,.42,.86,.57,7.65,0x477141)
   }
@@ -60,7 +62,7 @@ export function* roadDeck(plan){
     const x=opposite?carriageway.spacing+6:-6
     post(d,x,.16,side)
     block(d,x,1,.32,1.9,.32,0x55616a)
-    for(const k of [7,24])if(ground(d+k)&&!atCrossing(d+k,23))block(d+k,x,.51,1,.7,8,0x52744a)
+    for(const k of [7,24])if(turn(d+k)>24&&ground(d+k)&&!atCrossing(d+k,23))block(d+k,x,.51,1,.7,8,0x52744a)
    }
   }
   if(posts.length)track.add(lampPosts(posts))

@@ -34,7 +34,7 @@ export function drawTraffic(track,own,{d,v,brake,traffic,day,wet,elapsed,dt,loca
  incoming.forEach((r,i)=>{
   const dist=((i*75+160-(elapsed*25+d+base))%750+750)%750-55
   const z=d+dist,side=i%2?laneX+Math.min(widen(z),laneWidth*(i%3)):-laneX
-  r.visible=!track.oneWay&&!rotaryPlate&&dist<420&&dist>-20&&z<L
+  r.visible=!(track.street?.turn(z)<26)&&!track.oneWay&&!rotaryPlate&&dist<420&&dist>-20&&z<L
   if(r.visible){
    r.position.copy(at(z,side,.045,true,true))
    r.lookAt(at(z+2,side,.045,true,true))
@@ -46,7 +46,7 @@ export function drawTraffic(track,own,{d,v,brake,traffic,day,wet,elapsed,dt,loca
  rivals.forEach((r,i)=>{
   const t=traffic[i]
   if(!t){r.visible=false;return}
-  r.visible=t.d>d-9&&t.d<d+450&&t.d<L+45
+  r.visible=!(track.street?.turn(t.d)<26)&&t.d>d-9&&t.d<d+450&&t.d<L+45
   if(track.fork?.passed&&t.d<track.split+300&&onOtherLeg(track.fork,t.x,i))r.visible=false
   if(!r.visible)return
   const place=alternatePoint||((m,x,h)=>at(m,x,h,false,true))

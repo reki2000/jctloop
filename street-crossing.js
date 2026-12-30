@@ -21,7 +21,7 @@ export function crossings(plan){
  const {street,at,block,o,piece,track,fork,split}=plan
  const center=m=>at(m,mid,0,false,true)
  for(const {d,arms} of street.crossings){
-  const p=center(d)
+  const p=center(d),extra=plan.widen(d)
   function box(dir,m,x,y,w,h,l,color){
    o.position.copy(p).addScaledVector(dir,m)
    o.position.x-=dir.z*x;o.position.z+=dir.x*x;o.position.y+=y
@@ -29,7 +29,7 @@ export function crossings(plan){
    o.scale.set(w,h,l);piece(color)
   }
   const forward=center(d+8).sub(p).setY(0).normalize()
-  box(forward,0,0,-.17,28,.32,32,0x494e52)
+  box(forward,0,0,-.17,28+2*extra,.32,32,0x494e52)
   for(const dir of closedArms(center,d,arms,fork,split)){
    const end=p.clone().addScaledVector(dir,24)
    street.ends.push(end)
@@ -46,13 +46,14 @@ export function crossings(plan){
   }
   // Zebra stripes, stop lines and signals on the left of each approach.
   for(const s of [-1,1]){
-   for(let i=-10;i<=10;i++)block(d+s*13,mid+i,.035,.49,.035,3.5,0xf0efe6)
-   block(d+s*16,s<0?0:2*mid,.035,9,.035,.4,0xf0efe6)
-   const x=s<0?-6:2*mid+6
-   block(d-s*16,x,2.85,.16,5.7,.16,0x515c63)
-   block(d-s*16,x-s*2.3,5.55,4.75,.12,.13,0x515c63)
-   block(d-s*16,x-s*4,5.15,1.55,.63,.36,0x253335)
-   for(let i=-1;i<=1;i++)block(d-s*16+s*.2,x-s*4+i*.47,5.15,.32,.32,.09,i===-1?0x23ff9f:0x363d3a)
+   const half=10+Math.round(plan.widen(d+s*13))
+   for(let i=-half;i<=half;i++)block(d+s*13,mid+i,.035,.49,.035,3.5,0xf0efe6,0,false,true)
+   block(d+s*16,s<0?-extra/2:2*mid+extra/2,.035,9+extra,.035,.4,0xf0efe6,0,false,true)
+   const x=(s<0?-6:2*mid+6)+s*plan.widen(d-s*16)
+   block(d-s*16,x,2.85,.16,5.7,.16,0x515c63,0,false,true)
+   block(d-s*16,x-s*2.3,5.55,4.75,.12,.13,0x515c63,0,false,true)
+   block(d-s*16,x-s*4,5.15,1.55,.63,.36,0x253335,0,false,true)
+   for(let i=-1;i<=1;i++)block(d-s*16+s*.2,x-s*4+i*.47,5.15,.32,.32,.09,i===-1?0x23ff9f:0x363d3a,0,false,true)
   }
  }
 }

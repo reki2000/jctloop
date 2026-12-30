@@ -21,6 +21,11 @@ export function joinChapters(path,legs){
    }
    for(const [leg,m] of [[prev,prev.end],[next,next.start]])(leg.junctions??=[]).push([m,arms])
   }
+  if(next.code===prev.code&&next.rev!==prev.rev&&urban(next.code)&&
+     next.start===0&&prev.end===(prev.points.length-1)*25){
+   prev.turnOut=true
+   next.turnIn=true
+  }
   const center=mid(a,b)
   const u=path[wrap(k-2)],v=path[wrap(k+2)]
   const x=center[0]-u[0],z=center[1]-u[1],len=Math.hypot(x,z)||1
@@ -47,9 +52,18 @@ export function joinChapters(path,legs){
  }
  for(const leg of legs){
   const start=leg.start/25,end=leg.end/25,base=leg.base/25
+  const survey=leg.points
   leg.points=leg.points.slice()
   for(let i=Math.max(0,start-148);i<=end;i++){
    leg.points[i]=path[wrap(base+i-start)]
+  }
+  if(leg.turnIn||leg.turnOut){
+   leg.deck=leg.points.slice()
+   // Discard only the demo spline's five fitted samples at a reversal.
+   for(let j=0;j<5;j++){
+    if(leg.turnIn)leg.deck[start+j]=survey[start+j]
+    if(leg.turnOut)leg.deck[end-j]=survey[end-j]
+   }
   }
   leg.wrap=Array.from({length:25},(_,i)=>path[wrap(base+end-start+i)])
  }
