@@ -1,3 +1,4 @@
+import {asset} from './assets.js'
 import cues from './music-loops.json' with {type:'json'}
 
 // Each row stores seconds per beat, level compensation and three matched
@@ -123,7 +124,7 @@ function routeVoice(ctx, id) {
 
 async function bufferFor(id, ctx) {
   if (cache.has(id)) return cache.get(id)
-  const response = await fetch(id === -1 ? './title.mp3' : './' + id + '.mp3')
+  const response = await fetch(asset((id === -1 ? 'title' : id) + '.mp3'))
   if (!response.ok) throw new Error('Track unavailable: ' + id)
   const data = await ctx.decodeAudioData(await response.arrayBuffer())
   if (id === -1) cues[id] = titleCues(data)

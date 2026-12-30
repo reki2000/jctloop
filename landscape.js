@@ -10,7 +10,7 @@ import {lowerDeck,rotaryEntry} from './hakozaki.js'
 import {crossSection} from './ramp-traffic.js'
 import {carriageway} from './cross-section.js'
 import {waterways} from './rivers.js'
-import {park} from './kitanomaru.js'
+import {park,crown,leaves,bark,palette} from './kitanomaru.js'
 import {tunnelStages} from './structures.js'
 import {roadside} from './waterfront.js'
 import {tomeiScenery} from './tomei.js'
@@ -166,6 +166,28 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    }
    const street=hasFrontage(net.code)&&streetBuildings(net)
    let count=0
+   // Keep the guide strip clear. Tie tree pits to route stations between lamps.
+   const soil=street&&flat(0x54483b)
+   if(street)for(let m=Math.ceil((offset-16)/32)*32+16;m<offset+L;m+=32){
+    const d=local(m)
+    if(plan.open(d)||plan.open(d-4)||plan.open(d+4)||fork&&Math.abs(d-plan.split)<300||overWater(m))continue
+    for(const side of [-1,1]){
+     const x=side<0?-6:carriageway.spacing+6
+     const seed=m+side*7,height=4.1+random(seed)*1.2
+     const foot=at(d,x,.16),top=at(d,x,height)
+     bar(m,x,.185,1.35,.06,1.8,soil)
+     beam(foot,top,.22,bark)
+     for(let i=0;i<3;i++){
+      const a=seed+i*2.1,leaf=model(crown,leaves)
+      leaf.position.copy(top)
+      leaf.position.x+=.57*Math.sin(a)
+      leaf.position.z+=.57*Math.cos(a)
+      leaf.position.y+=i*.43
+      leaf.scale.set(1.18,1.46,1.18)
+      leaf.userData.tint=palette[Math.floor(random(seed+i)*5.99)]
+     }
+    }
+   }
    if(street)for(const {x,z,ring,front,height} of street.sites){
     const samples=grid.get(cell(x,z))
     if(!samples||overlapsLandmark(x,z,10,10))continue

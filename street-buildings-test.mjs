@@ -45,7 +45,8 @@ function canopy(distance,height=10){
  }
  return points
 }
-const rim=canopy(25)
+const near=canopy(25),rim=near.filter(([,,z])=>z<0)
+assert(near.some(([,,z])=>Math.abs(z-.58)<.001))
 assert.equal(rim.length,24)
 assert(rim.every(([x,y,z])=>x>.25&&x<39.75&&y>2.45&&z<0&&z>=-1.1))
 assert.equal(canopy(80).length,0)

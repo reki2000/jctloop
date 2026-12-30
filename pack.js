@@ -1,3 +1,4 @@
+import {asset} from './assets.js'
 // Compact binary form of the readable files in data/. A packed file is a
 // short JSON header (names, landmarks, list lengths) followed by one stream
 // of small integers per column. Coordinates change little from one point to
@@ -72,7 +73,7 @@ export function unpack(name,file){
 
 // Files are deflated at build time. Static hosts do not compress them.
 export async function load(name){
- const response=await fetch('./'+name+'.bin')
+ const response=await fetch(asset(name+'.bin'))
  if(!response.ok)throw Error(name+'.bin: '+response.status)
  const stream=response.body.pipeThrough(new DecompressionStream('deflate'))
  return unpack(name,new Uint8Array(await new Response(stream).arrayBuffer()))

@@ -102,6 +102,10 @@ export function tourStops(tour,eventsFor){
  const rows=[]
  for(const leg of tour.legs){
   const local=eventsFor(leg)
+  if(tour.regional){
+   const next=tour.visits[(leg.visit+1)%tour.visits.length].turns[0]
+   rows.push([leg.base+leg.end-leg.start,'次区間 '+next[0],'Next · '+next[1],'passing'])
+  }
   for(const [m,j,en,kind] of local){
    const turn=leg.turns.find(f=>f.name===j)
    const pos=turn?.at??m

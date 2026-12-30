@@ -25,7 +25,7 @@ function card(en,{title,note,ways,extra}){
  go.className='courseGo';go.textContent=en?'▶  Drive':'▶　走る'
  let way=ways[0]
  const redraw=routeMap(head.querySelector('canvas'))
- const show=()=>{const {path,spacing,grid}=way.map();redraw(path,+list.value||0,spacing,grid)}
+ const show=()=>{const {path,spacing,grid,sections}=way.map();redraw(path,+list.value||0,spacing,grid,sections)}
  function choose(next){
   way=next
   for(const [i,b] of [...buttons.children].entries())b.setAttribute('aria-pressed',String(ways[i]===way))
@@ -99,7 +99,7 @@ function tourCards(en,tours,start){
  const way=(name,detail,make)=>{
   let course
   const tour=()=>course??=make()
-  return {name,detail,map:()=>({path:tour().path,spacing:25,grid:'network'}),starts:()=>[],go:()=>start({tour:tour()}),tour,reset(){course=null}}
+  return {name,detail,map:()=>({path:tour().path,sections:tour().sections,spacing:25,grid:'network'}),starts:()=>[],go:()=>start({tour:tour()}),tour,reset(){course=null}}
  }
  // The complete course is planned from a start and a place to see first.
  const pick=tours.choice,full=way('','',()=>tours.grand(pick.from,pick.via))
@@ -124,6 +124,10 @@ function tourCards(en,tours,start){
  }
  const pair=(title,note,ways)=>card(en,{title,note:note+' · '+km(ways[0].tour()),ways})
  return [
+  pair(t('東京下道　塗りつぶし周回','Tokyo streets · Coverage loop'),t('一般道23路線・区間自動切替','23 streets · automatic transfers'),[
+   way(t('新橋発着','From Shimbashi'),'',()=>tours.regional(false))]),
+  pair(t('東京・横浜　高速＋下道 塗りつぶし周回','Tokyo & Yokohama · Coverage loop'),t('高速・一般道57路線・区間自動切替','57 roads · automatic transfers'),[
+   way(t('新橋発着','From Shimbashi'),'',()=>tours.regional(true))]),
   pair(t('大阪　塗りつぶし周回','Osaka · Coverage loop'),t('阪神高速と近畿道','Hanshin and Kinki expressways'),[
    way(t('西船場JCT発着','From Nishi-Semba JCT'),'',()=>tours.osaka())]),
   card(en,{title:t('C1 + C2　全線制覇','C1 + C2 · Every road'),

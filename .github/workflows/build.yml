@@ -58,6 +58,7 @@ jobs:
         run: |
           set -euo pipefail
           test -s dist/index.html
+          test -s dist/JCT-LOOP.html
           test -s dist/network.bin
           test -s dist/relief.bin
           if [[ "$(git -C site ls-remote origin refs/heads/main | cut -f1)" != "$GITHUB_SHA" ]]; then

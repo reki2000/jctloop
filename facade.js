@@ -1,3 +1,4 @@
+import {asset} from './assets.js'
 import {shopfronts} from './shopfronts.js'
 import * as T from 'three'
 import {noise} from './grain.js'
@@ -31,7 +32,7 @@ function wallSheet(){
     walls.value=texture(new Uint8Array(c.getImageData(0,0,size,size*layers).data.buffer),size)
     plain.dispose()
   }
-  picture.src='walls.webp'
+  picture.src=asset('walls.webp')
   return walls
 }
 

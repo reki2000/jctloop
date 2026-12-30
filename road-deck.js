@@ -1,3 +1,4 @@
+import {paving as streetPaving} from './pavement.js'
 import {hasFrontage} from './street-buildings.js'
 import {streetViaduct} from './street-viaducts.js'
 import {isStreet} from './tokyo-streets.js'
@@ -18,6 +19,7 @@ export function* roadDeck(plan){
  yield* strip(-half,0,half,0,roadMat,18)
  if(isStreet(plan.roadCode)){
   streetViaduct(plan)
+  const surfaces=hasFrontage(plan.roadCode)&&streetPaving()
   const curb=flat(0x9b9991),paving=flat(0x787976)
   yield* strip(-half,0,half,0,roadMat,18,false,true)
   yield* strip(half,.1,carriageway.spacing-half,.1,curb)
@@ -25,15 +27,15 @@ export function* roadDeck(plan){
    const side=opposite?1:-1
    for(const edge of [-edgeLine,edgeLine])yield* strip(edge,.02,edge+.12,.02,lanePaint,1,false,opposite)
    yield* strip(side*half,0,side*half,.16,curb,1,false,opposite)
-   yield* strip(side*half,.16,side*9,.16,paving,1,false,opposite)
-   if(hasFrontage(plan.roadCode))yield* strip(side*9,.16,side*42,.16,paving,1,false,opposite)
+   yield* strip(side*half,.16,side*9,.16,surfaces.walk||paving,surfaces?4:1,false,opposite)
+   if(surfaces)yield* strip(side*9,.16,side*42,.16,surfaces.lot,4.125,false,opposite)
    else yield* strip(side*9,.16,side*19,-1.2,paving,1,false,opposite)
    for(let d=Math.ceil(origin/32)*32-origin;d<L;d+=32){
     if(fork&&Math.abs(d-split)<300||open(d))continue
     const x=opposite?carriageway.spacing+6:-6
     post(d,x,.16,side)
     block(d,x,1,.32,1.9,.32,0x55616a)
-    block(d+12,x,.55,1,.8,5,0x52744a)
+    if(!surfaces)block(d+12,x,.55,1,.8,5,0x52744a)
    }
   }
   if(posts.length)track.add(lampPosts(posts))

@@ -3,7 +3,7 @@ import {drawHighways,onHighways} from './map-roads.js'
 export function routeMap(canvas){
  const g=canvas.getContext('2d')
  let shown
- function render(route,m,spacing,grid){
+ function render(route,m,spacing,grid,sections){
   const points=route.slice(Math.min(route.length-2,Math.max(0,Math.floor(m/spacing))))
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
   const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y
@@ -15,7 +15,10 @@ export function routeMap(canvas){
   function line(p,color,width){
    g.lineJoin=g.lineCap='round'
    g.beginPath()
-   for(const q of p)g.lineTo(...project(q))
+   for(const part of sections||[p]){
+    g.moveTo(...project(part[0]))
+    for(const q of part)g.lineTo(...project(q))
+   }
    g.strokeStyle=color;g.lineWidth=width;g.stroke()
   }
   drawHighways(g,a=>150+(a-x-w/2)*scale,b=>84+(b-y-h/2)*scale,scale,grid)
@@ -33,5 +36,5 @@ export function routeMap(canvas){
   g.strokeStyle='#081827';g.stroke();g.fillStyle='#d4ff36';g.fill();g.restore()
  }
  onHighways(()=>{if(shown)render(...shown)})
- return (route,start,spacing,grid)=>render(...shown=[route,start,spacing,grid])
+ return (...args)=>render(...shown=args)
 }

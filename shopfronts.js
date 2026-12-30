@@ -1,23 +1,25 @@
+import {doors} from './frontage-layout.js'
 import * as T from 'three'
 
 // Two columns by four rows, indexed from the bottom in the wall shader.
 // Generic uses only. Tenant names and entrance positions aren't surveyed.
 const types=[
- ['COFFEE','#754331','#ffe9bd',1],
- ['MARKET','#17715e','#fffad9',2],
- ['OFFICE','#39434b','#c3d6dd',1],
- ['RESIDENCE','#64584b','#ddc7a3',2],
- ['DINING','#972f22','#ffc578',2],
- ['BOOKS','#254966','#fff1cd',1],
- ['', '#596164','#a3afad',0],
- ['GALLERY','#e4dfcf','#fff9e6',1]
+ ['COFFEE','#754331','#ffe9bd'],
+ ['MARKET','#17715e','#fffad9'],
+ ['OFFICE','#39434b','#c3d6dd'],
+ ['RESIDENCE','#64584b','#ddc7a3'],
+ ['DINING','#972f22','#ffc578'],
+ ['BOOKS','#254966','#fff1cd'],
+ ['', '#596164','#a3afad'],
+ ['GALLERY','#e4dfcf','#fff9e6']
 ]
 export function shopfronts(){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=1024
  const c=canvas.getContext('2d',{alpha:false})
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)}
- types.forEach(([label,trim,light,door],i)=>{
+ types.forEach(([label,trim,light],i)=>{
+  const door=doors[i]
   c.setTransform(1,0,0,1,i%2*512,768-256*Math.floor(i/2))
   const stone=i===3?'#746455':'#9d9990',frame='#21282b'
   rect(0,0,512,256,stone)

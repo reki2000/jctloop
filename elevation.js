@@ -1,3 +1,4 @@
+import {asset} from './assets.js'
 import {geographic} from './geography.js'
 
 // GSI DEM tiles. A byte stores four times the square root of metres,
@@ -28,7 +29,7 @@ export function reliefData(bytes){
  }
 }
 export async function loadRelief(){
- const response=await fetch('./relief.bin')
+ const response=await fetch(asset('relief.bin'))
  if(!response.ok)throw Error('relief.bin: '+response.status)
  const stream=response.body.pipeThrough(new DecompressionStream('deflate'))
  return reliefData(new Uint8Array(await new Response(stream).arrayBuffer()))
