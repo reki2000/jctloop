@@ -20,7 +20,7 @@ function seam(a,b,l){let gap=a.distanceTo(b);seams.push([l.code,l.visit+1,gap])}
 for(const l of legs){
  let {start,end,code,rev,points}=l,total=(points.length-1)*25
  for(let m=start;m<end;){
- const origin=roadOrigin(m),stop=Math.min(end,(Math.floor(m/3000)+1)*3000)
+ const origin=roadOrigin(m,null,l),stop=Math.min(end,(Math.floor(m/3000)+1)*3000)
  const path=renderRoad((l.deck??points).slice(0,end/25+1),null,l.turnOut?null:l.wrap,origin/25,origin/25+193)
  const plan=alignment(new T.Group(),path,[],origin,true,25,code,total,rev,[],laneProfile(code,total,rev),null,null,null,null,null,l)
  const {at,L}=plan,s=streetPlan(plan,l),drive=turnPath(plan,l),car=d=>drive(d,-2,0,false,true)
@@ -76,6 +76,7 @@ const summary={samples:n,sections:legs.length,roads:new Set(legs.map(l=>l.code))
  walk:results.filter(r=>r.type!=='median').length,median:results.filter(r=>r.type==='median').length,
  maxGap:Math.max(...seams.map(a=>a[2]))}
 console.log(summary)
+if(process.argv.includes("--check")&&(results.length||summary.maxGap>.05))process.exitCode=1
 writeFileSync(out+'/report.json',JSON.stringify({summary,results,seams},null,2))
 
 // North up. Centre the 200 m square on the first contact of this window.

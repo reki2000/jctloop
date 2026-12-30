@@ -27,6 +27,7 @@ export function joinChapters(path,legs){
    next.turnIn=true
   }
   const center=mid(a,b)
+  if(prev.code!==next.code&&urban(prev.code)&&urban(next.code)&&roundCorner(path,k,wrap,center))continue
   const u=path[wrap(k-2)],v=path[wrap(k+2)]
   const x=center[0]-u[0],z=center[1]-u[1],len=Math.hypot(x,z)||1
   // Give the demo a turning arc at a dead end instead of reversing the
@@ -67,4 +68,41 @@ export function joinChapters(path,legs){
   }
   leg.wrap=Array.from({length:25},(_,i)=>path[wrap(base+end-start+i)])
  }
+}
+// Round acute street connections inside the wedge between the two arms.
+// The old dead-end fallback chose a perpendicular with a fixed sign, which
+// could send the approaching and departing ribbons across one another.
+function roundCorner(path,k,wrap,center){
+ const arms=[-1,1].map(sign=>{
+  const p=path[wrap(k+sign*5)]
+  const x=p[0]-center[0],z=p[1]-center[1],length=Math.hypot(x,z)
+  return {x:x/length,z:z/length,length,p,sign}
+ })
+ const [a,b]=arms
+ const dot=a.x*b.x+a.z*b.z
+ if(dot<.25||dot>.97)return false
+ const cos=Math.sqrt((1+dot)/2),sin=Math.sqrt((1-dot)/2)
+ const ux=(a.x+b.x)/(2*cos),uz=(a.z+b.z)/(2*cos)
+ const vx=(b.x-a.x)/(2*sin),vz=(b.z-a.z)/(2*sin)
+ const tangent=Math.min(32*cos/sin,a.length,b.length)
+ const radius=tangent*sin/cos,angle=Math.acos(sin)
+ const steps=Math.max(1,Math.round(5*radius*angle/(radius*angle+(a.length+b.length)/2-tangent)))
+ for(const {sign,length,p,x,z} of arms){
+  for(let i=1;i<5;i++){
+   let dx,dz
+   if(i<=steps){
+    const t=angle*i/steps
+    const along=tangent/cos-radius*Math.cos(t),across=sign*radius*Math.sin(t)
+    dx=along*ux+across*vx
+    dz=along*uz+across*vz
+   }else{
+    const d=tangent+(length-tangent)*(i-steps)/(5-steps)
+    dx=x*d;dz=z*d
+   }
+   path[wrap(k+sign*i)]=[center[0]+dx,center[1]+dz,center[2]+(p[2]-center[2])*i/5]
+  }
+ }
+ // Keep the tangent identical on either side of the chapter boundary.
+ path[k]=path[wrap(k-1)].map((v,i)=>(v+path[wrap(k+1)][i])/2)
+ return true
 }

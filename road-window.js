@@ -1,7 +1,11 @@
+import {urban} from './street-profile.js'
 // A connector occupies the destination's distance grid. Earlier samples
 // belong to a different approach. Never interpolate across that boundary.
-export function roadOrigin(distance,entry){
- return Math.max(0,Math.floor(distance/3000)*3000-600,(entry?.start??0)-50)
+export function roadOrigin(distance,entry,leg){
+ // Keep the approach for the rear camera without replaying an earlier
+ // return trip as a second road through the same intersection.
+ const approach=leg&&urban(leg.code)?leg.start-200:0
+ return Math.max(0,approach,Math.floor(distance/3000)*3000-600,(entry?.start??0)-50)
 }
 
 // Round only the wrap of a continuous ring. Branches at Edobashi keep

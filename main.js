@@ -111,7 +111,7 @@ let stagedRotary=null
 let changeAt=Infinity,exitAt=null,junctionDeadline=null
 function requestSection(distance,next=choice,view=visibleFork,rolling=false){
  const p=paths[idx],west=idx>=5,spacing=idx===6?25:75
- const origin=rolling?Math.floor((distance-600)/spacing)*spacing:west?roadOrigin(distance,entryRoad):0
+ const origin=rolling?Math.floor((distance-600)/spacing)*spacing:west?roadOrigin(distance,entryRoad,tour?.regional?tour.current:null):0
  windows.request(next,origin,()=>{
   const wrap=tour?tour.current.wrap:looping()?p:null
   const from=origin/spacing

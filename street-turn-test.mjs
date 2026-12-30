@@ -25,7 +25,7 @@ for(const [code,total,m,count] of [
 
 const net=buildRoadMap(rows)
 function approach(leg,m){
- const origin=roadOrigin(m),total=(leg.points.length-1)*25
+ const origin=roadOrigin(m,null,leg),total=(leg.points.length-1)*25
  const path=renderRoad(leg.deck.slice(0,leg.end/25+1),null,leg.turnOut?null:leg.wrap,origin/25,origin/25+193)
  const plan=alignment(new T.Group(),path,[],origin,true,25,leg.code,total,leg.rev,[],laneProfile(leg.code,total,leg.rev),null,null,null,null,null,leg)
  const drive=turnPath(plan,leg)
