@@ -1,8 +1,7 @@
 import {support} from './piers.js'
 import {paving as streetPaving} from './pavement.js'
-import {hasFrontage} from './street-buildings.js'
+import {crossings} from './street-crossing.js'
 import {streetViaduct} from './street-viaducts.js'
-import {isStreet} from './tokyo-streets.js'
 import {elevatedJoint} from './joints.js'
 import * as T from 'three'
 import {flat} from './kit.js'
@@ -18,25 +17,50 @@ export function* roadDeck(plan){
  // The post faces the traffic beside it, on either side of the road.
  const post=(d,x,y,s)=>{align(o,d,x,y);o.scale.set(1,1,1);if(s<0)o.rotateY(Math.PI);o.updateMatrix();posts.push(o.matrix.clone())}
  yield* strip(-half,0,half,0,roadMat,18)
- if(isStreet(plan.roadCode)){
+ if(plan.street){
   streetViaduct(plan)
-  const surfaces=hasFrontage(plan.roadCode)&&streetPaving()
-  const curb=flat(0x9b9991),paving=flat(0x787976)
+  const {ground,atCrossing}=plan.street
+  const surfaces=streetPaving(),curb=flat(0x9b9991)
+  const median=carriageway.spacing/2
+  crossings(plan)
   yield* strip(-half,0,half,0,roadMat,18,false,true)
-  yield* strip(half,.1,carriageway.spacing-half,.1,curb)
+  yield* strip(half,.16,carriageway.spacing-half,.16,curb,1,false,false,ground)
+  for(let d=Math.ceil(origin/8)*8-origin;d<L;d+=8){
+   if(!ground(d)||atCrossing(d,21)||open(d)||fork&&Math.abs(d-split)<200)continue
+   block(d,median,.08,1.24,.16,8,0xb6b5af)
+   block(d,median,.42,.86,.57,7.65,0x477141)
+  }
   for(const opposite of [false,true]){
    const side=opposite?1:-1
    for(const edge of [-edgeLine,edgeLine])yield* strip(edge,.02,edge+.12,.02,lanePaint,1,false,opposite)
-   yield* strip(side*half,0,side*half,.16,curb,1,false,opposite)
-   yield* strip(side*half,.16,side*9,.16,surfaces.walk||paving,surfaces?4:1,false,opposite)
-   if(surfaces)yield* strip(side*9,.16,side*42,.16,surfaces.lot,4.125,false,opposite)
-   else yield* strip(side*9,.16,side*19,-1.2,paving,1,false,opposite)
+   yield* strip(side*half,0,side*half,.16,curb,1,false,opposite,ground)
+   yield* strip(side*half,.16,side*9,.16,surfaces.walk,4,false,opposite,ground)
+   yield* strip(side*9,.16,side*36,.16,surfaces.lot,4.125,false,opposite,ground)
+   yield* strip(side*36,.16,side*46,-2.5,curb,1,false,opposite,ground)
+   if(plan.street.spans){
+    const span=d=>!ground(d)
+    for(const s of [-1,1]){
+     const edge=s*4.8
+     yield* strip(edge,-.7,edge,1,curb,6,false,opposite,span)
+     yield* strip(edge,1,edge+s*.3,1,curb,1,false,opposite,span)
+    }
+    yield* strip(-half,-.7,half,-.7,curb,1,false,opposite,span)
+   }
    for(let d=Math.ceil(origin/32)*32-origin;d<L;d+=32){
-    if(fork&&Math.abs(d-split)<300||open(d))continue
+    if(fork&&Math.abs(d-split)<300||open(d)||atCrossing(d,21))continue
+    if(!ground(d)){
+     if(!opposite){
+      const {x}=layout(origin+d)
+      post(d,-5.2,.12,-1)
+      post(d,x+5.2,.12,1)
+      support(plan,d,x,.4)
+     }
+     continue
+    }
     const x=opposite?carriageway.spacing+6:-6
     post(d,x,.16,side)
     block(d,x,1,.32,1.9,.32,0x55616a)
-    if(!surfaces)block(d+12,x,.55,1,.8,5,0x52744a)
+    for(const k of [7,24])if(ground(d+k)&&!atCrossing(d+k,23))block(d+k,x,.51,1,.7,8,0x52744a)
    }
   }
   if(posts.length)track.add(lampPosts(posts))

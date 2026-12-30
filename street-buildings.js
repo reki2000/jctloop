@@ -1,3 +1,4 @@
+import {streetLevel} from './street-profile.js'
 import data from './street-footprints.json' with {type:'json'}
 import {area,inside} from './rooftops.js'
 import {projectMetres} from './geography.js'
@@ -10,16 +11,16 @@ export const hasFrontage=code=>Object.hasOwn(data,code)
 export function streetBuildings(road){
  if(cache.has(road))return cache.get(road)
  const path=road.path
- const segments=path.slice(1).map(([c,d,k],i)=>{
-  const [a,b,h]=path[i],u=c-a,v=d-b
-  return {a,b,h,u,v,dh:k-h,len2:u*u+v*v||1}
+ const segments=path.slice(1).map(([c,d],i)=>{
+  const [a,b]=path[i],u=c-a,v=d-b
+  return {a,b,u,v,len2:u*u+v*v||1}
  })
  function nearest(x,z){
   let distance=Infinity,point
-  for(const {a,b,h,u,v,dh,len2} of segments){
+  for(const {a,b,u,v,len2} of segments){
    const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/len2))
    const X=a+t*u,Z=b+t*v,r=(X-x)**2+(Z-z)**2
-   if(r<distance){distance=r;point={x:X,z:Z,y:(h+t*dh)*.28+.16,distance:Math.sqrt(r)}}
+   if(r<distance){distance=r;point={x:X,z:Z,y:streetLevel+.16,distance:Math.sqrt(r)}}
   }
   return point
  }

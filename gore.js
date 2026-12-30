@@ -111,6 +111,11 @@ export function* gore(plan){
   const g=geometry(points,uv);g.computeVertexNormals();add(g,mat,track)
  }
  wedge(roadMat,false)
+ if(plan.street&&!fork.closed){
+  ribbon(-half,0,half,0,roadMat,0)
+  ribbon(-.08,.04,.08,.04,lanePaint,60,true)
+  return
+ }
  wedge(lanePaint,true)
  // Close the end of the painted area between both parapets.
  const nose=fork.nose,dir=fork.side

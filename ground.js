@@ -1,3 +1,4 @@
+import {urban} from './street-profile.js'
 import * as T from 'three'
 import {add,flat} from './kit.js'
 import {surface} from './tunnel-depth.js'
@@ -24,7 +25,7 @@ export function cutGround({at,L,base,fork,roadCode=''}){
  g.fillStyle='black'
  let x0=1023,x1=0,y0=1023,y1=0
  const cut=p=>{
-  if(p.y>surface+4)return
+  if(p.y>surface+4||urban(roadCode)&&p.y>=surface)return
   const u=512+(p.x-mid.x)*.1024,v=512+(p.z-mid.z)*.1024
   g.fillRect(u-3.5,v-3.5,7,7)
   x0=Math.min(x0,u-6);x1=Math.max(x1,u+6);y0=Math.min(y0,v-6);y1=Math.max(y1,v+6)
@@ -32,7 +33,7 @@ export function cutGround({at,L,base,fork,roadCode=''}){
  for(let m=0;m<L+12;m+=12){
   cut(at(m));cut(at(m,0,0,true))
  }
- if(fork&&at(fork.at-base).y<surface+4)for(const [x,z] of fork.path)cut({x,z,y:surface})
+ if(fork&&!urban(roadCode)&&at(fork.at-base).y<surface+4)for(const [x,z] of fork.path)cut({x,z,y:surface})
  ground.material.alphaMap.needsUpdate=true
  x0=Math.max(0,Math.floor(x0));y0=Math.max(0,Math.floor(y0))
  lineHole(x1>x0?g.getImageData(x0,y0,Math.min(1024-x0,Math.ceil(x1-x0)),Math.min(1024-y0,Math.ceil(y1-y0))):null,x0,y0,mid)

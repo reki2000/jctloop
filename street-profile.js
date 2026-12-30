@@ -1,0 +1,65 @@
+import {Vector3 as V} from 'three'
+import {surface} from './tunnel-depth.js'
+import {isStreet} from './tokyo-streets.js'
+import nodes from './street-nodes.json' with {type:'json'}
+
+// The sea surface is two metres above the base terrain plane.
+export const streetLevel=surface+2.35
+export const urban=code=>isStreet(code)||code==='RB'
+// Longitudinal matches to elevated, non-toll GSI road segments (ftCode
+// 2703/2713, lvOrder > 0). Heights and approach grades are visual estimates.
+const spans={
+ RB:[[250,3650]],KOS:[[7425,7575]],YAMA:[[3200,3350]],
+ KAN7:[[6725,6875],[9500,9650],[16125,16250]],
+ KAN8:[[2875,3025],[6750,7050]],NAKA:[[7200,7900]]
+}
+export const elevated=(code,m)=>!!spans[code]?.some(([a,b])=>m>a&&m<b)
+export function streetHeight(code,m){
+ for(const [a,b] of spans[code]||[]){
+  if(m<=a||m>=b)continue
+  const t=Math.min(1,Math.min(m-a,b-m)/Math.min(140,(b-a)/2))
+  return streetLevel+Math.min(7,(b-a)*.024)*t*t*(3-2*t)
+ }
+ return streetLevel
+}
+export const streetNodes=code=>nodes[code]||[]
+export function streetPlan(plan,leg){
+ const {roadCode:code,origin,reverse,total,L}=plan
+ const station=d=>reverse?total-origin-d:origin+d
+ const ground=d=>!elevated(code,station(d))
+ const crossings=[]
+ function add(m,arms){
+  const d=m-origin
+  if(d< -40||d>L+40||!ground(d)||crossings.some(c=>Math.abs(c.d-d)<55))return
+  crossings.push({d,arms})
+ }
+ for(const [m,arms] of leg?.junctions||[])add(m,arms)
+ for(const [m,...arms] of streetNodes(code)){
+  const directed=reverse?total-m:m
+  if(!leg||directed>=leg.start&&directed<=leg.end)add(directed,arms)
+ }
+ const atCrossing=(d,pad=16)=>crossings.some(c=>Math.abs(c.d-d)<pad)
+ return {ground,crossings,atCrossing,spans:!!spans[code],ends:[]}
+}
+
+// Sample the two carriageways and the selectable fork before blocking an arm.
+export function closedArms(center,d,arms,fork,split){
+ const p=center(d),directions=[]
+ const axis=v=>v.clone().sub(p).setY(0).normalize()
+ const active=[axis(center(d-36)),axis(center(d+36))]
+ if(fork&&Math.abs(split-d)<100&&fork.path.length){
+  const [x,z]=fork.path.at(-1)
+  active.push(axis(new V(x,0,z)))
+ }
+ for(const angle of arms){
+  const rad=angle*Math.PI/180,dir=new V(Math.cos(rad),0,Math.sin(rad))
+  if(active.some(v=>v.dot(dir)>.68)||directions.some(v=>v.dot(dir)>.7))continue
+  // No barrier may enter either of the two driven carriageways.
+  const end=p.clone().addScaledVector(dir,24)
+  let clear=true
+  for(let m=d-48;m<=d+48;m+=4)if(center(m).distanceTo(end)<17)clear=false
+  if(!clear||fork?.path.some(([x,z])=>Math.hypot(end.x-x,end.z-z)<19))continue
+  directions.push(dir)
+ }
+ return directions
+}

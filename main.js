@@ -102,7 +102,7 @@ function requestSection(distance,next=choice,view=visibleFork,rolling=false){
   const visible=tour?.regional?p.slice(0,tour.current.end/25+1):p
   const path=west?renderRoad(visible,continuation,wrap,from,from+4800/spacing+1):p
   const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
-  const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight,continuation]
+  const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight,continuation,tour?.regional?tour.current:null]
   const landmarks=markers.filter(e=>e[9]!=='choice')
   return [road,len=>[origin,west,idx===5?1055250:idx===4?len-385:0,landmarks,net,buildings,rev,view,hakoApproach?.access]]
  })

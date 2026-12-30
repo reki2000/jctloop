@@ -1,3 +1,4 @@
+import {urban,streetNodes} from './street-profile.js'
 // Fit the two sampled approaches once. Both adjacent chapters read from
 // this same circular path, including the points used to compute tangents.
 export function joinChapters(path,legs){
@@ -8,6 +9,18 @@ export function joinChapters(path,legs){
   const prev=legs.at(j-1),k=next.base/25
   const a=prev.points[prev.end/25],b=next.points[next.start/25]
   if(Math.hypot(a[0]-b[0],a[1]-b[1])>100)throw Error('Missing road '+prev.code+' → '+next.code)
+  if(next.code!==prev.code&&urban(next.code)&&urban(prev.code)){
+   // Preserve unused arms from the original roads before fitting the turn.
+   const arms=[]
+   for(const [leg,m] of [[prev,prev.end],[next,next.start]]){
+    const i=m/25,p=leg.points[i]
+    for(const q of [leg.points[i-2],leg.points[i+2]])if(q)arms.push(Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI)
+    const ref=leg.rev?(leg.points.length-1)*25-m:m
+    const node=streetNodes(leg.code).find(([s])=>Math.abs(s-ref)<45)
+    if(node)arms.push(...node.slice(1))
+   }
+   for(const [leg,m] of [[prev,prev.end],[next,next.start]])(leg.junctions??=[]).push([m,arms])
+  }
   const center=mid(a,b)
   const u=path[wrap(k-2)],v=path[wrap(k+2)]
   const x=center[0]-u[0],z=center[1]-u[1],len=Math.hypot(x,z)||1

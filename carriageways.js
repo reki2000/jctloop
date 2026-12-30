@@ -18,7 +18,8 @@ export function decks(code,length,reverse,events){
   .filter(j=>!sections.some(([start,,,end])=>j>=start-240&&j<=end+240))
  return station=>{
   const ref=reverse?length-station:station
-  let dy=0,dx=code==='RB'?20.25:carriageway.spacing
+  let dy=0,dx=carriageway.spacing
+  if(code==='RB')dx+=9*smooth((ref-250)/750)*smooth((3650-ref)/700)
   for(const [a,b,c,d,h,width] of sections){
    if(ref<a||ref>d)continue
    const t=smooth((ref-a)/(b-a))*smooth((d-ref)/(d-c))

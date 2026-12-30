@@ -37,15 +37,17 @@ export function trackParts(plan){
  }
  // A block posed by the caller through 'o'.
  function piece(color){o.updateMatrix();parts.push([o.matrix.clone(),color])}
- function* strip(x,y,X,Y,mat,period=1,dashed=false,opp=false){
+ function* strip(x,y,X,Y,mat,period=1,dashed=false,opp=false,visible=null){
  let p=[],u=[]
  for(let d=-48;d<L+64;d+=4){
  if((d+48)%1200===0)yield
+ if(visible&&!visible(d+2))continue
+ if(plan.street?.atCrossing(d+2)&&mat!==roadMat)continue
  if(!opp&&fork&&d>=split-4&&d<split+228){
   if(dashed&&extent(d-split,fork.own,fork)<4.5)continue
   if(x*X>0&&gap(d,Math.sign(x)))continue
  }
- if(!opp&&x<=-edgeLine&&X<0&&plan.open(d+2)){
+ if(!plan.street&&!opp&&x<=-edgeLine&&X<0&&plan.open(d+2)){
   if(x<-4.5||d%8)continue
  }
  if(dashed&&d%12)continue

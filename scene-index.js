@@ -1,3 +1,4 @@
+import {streetNodes} from './street-profile.js'
 import {latLngToCell,cellToBoundary,gridDisk,polygonToCellsExperimental,POLYGON_TO_CELLS_FLAGS} from 'h3-js'
 import {geographic} from './geography.js'
 import {hasFrontage,streetBuildings} from './street-buildings.js'
@@ -113,6 +114,7 @@ export function buildSceneIndex(network,towers,forks,branches){
  const fronts=[]
  for(const [rid,road] of network.entries()){
   const {path,code}=road
+  for(const [m] of streetNodes(code))cut({rid},m)
   for(const [m] of road.ev||[])cut({rid},m)
   // Bound the query cost even on long uninterrupted motorways.
   for(let i=40;i<path.length;i+=40)cuts[rid].add(i)

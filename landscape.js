@@ -159,6 +159,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     const p=at(d),other=at(d,0,0,true)
     include(p,other)
    }
+   for(const end of plan.street?.ends||[])include(end)
    // The leg not taken is drawn as well, and stays drawn when it is chosen.
    if(fork)for(let i=0;i<Math.min(12,fork.path.length-1);i++)for(const t of [0,.34,.67]){
     const [a,b]=[fork.path[i],fork.path[i+1]],p=new T.Vector3(a[0]+(b[0]-a[0])*t,at(0).y,a[1]+(b[1]-a[1])*t)
@@ -167,10 +168,10 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    const street=hasFrontage(net.code)&&streetBuildings(net)
    let count=0
    // Keep the guide strip clear. Tie tree pits to route stations between lamps.
-   const soil=street&&flat(0x54483b)
-   if(street)for(let m=Math.ceil((offset-16)/32)*32+16;m<offset+L;m+=32){
+   const soil=plan.street&&flat(0x54483b)
+   if(plan.street)for(let m=Math.ceil((offset-16)/32)*32+16;m<offset+L;m+=32){
     const d=local(m)
-    if(plan.open(d)||plan.open(d-4)||plan.open(d+4)||fork&&Math.abs(d-plan.split)<300||overWater(m))continue
+    if(!plan.street.ground(d)||plan.open(d)||plan.open(d-4)||plan.open(d+4)||fork&&Math.abs(d-plan.split)<300||overWater(m))continue
     for(const side of [-1,1]){
      const x=side<0?-6:carriageway.spacing+6
      const seed=m+side*7,height=4.1+random(seed)*1.2
@@ -194,7 +195,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     const samples=grid.get(cell(x,z))
     if(!samples||overlapsLandmark(x,z,10,10))continue
     // A ramp may diverge from the reference street.
-    if(fork&&samples.some(p=>nearRamp(ring,p)))continue
+    if((plan.street||fork)&&samples.some(p=>nearRamp(ring,p)))continue
     lots.add(ring,front.y,height,front)
     if(++count%128===0)yield
    }
@@ -207,7 +208,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     apartment(x,-14,z,w,h,l)
     if(++count%128===0)yield
    }
-   if(!street&&net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
+   if(!plan.street&&net.group&&count<60)for(let d=0;d<L;d+=65)for(let side of [-1,1]){
     if(overWater(offset+d))continue
     const country=isCountry(net.code),lone=country&&random(d*.77+side)>.18
     const p=at(d,side*((banked(d)?95:42)+random(d)*39))

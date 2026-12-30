@@ -1,3 +1,5 @@
+import {streetLevel,streetHeight} from './street-profile.js'
+import {isStreet} from './tokyo-streets.js'
 import {upperDeck} from './rainbow-upper.js'
 import {pierClear} from './piers.js'
 import {viaducts} from './street-viaducts.js'
@@ -26,12 +28,13 @@ export const bridges={
  '11':[[1500,570,126,62,'suspension',1450]]
 }
 export function bridgeElevation(code,m,h){
+ if(isStreet(code))return streetHeight(code,m)
  if(code==='RB'){
   const [a,b]=lowerSpan
   const station=Math.max(a,Math.min(b,m))
   const level=bridgeElevation('11',station-lowerOffset,0)-deckGap
-  const t=Math.min(1,Math.abs(station-m)/(m<a?a:900))
-  return level+(-5-level)*t*t*(3-2*t)
+  const t=Math.min(1,Math.abs(station-m)/(m<a?a-250:3650-b))
+  return level+(streetLevel-level)*t*t*(3-2*t)
  }
  const list=bridges[code]
  if(!list)return h

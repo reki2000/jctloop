@@ -1,4 +1,4 @@
-"""Regenerate the two street strips with mapbox-vector-tile 2 and Shapely 2.
+"""Regenerate the street strips with mapbox-vector-tile 2 and Shapely 2.
 GSI experimental_bvmap building layer, zoom 14. Cache tiles outside the repo.
 """
 import json,math,sys,urllib.request
@@ -11,7 +11,7 @@ from shapely import STRtree
 
 cache=Path(sys.argv[1])
 cache.mkdir(parents=True,exist_ok=True)
-roads={r['code']:LineString([p[:2] for p in r['path']]) for r in json.load(open('data/network.json')) if r['code'] in ['ROPP','SHOWA']}
+roads={r['code']:LineString([p[:2] for p in r['path']]) for r in json.load(open('data/network.json')) if r['code'] in ['ROPP','SHOWA','SHIBA']}
 region=unary_union(list(roads.values())).buffer(105)
 def xy(a,b):
  return ((a/16384*360-319.75)*90500,(35.68-math.degrees(math.atan(math.sinh(math.pi*(1-b/8192)))))*111000)
