@@ -1,3 +1,4 @@
+import {pierClear} from './piers.js'
 import {carriageway} from './cross-section.js'
 
 // Forward stations in metres. GSI experimental_bvmap, z14, road layer.
@@ -17,7 +18,7 @@ export function viaducts(code,total,reverse){
  return reverse?rows.map(([a,b])=>[total-b,total-a]).reverse():rows
 }
 
-export function streetViaduct({roadCode,total,reverse,origin,L,block,open,fork,split}){
+export function streetViaduct({roadCode,total,reverse,origin,L,block,open,fork,split,at,nearby}){
  const center=carriageway.spacing/2
  for(const [a,b] of viaducts(roadCode,total,reverse)){
   // Keep the bays stationary as the streamed road window moves.
@@ -34,7 +35,8 @@ export function streetViaduct({roadCode,total,reverse,origin,L,block,open,fork,s
     }
    }
    if(open(d)||fork&&Math.abs(d-split)<150)continue
-   block(d,center,3.9,1.1,7.8,2.5,0xaaa69f)
+   if(nearby&&!pierClear(nearby.road,at(d,center),roadCode,reverse?total-origin-d:origin+d))continue
+   block(d,center,3.9,1.1,7.8,2.5,0xaaa69f,0,true)
    block(d,center,7.7,15,1,2.5,0x979998)
    for(const s of [-1,1])block(d,center+s*5,7.15,1.4,.12,.45,0xffe3a0)
   }

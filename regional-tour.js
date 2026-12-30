@@ -1,10 +1,11 @@
+import {joinChapters} from './tour-seams.js'
 import {direction} from './road-map.js'
 import {roadGroups} from './courses.js'
 
 // Each row places a side trip on its parent route. These are demo chapter
 // changes, not claims that a turn or a U-turn is legal at the nearest sample.
 const streets=[
- ['SHOWA','KEI1'],['SHOWA','KASU'],['SHOWA','YASU'],['KEI1','RB'],
+ ['SHOWA','KEI1'],['SHOWA','KASU'],['SHOWA','YASU'],['KEI1','SHIBA'],['SHIBA','RB'],
  ['KASU','HAKU'],['HAKU','NAKA'],['NAKA','KAN7'],['KAN7','KAWA'],
  ['KAN7','MEJI'],['MEJI','KAN8'],['KAN8','TAMA'],['TAMA','ROPP'],
  ['TAMA','AOYA'],['TAMA','MEIJ'],['MEIJ','KOS'],['KOS','YAMA'],
@@ -45,7 +46,7 @@ function closest(a,b){
  return [snap(a,x),snap(b,y)]
 }
 
-export function regionalTour(network,mixed=false){
+export function regionalBranches(network,mixed=true){
  const root=route(network,'SHOWA'),roads=new Map([[root.code,root]])
  for(const [parent,code] of mixed?[...streets,...motorways]:streets){
   const a=roads.get(parent),b=route(network,code)
@@ -53,6 +54,10 @@ export function regionalTour(network,mixed=false){
   a.branches.push({at,start,b})
   roads.set(code,b)
  }
+ return roads
+}
+export function regionalTour(network,mixed=false){
+ const root=regionalBranches(network,mixed).get('SHOWA')
  const labels=mixed?['東京・横浜','Tokyo & Yokohama']:['東京下道','Tokyo streets']
  const legs=[],tracks=[],visits=[],path=[],streetCodes=new Set(roadGroups[0].roads.map(r=>r[0]))
  function visit(r,entry){
@@ -89,6 +94,7 @@ export function regionalTour(network,mixed=false){
  }
  visit(root,root.lo)
  const length=path.length*25
+ joinChapters(path,legs)
  path.push(path[0])
  const sections=legs.map(l=>l.points.slice(l.start/25,l.end/25+1))
  const paint={tracks,percent:m=>Math.max(0,Math.min(100,Math.floor(m*100/length)))}

@@ -124,9 +124,9 @@ function tourCards(en,tours,start){
  }
  const pair=(title,note,ways)=>card(en,{title,note:note+' · '+km(ways[0].tour()),ways})
  return [
-  pair(t('東京下道　塗りつぶし周回','Tokyo streets · Coverage loop'),t('一般道23路線・区間自動切替','23 streets · automatic transfers'),[
+  pair(t('東京下道　塗りつぶし周回','Tokyo streets · Coverage loop'),t('一般道24路線・新橋発着','24 streets · Shimbashi'),[
    way(t('新橋発着','From Shimbashi'),'',()=>tours.regional(false))]),
-  pair(t('東京・横浜　高速＋下道 塗りつぶし周回','Tokyo & Yokohama · Coverage loop'),t('高速・一般道57路線・区間自動切替','57 roads · automatic transfers'),[
+  pair(t('東京・横浜　高速＋下道 塗りつぶし周回','Tokyo & Yokohama · Coverage loop'),t('高速・一般道58路線・新橋発着','58 roads · Shimbashi'),[
    way(t('新橋発着','From Shimbashi'),'',()=>tours.regional(true))]),
   pair(t('大阪　塗りつぶし周回','Osaka · Coverage loop'),t('阪神高速と近畿道','Hanshin and Kinki expressways'),[
    way(t('西船場JCT発着','From Nishi-Semba JCT'),'',()=>tours.osaka())]),

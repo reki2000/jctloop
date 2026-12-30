@@ -24,6 +24,7 @@ export const roadGroups=[
   ['MEIJ','新宿','広尾','Shinjuku','Hiroo'],
   ['YAMA','仲宿','大鳥神社','Nakajuku','Otori Shrine'],
   ['KOMA','恵比寿南','五本木','Ebisu-minami','Gohongi'],
+  ['SHIBA','芝','芝浦ふ頭','Shiba','Shibaura-futo'],
   ['RB','芝浦ふ頭','お台場海浜公園','Shibaura-futo','Odaiba-kaihinkoen','ゆりかもめと並走','Alongside Yurikamome'],
   ['KOS','新宿','給田','Shinjuku','Kyuden'],
   ['ROPP','霞が関','渋谷','Kasumigaseki','Shibuya'],

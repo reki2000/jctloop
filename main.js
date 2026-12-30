@@ -1,4 +1,5 @@
-import {regionalTour} from './regional-tour.js'
+import {buildSceneIndex,indexCity} from './scene-index.js'
+import {regionalBranches,regionalTour} from './regional-tour.js'
 import {isStreet} from './tokyo-streets.js'
 import {openViewer} from './junction-viewer.js'
 import {paceMerge} from './merge-practice.js'
@@ -69,6 +70,7 @@ const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
 const choices=approaches(network),east=eastJunctions(network)
+buildings.scene=buildSceneIndex(network,buildings,[...choices,...Object.values(east),kandabashi(network)],regionalBranches(network))
 const rotaryRoads=hakoLinks.flatMap(r=>r.access.options)
 const drivable=new Set([...choices,...Object.values(east),kandabashi(network)].map(f=>f.name))
 let tour=null,tourChoice={from:'江戸橋JCT',via:'箱崎PA'}
@@ -79,7 +81,7 @@ function advanceTour(){
 let entryRoad=null,joinHeight=null
 let slope=null,spiral=null,joined=false,choice,visibleFork,pending=[],historic=false
 // The scanned buildings only stand along the first five courses.
-const scenery=[load('city').then(city),load('highways').then(setHighways)]
+const scenery=[load('city').then(rows=>{indexCity(buildings.scene,rows);city(rows)}),load('highways').then(setHighways)]
 window.loadingStage('scripts',14)
 onHighways(()=>{prev=-Infinity})
 const windows=stream(createTrack,discardTrack)
@@ -97,7 +99,8 @@ function requestSection(distance,next=choice,view=visibleFork,rolling=false){
   const net=idx===6?network[rid]:null,rev=idx>=5&&reverse
   if(net?.access&&origin===0)return rotarySection(net,joinHeight,ev,markers,lanes)
   const continuation=next??net?.access?.returnFork
-  const path=west?renderRoad(p,continuation,wrap,from,from+4800/spacing+1):p
+  const visible=tour?.regional?p.slice(0,tour.current.end/25+1):p
+  const path=west?renderRoad(visible,continuation,wrap,from,from+4800/spacing+1):p
   const signs=markers.filter(e=>!west||e[0]>=origin-400&&e[0]<origin+5900).map(e=>[e[0]-origin,...e.slice(1)])
   const road=[path,signs,origin,west,spacing,net?.code??(idx===5?'E1':''),spacing*(p.length-1),rev,ev,lanes,view,spiral,slope,joinHeight,continuation]
   const landmarks=markers.filter(e=>e[9]!=='choice')
@@ -123,6 +126,7 @@ function prefetch(){
   const f=pending[0],trigger=f?activate(f):Infinity
   const boundary=Math.min(trigger,changeAt)
   // The road ends for this car at a fork whose legs both leave it.
+  if(tour?.regional&&boundary>=tour.current.end)return
   if(boundary===changeAt&&(choice?.shared||tour?.current.turns.at(-1)===choice)&&choice&&boundary>choice.at)return
   if(boundary>=L||(boundary>L-600&&boundary!==trigger)){
    if(tour||!looping()||L-d>1200)return
@@ -163,7 +167,10 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  exitAt=null
  junctionDeadline=null
  // Sample the outgoing surface before replacing the scene.
- if(!rerouting)joinHeight=link?{start:link.start,y:at(d-offset-(start-link.start)).y}:null
+ if(!rerouting){
+  const entry=link||(tour?.regional&&continuing?tour.current:null)
+  joinHeight=entry?{start:entry.start,y:at(d-offset-(start-entry.start)).y}:null
+ }
  let preparedRotary=null
  if(rerouting){
   preparedRotary=returnWindows.get(network[rid])?.takeReady()
@@ -562,7 +569,7 @@ function showMap(){
   article.querySelector('h2').textContent=tour.regional?tour.labels[en]+t('　走行記録',' · Coverage'):tour.osaka?t('大阪　走行記録','Osaka · Coverage'):t('C1 ⇄ C2　走行記録','C1 ⇄ C2 · Coverage')
   const m=lap>1?tour.length:tour.distance(d)
   const legend=article.querySelector('p')
-  legend.innerHTML=tour.regional?t('水色は往路、オレンジは復路、黄緑はこの先5 km。区間の切替は走行距離に含みません。','Cyan and orange mark opposite directions. Lime shows the next 5 km. Transfers are excluded.'):t('水色は内回り・下り、オレンジは外回り・上り、黄緑はこの先5 km。区間の重複は数えません。','Cyan marks inner and outbound, orange outer and inbound, lime the next 5 km. Each direction counts once.')
+  legend.innerHTML=tour.regional?t('水色は往路、オレンジは復路、黄緑はこの先5 km。新橋に戻ると一周です。','Cyan and orange mark opposite directions. Lime shows the next 5 km. The lap ends at Shimbashi.'):t('水色は内回り・下り、オレンジは外回り・上り、黄緑はこの先5 km。区間の重複は数えません。','Cyan marks inner and outbound, orange outer and inbound, lime the next 5 km. Each direction counts once.')
   for(const track of tour.paint.tracks){
    const percent=Math.floor(100*track.when.filter(x=>x<=m).length/track.when.filter(x=>!Number.isNaN(x)).length)
    const row=document.createElement('div')
@@ -918,7 +925,7 @@ function driveStep(dt){
   const leg=tour.current
   rid=leg.rid;reverse=leg.rev;chapter=leg.start
   reset(chapter+excess,false,true)
-  x=0;steer=0
+  steer=0
  }else if(d>=L&&tour){
   const overshoot=d-L
   const wrap=tour.current.wrap,boundary=L
@@ -981,7 +988,7 @@ function loop(now){
   el('title').textContent=(tour.regional?tour.labels[en]+'　':tour.osaka?t('大阪　','Osaka · '):'C1 ⇄ C2　')+here+'　'+(tour.current.visit+1)+'/'+tour.visits.length
   if(tour.regional&&tour.current.end-d<650){
    const nextRoad=network[tour.legs[(tour.index+1)%tour.legs.length].rid]
-   message=km(tour.current.end-d)+t(' 先で区間切替　',' to next section · ')+nextRoad[en?'en':'ja']
+   message=km(tour.current.end-d)+t(' 先で接続　',' to next section · ')+nextRoad[en?'en':'ja']
   }
   const turn=tour.current.turns.find(f=>f.at>=d)
   if(turn&&turn.at-d<1800){

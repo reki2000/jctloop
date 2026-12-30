@@ -1,0 +1,43 @@
+// Fit the two sampled approaches once. Both adjacent chapters read from
+// this same circular path, including the points used to compute tangents.
+export function joinChapters(path,legs){
+ const n=path.length
+ const wrap=k=>(k+n)%n
+ const mid=(a,b)=>a.map((x,i)=>(x+b[i])/2)
+ for(const [j,next] of legs.entries()){
+  const prev=legs.at(j-1),k=next.base/25
+  const a=prev.points[prev.end/25],b=next.points[next.start/25]
+  if(Math.hypot(a[0]-b[0],a[1]-b[1])>100)throw Error('Missing road '+prev.code+' → '+next.code)
+  const center=mid(a,b)
+  const u=path[wrap(k-2)],v=path[wrap(k+2)]
+  const x=center[0]-u[0],z=center[1]-u[1],len=Math.hypot(x,z)||1
+  // Give the demo a turning arc at a dead end instead of reversing the
+  // camera in place. These are game turns, not surveyed turning permissions.
+  const back=(x*(v[0]-center[0])+z*(v[1]-center[1]))/len< -32
+  let tx=v[0]-u[0],tz=v[1]-u[1]
+  if(back||Math.hypot(tx,tz)<12){tx=z;tz=-x}
+  const step=(back?13:Math.max(12,Math.min(30,Math.hypot(tx,tz)/4)))/Math.hypot(tx,tz)
+  const corner=mid(center,mid(u,v))
+  if(back){
+   corner[0]=center[0]-x*.25
+   corner[1]=center[1]-z*.25
+  }
+  path[k]=corner
+  for(const sign of [-1,1]){
+   const p=[corner[0]+sign*tx*step,corner[1]+sign*tz*step,corner[2]]
+   path[wrap(k+sign)]=p
+   const end=path[wrap(k+sign*5)]
+   for(let j=1;j<4;j++){
+    path[wrap(k+sign*(j+1))]=p.map((a,i)=>a+(end[i]-a)*j/4)
+   }
+  }
+ }
+ for(const leg of legs){
+  const start=leg.start/25,end=leg.end/25,base=leg.base/25
+  leg.points=leg.points.slice()
+  for(let i=Math.max(0,start-148);i<=end;i++){
+   leg.points[i]=path[wrap(base+i-start)]
+  }
+  leg.wrap=Array.from({length:25},(_,i)=>path[wrap(base+end-start+i)])
+ }
+}

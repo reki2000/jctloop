@@ -120,7 +120,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  yield
  const hasTerrain=west&&(!net||mapped(net.code))
  if(hasTerrain)yield* terrain(plan,!net)
- else if(net||!west)shoreline(track,at,L,net?'network':'local')
+ else if(net||!west)shoreline(track,at,L,net?'network':'local',plan.coast)
  const river=net&&net.code!=='E1'?waterways({track,events,offset,length:L,at,bar,beam,reverse,widen,fork}):()=>false
  const overWater=m=>{
   if(river(m))return true
@@ -135,7 +135,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
  yield
  if(!isMountain)yield* tunnelStages({ranges,offset,length:L,bar,panel,layout,fork,ramps:ramps,extra:m=>widen(m-offset)})
  yield
- roadside({cube,track,offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
+ roadside({roads:plan.nearby?.road,model,cube,track,offset,length:L,at,bar,beam,panel,net,reverse,events,random,ramps:ramps,localRainbow:west?0:bridge})
  const isE1=net?.code==='E1'
  yield
  const tokai=west&&(isE1||!net)?tomeiScenery({net,total:plan.total,reverse,offset,length:L,events,at,bar,beam,panel,random}):null
@@ -188,7 +188,9 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
      }
     }
    }
-   if(street)for(const {x,z,ring,front,height} of street.sites){
+   const nearby=plan.nearby
+   const footprints=nearby?(nearby.front||[]).map(i=>i.value):street?.sites||[]
+   for(const {x,z,ring,front,height} of footprints){
     const samples=grid.get(cell(x,z))
     if(!samples||overlapsLandmark(x,z,10,10))continue
     // A ramp may diverge from the reference street.
@@ -196,8 +198,10 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     lots.add(ring,front.y,height,front)
     if(++count%128===0)yield
    }
-   for(const [tile,samples] of grid)for(const [x,z,w,l,h] of towers.get(tile)||[]){
-    if(street&&street.nearest(x,z).distance<=90)continue
+   const candidates=nearby?(nearby.tower||[]).map(i=>i.value):[...grid.keys()].flatMap(tile=>towers.get(tile)||[])
+   for(const [x,z,w,l,h] of candidates){
+    const samples=grid.get(cell(x,z))
+    if(!samples||!nearby&&street&&street.nearest(x,z).distance<=90)continue
     if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
     if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
     apartment(x,-14,z,w,h,l)

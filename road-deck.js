@@ -1,3 +1,4 @@
+import {support} from './piers.js'
 import {paving as streetPaving} from './pavement.js'
 import {hasFrontage} from './street-buildings.js'
 import {streetViaduct} from './street-viaducts.js'
@@ -95,12 +96,14 @@ export function* roadDeck(plan){
  block(d,s*3.34,8.66,.86,.05,.24,0xfff2bf)
  lamps.push({position:at(d,s*3.34,8.58),w:3.3,h:2.5,color:0xffc175})
  }}
- if(!plan.oneWay)for(let d=0;d<L;d+=8){
-  if(d%400===0)yield
+ if(!plan.oneWay)for(let d=(8-origin%8)%8;d<L;d+=8){
+  if((d+origin)%400===0)yield
   let profile=layout(origin+d),x=profile.x,y=profile.other-profile.own
   for(let s of [-1,1])block(d,x+s*5,y+1.08,.17,.14,.16,0xffc56a)
   if((d+origin)%40===0){
-   if(x>=10.8&&plan.roadCode!=='11')block(d,x,y-11,1.7,20,2.5,0x8b8d89)
+   if(x>=10.8){
+    if(plan.roadCode!=='11'&&!open(d)&&!gap(d,1))support(plan,d,x,y)
+   }
    else if(y>6)for(let s of [-1,1])if(!gap(d,s)&&!(junctionTraits.stack==='cover'&&s<0&&Math.abs(d-split)<120))block(d,s*5.6,y/2-1,.62,y,.84,0x8b8d89)
    if((x>10.8||y>0)&&plan.roadCode!=='RB'){post(d,x+5.2,y+.17,1)
    block(d,x+3.37,y+8.83,.86,.05,.24,0xffe8bc)}

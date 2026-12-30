@@ -91,6 +91,16 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
   let elevation=h==null?2.7*sin((i+origin/75)*.56):h*.28
   if(roadCode==='C1')elevation-=5.4*cutDepth(reverse?total-m:m)*(fork?Math.min(1,Math.abs(m-fork.at)/150):1)
   elevation=level(m,elevation)
+  if(roadCode==='RB'){
+   // Survey stations coincide through the bridge. Centre both directions
+   // around the same rail corridor as Route 11, easing off on each ramp.
+   const station=reverse?total-m:m
+   const t=Math.max(0,Math.min(1,(station-1125)/400,(3325-station)/400))
+   const a=path[Math.max(0,i-1)],b=path[Math.min(i+1,path.length-1)]
+   const shift=(reverse?-15.75:-4.5)*t*t*(3-2*t)/(Math.hypot(b[0]-a[0],b[1]-a[1])||1)
+   x-=(b[1]-a[1])*shift
+   z+=(b[0]-a[0])*shift
+  }
   if(fork)elevation+=grade(fork,m-fork.at,-fork.side)
   elevation+=lift
   if(outerExit&&fork.side>0){

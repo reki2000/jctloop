@@ -19,7 +19,7 @@ for(const name of readdirSync('dist')){
  if(name.endsWith('.mp3'))files[name]=data(name,'audio/mpeg')
 }
 files['walls.webp']=data('walls.webp','image/webp')
-const credits=['NOTICE.txt','LICENSE','THREE-LICENSE.txt','Barlow-OFL.txt'].map(name=>read(name).toString()).join('\n\n')
+const credits=['NOTICE.txt','LICENSE','THREE-LICENSE.txt','H3-LICENSE.txt','Barlow-OFL.txt'].map(name=>read(name).toString()).join('\n\n')
 const code='globalThis.jctFiles='+JSON.stringify(files)+';globalThis.jctCredits='+JSON.stringify(credits)+';\n'+output[0].code
 const css=read(style).toString().replaceAll('../barlow.woff2',data('barlow.woff2','font/woff2'))
 html=html.replace(/<link rel="modulepreload"[^>]*>/g,'')

@@ -62,7 +62,7 @@ export const tokyoStreets=[
  access('nerima','練馬IC',{},[['MEJI-','E17+'],['E17-','MEJI+']])
 ]
 
-export const isStreet=code=>['NAKA','KAWA','KOS','ROPP','TAMA','MEJI','AOYA','MEIJ','YAMA','KOMA','SHOWA','SHIN','YASU','SOTO','UCHI','HAKU','KASU','KAN7','KAN8','KEI1','KEI2','MEGU'].includes(code)
+export const isStreet=code=>['SHIBA','NAKA','KAWA','KOS','ROPP','TAMA','MEJI','AOYA','MEIJ','YAMA','KOMA','SHOWA','SHIN','YASU','SOTO','UCHI','HAKU','KASU','KAN7','KAN8','KEI1','KEI2','MEGU'].includes(code)
 
 // Report only direct connections to a playable surface road in manual mode.
 // A decorative ramp or a rotary that rejoins the expressway is not one.

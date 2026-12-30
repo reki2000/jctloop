@@ -1,3 +1,5 @@
+import {mapped} from './relief.js'
+import {elevation} from './routes.js'
 import {cube} from './kit.js'
 import {renderer,soft} from './stage.js'
 import {matchesContinuation} from './road-window.js'
@@ -20,6 +22,17 @@ import {landscape} from './landscape.js'
 export function* buildTrack(track,road,scenery){
  const plan=alignment(track,...road)
  const site=scenery(plan.L),[,west,,,net]=site
+ if(net&&site[5]?.scene){
+  if(mapped(net.code))plan.ground=({x,y,z})=>Math.min(y-12,-14+.28*elevation(x,z))
+  const scene=site[5].scene
+  plan.coast=scene.layer(road[0],'coast',4)
+  const items=scene.along(road[0])
+  if(plan.fork?.path){
+   const seen=new Set(items)
+   for(const item of scene.along(plan.fork.path.slice(0,25)))if(!seen.has(item))items.push(item)
+  }
+  plan.nearby=Object.groupBy(items,item=>item.type)
+ }
  plan.oneWay=!!net?.oneWay
  yield
  Object.assign(plan,trackParts(plan),{joints:[],foliage:[],choice:road[14],alternatePoint:null,rotaryPlate:null})

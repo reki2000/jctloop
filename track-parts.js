@@ -12,7 +12,10 @@ export function trackParts(plan){
  const {track,origin,L,at,align,fork,split,gap,edge,added}=plan
  const parts=[],lamps=[],signFaces=[]
  const o=new T.Object3D()
- function block(d,x,y,w,h,z,color,angle=0){align(o,d,x,y,Math.abs(x)<4&&w>9);o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
+ function block(d,x,y,w,h,z,color,angle=0,upright=false){
+  align(o,d,x,y,Math.abs(x)<4&&w>9)
+  if(upright)o.lookAt(at(d-2,x,y).setY(o.position.y))
+  o.scale.set(w,h,z);o.rotateZ(angle);o.updateMatrix();parts.push([o.matrix.clone(),color])}
  function rememberSign(mesh){
   const {width,height}=mesh.geometry.parameters
   mesh.updateMatrix()

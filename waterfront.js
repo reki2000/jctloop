@@ -1,3 +1,5 @@
+import {upperDeck} from './rainbow-upper.js'
+import {pierClear} from './piers.js'
 import {viaducts} from './street-viaducts.js'
 import {lowerOffset,deckGap,lowerSpan,railStart,railEnd,trains} from './rainbow.js'
 import {boothAt,crossSection} from './ramp-traffic.js'
@@ -50,7 +52,7 @@ function face(j,e,color='#124e63'){
   c.font='bold 73px Arial';c.fillText(e,512,226,950)
  }
 }
-export function roadside({cube,track,offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
+export function roadside({roads,model,cube,track,offset,length,at,bar,beam,panel,net,reverse,events,random,ramps,localRainbow=0}){
  const near=(d,pad=0)=>d>=offset-pad&&d<offset+length+pad
  const point=(d,x,y)=>at(d-offset,x,y)
  function gate(d,x,y,full,name,etc=false){
@@ -92,6 +94,7 @@ export function roadside({cube,track,offset,length,at,bar,beam,panel,net,reverse
   gate(offset+from+dir*boothAt,edge-width/2,height,false,null,etc)
  }
  const lower=net?.code==='RB'
+ const expressway=(lower||net?.code==='SHIBA')&&upperDeck(roads,bridgeElevation,mat=>model(cube,mat),steel,silver,night,ice)
  const code=localRainbow||lower?'11':net?.code
  if(!['CA','B','K5','K3','11','E2A'].includes(code))return
  const total=localRainbow?length:(net.path.length-1)*25
@@ -137,7 +140,7 @@ export function roadside({cube,track,offset,length,at,bar,beam,panel,net,reverse
   for(const [station,span,height,deck,kind] of bridges[code]){
    const mid=localRainbow||station+(lower?lowerOffset:0)
    const top=height-deck
-   if(!near(D(mid),1000))continue
+   if(!near(D(mid),code==='11'?1500:1000))continue
    if(code==='11'){
     const shift=mid-1500
     const rail=(m,x,y)=>P(m+shift,X(5.625+x),y-deckGap)
@@ -145,10 +148,11 @@ export function roadside({cube,track,offset,length,at,bar,beam,panel,net,reverse
     for(let m=railStart-25;m<railEnd;m+=10){
      if(!near(D(m+shift),60))continue
      if(lower){
-      part(m,0,deckGap-.65,23,1.3,10.4,steel)
-      part(m,0,deckGap-1.55,28,.55,1.2,silver)
+      if(!expressway)part(m,0,deckGap-.65,23,1.3,10.4,steel)
+      part(m,0,deckGap-1.55,31.7,.55,1.2,silver)
      }else{
       part(m,0,-.65,33,1.1,10.5,night)
+      part(m,0,deckGap-1.55,31.7,.9,1.2,silver)
       for(const s of [-1,1])part(m,10*s,.04,.15,.04,5,ice)
      }
      for(const s of [-1,1]){
@@ -164,13 +168,15 @@ export function roadside({cube,track,offset,length,at,bar,beam,panel,net,reverse
     }
     trains(track,rail,cube)
    }
-   if(!localRainbow)for(const side of [-1,1])for(let delta=span/2+85;delta<1450;delta+=85){
+   if(!localRainbow&&!lower)for(const side of [-1,1])for(let delta=span/2+85;delta<1450;delta+=85){
     const m=mid+side*delta
     if(!near(D(m),90)||code==='11'&&Math.abs(m-mid)<1000)continue
     const rise=P(m,0,0).y+12
     if(rise<15)continue
     for(const x of [0,X(11)]){
-     box(m,x,-rise/2-1,3.8,rise-2,4,steel)
+     if(!pierClear(roads,P(m,x,0),code,m))continue
+     const column=box(m,x,-rise/2-1,3.8,rise-2,4,steel)
+     column.lookAt(P(m-2,x,0).setY(column.position.y))
      box(m,x,-2,11,1.8,4,silver)
     }
    }

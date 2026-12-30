@@ -4,7 +4,7 @@ import {convert} from './map-roads.js'
 import {water} from './water.js'
 
 // GSI waterarea rings, clipped to tile bounds. Preserve islands as holes.
-export function shoreline(track,at,length,grid){
+export function shoreline(track,at,length,grid,candidates=tiles){
  const samples=[]
  for(let d=0;d<length+400;d+=400)samples.push(at(Math.min(d,length)))
  const ring=row=>{
@@ -15,7 +15,7 @@ export function shoreline(track,at,length,grid){
   }
   return points
  }
- for(const [a,b,c,d,polygons] of tiles){
+ for(const [a,b,c,d,polygons] of candidates){
   const [left,top]=convert(a,b,grid),[right,bottom]=convert(c,d,grid)
   if(!samples.some(({x,z})=>x>left-1400&&x<right+1400&&z>top-1400&&z<bottom+1400))continue
   const shapes=polygons.map(([outer,...holes])=>{

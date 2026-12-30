@@ -10,7 +10,7 @@ for(const mixed of [false,true]){
  const t=regionalTour(network,mixed),{paint,length}=t
  const codes=new Set(paint.tracks.map(r=>r.code))
  for(const [code] of roadGroups[0].roads)assert(codes.has(code))
- assert.equal(codes.size,mixed?57:23)
+ assert.equal(codes.size,mixed?58:24)
  if(mixed)for(const code of ['C1','C2','K1','K2','K3','K5','K6','K7','B','E83','R16','C4'])assert(codes.has(code))
  assert.equal(paint.percent(0),0)
  assert.equal(paint.percent(length-1),99)
@@ -26,9 +26,23 @@ for(const mixed of [false,true]){
  assert.equal(times.length,length/25)
  assert(times.every((m,i)=>m===25*(i+1)))
  assert.deepEqual(t.path[0],t.path.at(-1))
+ for(let i=1;i<t.path.length;i++){
+  const [x,z]=t.path[i],[a,b]=t.path[i-1]
+  const gap=Math.hypot(x-a,z-b)
+  assert(gap>5&&gap<40,'Discontinuous path at '+i*25)
+ }
  t.ahead=tourStops(t,()=>[])
  const plan=tourProfile(t,profile,false)
  for(const [i,l] of t.legs.entries()){
+  const prev=t.legs.at(i-1),j=l.start/25,k=prev.end/25
+  assert.deepEqual(prev.points[k],l.points[j])
+  assert.deepEqual(prev.wrap[1],l.points[j+1])
+  const points=[prev.points[k-2],prev.points[k-1],l.points[j],l.points[j+1],l.points[j+2]]
+  for(let n=1;n<5;n++){
+   const [x,z]=points[n], [a,b]=points[n-1],gap=Math.hypot(x-a,z-b)
+   assert(gap>5&&gap<40)
+  }
+  for(const axis of [0,1])assert(Math.abs(points[1][axis]+points[3][axis]-2*points[2][axis])<1e-6)
   assert.equal(t.current,l)
   assert.equal(t.distance(l.start),l.base)
   assert(l.start>=0&&l.start<l.end&&l.end<l.points.length*25)

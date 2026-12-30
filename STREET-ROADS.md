@@ -57,3 +57,17 @@
 
 - [板橋本町](https://www.shutoko.jp/driving/route/entrance-exit/itabashihoncho/)は上下両方向の出入口、[北池袋](https://www.shutoko.jp/driving/route/entrance-exit/kitaikebukuro/)は上り入口・下り出口です。
 - [高松](https://www.shutoko.jp/driving/route/entrance-exit/takamatsu/)は外回り入口、[西池袋](https://www.shutoko.jp/driving/route/entrance-exit/nishiikebukuro/)は内回り入口・両方向の出口、[中野長者橋](https://www.shutoko.jp/driving/route/entrance-exit/nakanochoujabashi/)は外回り入口・内回り出口です。
+
+### 芝・芝浦ふ頭連絡路と周回の接続
+
+SHIBA（1,450 m）は第一京浜からレインボーブリッジ下層の芝浦側起点までの接続区間です。名称はコース内の識別用です。[国土地理院のベクトルタイル提供実験](https://github.com/gsi-cyberjapan/experimental_bvmap) のズーム14、road レイヤーから有料道路・高速・細街路を除き、道路の頂点を共有する経路を選んで25 m間隔に再標本化しました。端点と高さは既存道路に合わせています。交差点内の進路と折り返しは走行デモ用の補間です。
+
+### 描画データの位置検索
+
+[scene-index.js](scene-index.js) では H3 解像度8を使います。経緯度の並びは GeoJSON と同じです。道路は分岐・合流・出入口と周回の接続地点で区切り、長い区間はさらに1 kmごとに分割します。区間 ID は順方向の道路番号と開始距離を使い、逆走時も共通です。
+
+- `cellsFor([[lon,lat], ...])` で線のセル番号を取得します。面は第2引数に `true` を渡します。返り値は16進文字列の配列です。
+- `buildings.scene.at([lon,lat])` で現在地と隣接セル、`section(id)` で指定区間の全セルとその周辺を検索します。第2引数は周囲のリング数で、0なら対象セルのみです。
+- `along(path)` はワールド座標列から走行窓の周辺を検索します。いずれも ID 順で、複数のセルに重なる同一オブジェクトは1件にまとめます。地形はセルの範囲から対応する標高・海岸マスクの XYZ タイル番号を引きます。
+
+道路、分岐、建物、ランドマーク、海岸、川、湖、地形が対象です。PLATEAU の市街地データは読み込み後に登録されます。標識、街灯、走行車など実行時に生成するものは別途、道路の属性や走行状態を使います。
