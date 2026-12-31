@@ -76,27 +76,25 @@ export function closedArms(center,d,arms,fork,split){
 export function alignStreetGuidance(rows,roadCode,total,reverse,leg){
  if(!urban(roadCode))return rows
  const {crossings}=streetPlan({roadCode,total,reverse,L:total,origin:0},leg)
- const signals=new Map()
- for(const {d,name} of crossings){
-  if(name)signals.set(name.ja,signals.has(name.ja)?null:d)
- }
+ const signals=new Map(crossings.filter(c=>c.name).map(c=>[c.name.id,c]))
  const aligned=[]
  for(const row of rows){
-  // The two roads use the short district name for the same OSM junction.
-  const alias=(roadCode==='HAKU'||roadCode==='KASU')&&row[1]==='春日'
-  const ja=alias?'春日町':row[1]
-  const en=alias?'Kasugacho':row[2]
-  const d=signals.get(ja)
-  if(d==null||leg?.turns?.some(t=>t.name===row[1])){
+  const signal=signals.get(row[11]?.signal)
+  if(leg?.turns?.some(t=>t.name===row[1])){
    aligned.push(row)
    continue
   }
-  if(row[9]==='choice'&&row[0]!==d){
-   // Keep the original branch instructions and station on the decision row.
+  if(row[9]==='choice'){
    aligned.push([row[0],row[1]+'分岐',row[2]+' fork',...row.slice(3)])
-   aligned.push([d,ja+'交差点',en+' intersection','signal'])
-  }else if(row[9]==='link'){
-   aligned.push([d,ja,en,...row.slice(3)])
+   if(signal&&signal.d!==row[0]){
+    const {ja,en}=signal.name
+    aligned.push([signal.d,ja+'交差点',(en||ja)+' intersection','signal'])
+   }
+  }else if(row[9]==='link'&&signal){
+   const {ja,en}=signal.name
+   aligned.push([signal.d,ja+'交差点',(en||ja)+' intersection',...row.slice(3)])
+  }else if(row[9]==='link'&&row[11]?.connection){
+   aligned.push([row[0],row[1]+'接続部',row[2]+' connection',...row.slice(3)])
   }else aligned.push(row)
  }
  return aligned.sort((a,b)=>a[0]-b[0])

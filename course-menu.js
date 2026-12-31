@@ -1,3 +1,4 @@
+import {pointLabel} from './street-areas.js'
 import {urayasuStart} from './parking.js'
 import {network,roadCount,hakoLinks,label,access} from './network.js'
 import {roadGroups,junctions,sights,directionName,approachStart} from './courses.js'
@@ -85,7 +86,7 @@ function roadCard(en,rid,start,known,note){
    ...(r.code==='B'?[[en?'★ Urayasu exit and return':'★ 浦安出入口・本線復帰',urayasuStart(r,reverse)]]:[]),
    ...(sights[r.code]||[]).filter(s=>s[3]===reverse).map(s=>['★ '+s[n],s[2]]),
    ...(reverse?[...r.ev].reverse():r.ev).filter(e=>access(r,e,reverse))
-    .map(e=>[e[1+n],Math.max(0,(reverse?total(r)-e[0]:e[0])-350)])],
+    .map(e=>[pointLabel(e,n),Math.max(0,(reverse?total(r)-e[0]:e[0])-350)])],
   go:m=>start({rid,reverse,start:m})
  }))
  return card(en,{title:en?label(r)+' · '+r.en:/^\d/.test(r.ja)?r.ja:label(r)+'　'+r.ja,note:(note?note+' · ':'')+(total(r)/1000).toFixed(1)+' km',ways})

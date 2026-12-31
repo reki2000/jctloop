@@ -1,3 +1,4 @@
+import {streetArea,pointLabel} from './street-areas.js'
 import {passedCrossing} from './named-crossings.js'
 import {indexPlateau} from './plateau.js'
 import {urban,alignStreetGuidance} from './street-profile.js'
@@ -86,7 +87,7 @@ let best=0,topSpeed=0,prev=-Infinity,stamp="",fast=true,plan
 import {load} from './pack.js'
 import {toggleFullscreen,fullscreenButton} from './fullscreen.js'
 import {city,draw,at,crossedJoint,turntable,createTrack,discardTrack,showTrack,retainBranch,retainWrap,localRain} from './world.js'
-import {W,paths,names,lessons,stops,events,cuts,westDistance} from './routes.js'
+import {W,paths,names,lessons,stops,events,cuts} from './routes.js'
 const $=s=>document.querySelector(s),el=id=>$('#'+id),modal=$('dialog'),article=$('article')
 let en=0,idx=0,mode='title',auto=false,muted=false,hood=true,time=0,weather=0,day=.49,wet=0,offset=0,L,d,x,v,steer,run,traffic,ev,chapter=0,keys={},road,ctx
 const t=(a,b)=>en?b:a,km=n=>(n/1000).toFixed(1)+' km',clamp=(x,l=0,h=1)=>Math.min(h,Math.max(l,x))
@@ -263,7 +264,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
   if(!fork||fork[9]==='choice'){
    // Some roads meet without an event of their own, or meet twice.
    const near=ev.reduce((a,e)=>!a||Math.abs(e[0]-item.at)<Math.abs(a[0]-item.at)?e:a,null)
-   fork=near.slice();fork[1]=item.name;fork[2]=item.nameEn;ev.push(fork)
+   fork=near?near.slice():[item.at,'','','',null];fork[11]=null;fork[1]=item.name;fork[2]=item.nameEn;ev.push(fork)
   }
   fork[0]=item.at
   fork[7]=item.ja
@@ -574,7 +575,7 @@ function map(c,big=false,view=nav){
  if(big)for(let [i,e] of ev.entries()){let v=idx===6?{x:p[Math.round(e[0]/25)][0],z:p[Math.round(e[0]/25)][1]}:at(e[0]);const [a,b]=project(v.x,v.z);if(!available(a-15,b-15,a+15,b+15))continue;dot(a,b,14,'#d4ff36');g.textAlign='center';g.font='bold 18px Arial';g.fillStyle='#071728';g.fillText(i+1,a,b+6)}
  for(let i of ids){if(i==null)continue;let [x,y,j,e]=stops[i],[a,b]=project(3*x,3*y);if(b<8||b>h-10||a<0||a>w)continue;dot(a,b,8,'#ffd670');label(a,b,t(j+'駅',e),'#ffe0a1')}
 
- }else for(let [z,j,e] of [[0,'東京','Tokyo'],[346000,'小牧','Komaki'],[514725,'吹田','Suita'],[westDistance(1059000),'関門','Kanmon'],[L,'博多','Hakata']]){let [x,y]=p[Math.min(p.length-1,Math.floor((reverse?L-z:z)/75))];dot(...project(x,y),7,'white');label(...project(x,y),t(j,e),'white')}
+ }else for(let [z,j,e] of [[0,'東京IC','Tokyo IC'],[L,'博多駅','Hakata Station']]){let [x,y]=p[Math.min(p.length-1,Math.floor((reverse?L-z:z)/75))];dot(...project(x,y),7,'white');label(...project(x,y),t(j,e),'white')}
  g.save();g.translate(ox,oy);g.rotate(bearing+angle)
  g.beginPath();g.moveTo(0,-27);g.lineTo(19,19);g.lineTo(0,12);g.lineTo(-19,19);g.closePath()
  g.fillStyle='#d4ff36';g.strokeStyle='#081426';g.lineWidth=7;g.stroke();g.fill()
@@ -592,7 +593,7 @@ function toggleHeading(){
  prev=-Infinity
 }
 function showMap(){
- article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅、ピンクはランドマークです。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways, yellow stations and pink landmarks.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅、ピンクはランドマークです。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways, yellow stations and pink landmarks.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+pointLabel(e,en)+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
  if(globalThis.jctFiles){
   const notice=article.querySelector('a[href="./NOTICE.txt"]')
   if(notice)notice.onclick=e=>{e.preventDefault();const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.textContent=globalThis.jctCredits;notice.replaceWith(pre)}
@@ -899,7 +900,7 @@ function driveStep(dt){
  const before=d
  d+=v*dt
  const passed=passedCrossing(namedSignals,before-offset,d-offset)
- if(passed)log.say(t(passed.ja+'　通過','Passed · '+(passed.en||passed.ja)))
+ if(passed)log.say(t(passed.ja.replace(/(交差点)?$/,'交差点')+'　通過','Passed · '+(passed.en||passed.ja)+' intersection'))
  // Sound each painted joint as the front axle reaches it.
  const axle=wheelbase/2-offset
  if(!inside&&!muted&&ctx?.state==='running'&&crossedJoint(before+axle,d+axle))thump(v,localRain(d-offset,wet))
@@ -1001,6 +1002,9 @@ function loop(now){
   for(let i=0;i<steps&&mode==='run';i++)driveStep(dt/steps)
  }
  updateReturns()
+ const area=idx===6?streetArea(network[rid].code,d,L,reverse):''
+ const areaLine=el('streetArea')
+ if(areaLine.textContent!==area)areaLine.textContent=area
  let shift=idx===3?1925:0
  road=idx===6?11:idx===5?5+cuts.filter(z=>z<=(reverse?L-d:d)).length-1:idx===3&&d<2500?3:idx===2&&d>1830?2:idx===4&&d>4620?4:(idx===1||idx===4)&&d>3970?1:0
  let target=[.49-.49*Math.sin(run*.047),1,.49,0][time],rain=rainTarget(weather,run)

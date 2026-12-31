@@ -69,6 +69,6 @@ export function prepare(i,rev,paths,names,lessons,stops){
  if(site?.number){j=site.number+' '+j;e=site.number+' '+e}
  const info=ramps?'　入口 '+ramps[0]+' / 出口 '+ramps[1]:''
  const tr=v=>v.replaceAll('内回り','inner').replaceAll('外回り','outer').replaceAll('上り','inbound').replaceAll('下り','outbound').replaceAll('東行き','east').replaceAll('西行き','west').replaceAll('北行き','north').replaceAll('南行き','south').replaceAll('、',', ')
- return [rev?len-d:d,j,e,label(r),n,rail+'・駅の'+dirs[b]+' 約'+m+'m'+info+local,eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):'')+localEn,site?.etc?(type==='both'?'出入口・入口はETC専用':'ETC専用入口・本線合流'):jp,site?.etc?(type==='both'?'Exit / ETC-only entry':'ETC-only entry · Merge'):en,type,site]
+ return [rev?len-d:d,j,e,label(r),n,row[11]?'':rail+'・駅の'+dirs[b]+' 約'+m+'m'+info+local,row[11]?'':eng[b]+' of station · '+m+' m'+(ramps?' · Entry '+tr(ramps[0])+' / Exit '+tr(ramps[1]):'')+localEn,site?.etc?(type==='both'?'出入口・入口はETC専用':'ETC専用入口・本線合流'):jp,site?.etc?(type==='both'?'Exit / ETC-only entry':'ETC-only entry · Merge'):en,type,site,row[11]]
  }).sort((a,b)=>a[0]-b[0])
 }

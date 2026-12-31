@@ -76,7 +76,7 @@ let matched=0
 for(const {code,path,ev} of network){
  const total=(path.length-1)*25
  for(const reverse of [false,true]){
-  const rows=ev.map(([d,ja,en])=>[reverse?total-d:d,ja,en,,,,,,,'link'])
+  const rows=ev.map(([d,ja,en,...rest])=>[reverse?total-d:d,ja,en,,,,,,,'link',null,rest[8]])
   const original=structuredClone(rows)
   const result=alignStreetGuidance(rows,code,total,reverse)
   if(result===rows)continue
@@ -84,7 +84,7 @@ for(const {code,path,ev} of network){
   const {crossings}=streetPlan({roadCode:code,origin:0,total,L:total,reverse})
   for(const {name,d} of crossings){
    if(!name)continue
-   const row=result.find(r=>r[1]===name.ja)
+   const row=result.find(r=>r[11]?.signal===name.id)
    if(!row)continue
    assert.equal(row[0],d,code+' '+name.ja)
    assert.equal(nextPoint(result,d-.1,total,null,false).station,d)
@@ -94,17 +94,17 @@ for(const {code,path,ev} of network){
  }
 }
 assert(matched>=46)
-const soto=[[7075,'水道橋','Suidobashi',,,,,,,'link'],[7800,'goal']]
+const soto=[[6600,'水道橋交差点','Suidobashi intersection',,,,,,,'link',null,{signal:3763656498}],[7800,'goal']]
 const leg={start:6200,end:7400,turns:[],junctions:[[6610,[]]]}
 assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],6610)
-leg.turns.push({name:'水道橋'})
-assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],7075)
+leg.turns.push({name:'水道橋交差点'})
+assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],6600)
 console.log(matched,'directional waypoint matches checked')
 
 // Manual fork decisions and same-named traffic signals can be hundreds of
 // metres apart. A coincident decision must not create a second skip stop.
 const waypoint=(m,ja,en)=>[m,ja,en,'street',null,null,null,null,null,'link']
-const hatsudai=[1900,'初台','Hatsudai','KOS',null,null,null,'左へ','Left','choice']
+const hatsudai=[1900,'初台','Hatsudai','KOS',null,null,null,'左へ','Left','choice',null,{signal:295429226}]
 const split=alignStreetGuidance([hatsudai],'KOS',10625,false)
 assert.deepEqual(split.map(r=>r.slice(0,2)),[[1550,'初台交差点'],[1900,'初台分岐']])
 assert.deepEqual(split[1].slice(3),hatsudai.slice(3))
@@ -113,8 +113,8 @@ assert.equal(nextPoint(split,1550,10625,null,false).station,1900)
 assert.equal(alignStreetGuidance([[1550,...hatsudai.slice(1)]],'KOS',10625,false).length,1)
 for(const [code,total,m] of [['HAKU',6150,1250],['KASU',4875,2100]]){
  for(const rev of [false,true]){
-  const [row]=alignStreetGuidance([waypoint(1200,'春日','Kasuga')],code,total,rev)
-  assert.deepEqual(row.slice(0,3),[rev?total-m:m,'春日町','Kasugacho'])
+  const [row]=alignStreetGuidance([Object.assign(waypoint(1200,'春日','Kasuga'),{11:network.find(r=>r.code===code).ev.find(e=>e[1]==='春日')[11]})],code,total,rev)
+  assert.deepEqual(row.slice(0,3),[rev?total-m:m,'春日町交差点','Kasugacho intersection'])
  }
 }
 
@@ -133,6 +133,7 @@ for(const {rid,rev,name,at} of Object.values(eastJunctions(fullNetwork))){
  if(!signal)continue
  const event=waypoint(at,name,'Decision')
  event[9]='choice'
+ event[11]=fullNetwork[rid].ev.find(e=>e[1]===name)[11]
  const stops=alignStreetGuidance([event],code,total,rev)
  assert.equal(stops.filter(row=>row[9]==='choice'&&row[0]===at).length,1)
  assert.deepEqual(stops.map(row=>row[0]),[...new Set([at,signal.d])].sort((a,b)=>a-b))
@@ -140,3 +141,32 @@ for(const {rid,rev,name,at} of Object.values(eastJunctions(fullNetwork))){
 }
 assert(checkedForks>=8)
 console.log(checkedForks,'manual decisions checked against named crossings')
+
+// Districts occupy intervals, never point events inferred from matching text.
+const {streetArea}=await import('./street-areas.js')
+const districts=JSON.parse(fs.readFileSync('street-areas.json'))
+assert.equal(Object.keys(districts).length,24)
+for(const [code,spans] of Object.entries(districts)){
+ const {path,ev}=network.find(r=>r.code===code)
+ const total=(path.length-1)*25
+ for(const row of ev){
+  assert(row[11]?.connection||row[11]?.signal)
+  assert.deepEqual(row.slice(3,5),[null,null])
+ }
+ for(const [a,b,name] of spans){
+  assert(0<=a&&a<b&&b<=total)
+  for(const m of [(2*a+b)/3,(a+2*b)/3]){
+   assert(streetArea(code,m,total,false).includes(name))
+   assert.equal(streetArea(code,m,total,false),streetArea(code,total-m,total,true))
+  }
+ }
+}
+assert.equal(streetArea('RB',2500,3825,false),'')
+assert.equal(streetArea('KOS',1550,10625,false),'渋谷区 初台一丁目')
+assert.equal(streetArea('KOS',1620.6,10625,false),'渋谷区 本町一丁目')
+const bare=waypoint(900,'水道橋','Suidobashi')
+assert.equal(alignStreetGuidance([bare],'SOTO',7850,false)[0][0],900)
+const catalogue=fs.readFileSync('public/tokyo-streets.html','utf8')
+const blocks=JSON.parse(catalogue.split('const streets=')[1].split('const byId')[0].replace(/,\s*\]/,']'))
+assert.equal(blocks.length,131)
+assert(blocks.every(row=>row.length===6&&row.every(v=>typeof v==='string')))

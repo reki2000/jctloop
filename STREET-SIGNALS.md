@@ -1,6 +1,6 @@
 # 東京の一般道の交差点名
 
-白山通りの「★ 水道橋・東京ドームシティ」から順方向に走ると、信号の上に水道橋の看板が見えます。交差点の中心を通過すると地図横の字幕に「水道橋　通過」と表示します。看板の英語名には OpenStreetMap の name:en がある場合だけその表記を使います。
+白山通りの「★ 水道橋・東京ドームシティ」から順方向に走ると、信号の上に水道橋の看板が見えます。交差点の中心を通過すると地図横の字幕に「水道橋交差点　通過」と表示します。看板の英語名には OpenStreetMap の name:en がある場合だけその表記を使います。
 
 ![水道橋の信号と交差点名](docs/suidobashi-signal.jpg)
 
@@ -25,35 +25,7 @@ node street-profile-test.mjs
 
 ## 案内地点と信号の照合
 
-「この先」と地点送りは、同じ道路で名称が完全一致し、対応する信号が一つに定まる一般道の案内地点に限って信号の位置を使います。周回の乗り換えは進路を決める位置を優先します。ランプ、進路判定、走行線は変更していません。
-
-下表は初回照合時の順方向距離（m）。信号位置は表示用に交差点へ合わせた値です。差の大きい順に同名の別地点や地域名との混同を点検します。全件を現地確認したわけではありません。
-
-|収録道路|交差点とOSMの出典|元の案内|信号|差|
-|---|---|---:|---:|---:|
-|駒沢通り|[五本木](https://www.openstreetmap.org/node/278276648)|3450|2550|-900|
-|六本木通り|[六本木](https://www.openstreetmap.org/node/10080070615)|1700|2400|700|
-|青山通り|[青山一丁目](https://www.openstreetmap.org/node/1809616228)|1375|2000|625|
-|新宿通り|[四谷三丁目](https://www.openstreetmap.org/node/295425305)|2325|1735|-590|
-|玉川通り|[三軒茶屋](https://www.openstreetmap.org/node/295312433)|2675|3208|533|
-|中山道|[志村坂上](https://www.openstreetmap.org/node/1884574901)|5375|4850|-525|
-|甲州街道|[初台](https://www.openstreetmap.org/node/295429226)|2050|1550|-500|
-|外堀通り|[水道橋](https://www.openstreetmap.org/node/3763656498)|7075|6600|-475|
-|明治通り|[神宮前](https://www.openstreetmap.org/node/3790205545)|3950|4400|450|
-|山手通り|[初台](https://www.openstreetmap.org/node/295429226)|8500|8950|450|
-|駒沢通り|[鎗ヶ崎](https://www.openstreetmap.org/node/3809337791)|675|363|-312|
-|玉川通り|[池尻](https://www.openstreetmap.org/node/617980804)|1825|2070|245|
-|環七通り|[若林](https://www.openstreetmap.org/node/278280832)|16075|15848|-227|
-|中山道|[舟渡](https://www.openstreetmap.org/node/1883980923)|7275|7075|-200|
-|六本木通り|[高樹町](https://www.openstreetmap.org/node/5931757063)|3525|3675|150|
-|環八通り|[千歳台](https://www.openstreetmap.org/node/313854096)|10400|10250|-150|
-|外堀通り|[飯田橋](https://www.openstreetmap.org/node/3790158141)|5650|5530|-120|
-|山手通り|[仲宿](https://www.openstreetmap.org/node/1927429708)|0|100|100|
-|昭和通り|[入谷](https://www.openstreetmap.org/node/1065718057)|6875|6775|-100|
-|白山通り|[水道橋](https://www.openstreetmap.org/node/3763656498)|525|575|50|
-|春日通り|[本郷三丁目](https://www.openstreetmap.org/node/4543165503)|2825|2775|-50|
-|山手通り|[熊野町](https://www.openstreetmap.org/node/261020992)|1350|1325|-25|
-|白山通り|[白山下](https://www.openstreetmap.org/node/1172514825)|2525|2525|0|
+「この先」と地点送りは、道路ごとに登録したOSMノードIDで信号を選びます。地名との文字列一致や街区の代表点は使いません。分岐は道路の接続IDから取得し、周回の乗り換えは進路を決める位置を優先します。町名の表示は[町丁の範囲](STREET-AREAS.md)を参照します。
 
 ## 分岐と交差点の区別
 

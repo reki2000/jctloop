@@ -71,7 +71,7 @@ const hanshin=roads.find(r=>r.code==='H1')
 assert.equal(hanshin.oneWay,true)
 assert.deepEqual(hanshin.path[0],hanshin.path.at(-1))
 const central=roads.find(r=>r.code==='F2')
-assert.deepEqual(central.ev.map(e=>e[1]),['大浜北町','新開橋'])
+assert.deepEqual(central.ev.map(e=>e[1]),['新開橋'])
 assert(Math.abs(central.path.length*25-52000)<1000)
 for(const [id,target] of [['atsugiE1+','E85'],['machidaE1-','R16'],['hayakawaE84S+','R135'],['west7E1M+','E26']])
  assert.equal(roads[forks[id].left.rid].code,target)
@@ -95,7 +95,7 @@ for(const [id,dest] of [['hatsudaiKOS+','4'],['hatagaya4+','KOS'],['takagicho3+'
  assert.equal(roads[forks[id].left.rid].code,dest)
 for(const [code,h] of [['R354',0],['R477',84]]){
  const road=roads.find(r=>r.code===code)
- const [x,z]=road.path[road.ev[1][0]/25]
+ const [x,z]=road.path[road.ev.find(e=>e[1].endsWith('大橋'))[0]/25]
  assert.equal(lakeGrid(x,z,40,1,1)[0],h,code)
 }
 for(const id of ['tomigayaC2+','hatsudaiminamiC2-'])assert.equal(roads[forks[id].left.rid].code,'YAMA')
