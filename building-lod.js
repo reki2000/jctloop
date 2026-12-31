@@ -1,3 +1,4 @@
+import {frontageMesh,frontageSite} from './frontage-model.js'
 import * as T from 'three'
 import {blocks} from './blocks.js'
 
@@ -58,7 +59,11 @@ export function buildingLayer(parent,materials,pool=cache){
  }
  function build(tile,lod){
   const batch=blocks(lod),group=new T.Group()
-  for(const params of tile.sites)batch.add(...params)
+  for(const [i,params] of tile.sites.entries()){
+   const site=frontageSite(tile.ids[i])
+   if(site)group.add(frontageMesh(site,lod,...params))
+   else batch.add(...params)
+  }
   for(const [g,open] of batch.build()){
    const mesh=new T.Mesh(g,materials[+open])
    mesh.castShadow=lod===0&&!open

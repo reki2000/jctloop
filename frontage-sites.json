@@ -1,0 +1,13 @@
+{
+  "bldg_bdc49862-4c3e-4113-aa4f-4ea9ab077aa9": {"kind": "akiba", "label": "ヨドバシカメラ  Akiba", "face": "#d2d3ce", "glass": "#343943"},
+  "bldg_f4b6cc48-7bbf-4f04-8f59-6824bdc3c568": {"kind": "laforet", "label": "Laforet  HARAJUKU", "face": "#eeeae2", "glass": "#324452"},
+  "bldg_cc61cd6e-9163-499d-9192-cc3d0a758eaa": {"kind": "seven", "label": "Seven & i", "face": "#b1b4b4", "glass": "#487283"},
+  "bldg_3f05b6e1-b162-42ca-b776-0d9b3d16b896": {"kind": "police", "label": "警視庁", "face": "#b5aa98", "glass": "#405465"},
+  "bldg_3ce93b54-f7ce-4f94-851b-756ef1d61d41": {"kind": "university", "label": "共立女子大学", "face": "#e0d3bd", "glass": "#465c69"},
+  "bldg_06ef9d76-c6ea-479f-af09-bb2d0ca52737": {"kind": "gallery", "label": "共立女子大学博物館", "face": "#c3b9ac", "glass": "#485d68"},
+  "bldg_3dc2d170-d2c1-4e44-8463-388d66647ebd": {"kind": "momat", "label": "東京国立近代美術館", "face": "#d8d3c6", "glass": "#45525b"},
+  "bldg_70d589f5-e165-4bad-8887-5130f6f1cde4": {"kind": "ark", "label": "ARK  HILLS", "face": "#bec6cd", "glass": "#2e475b"},
+  "bldg_6006c155-ea28-4848-81b0-c37444f2bd96": {"kind": "mori", "label": "ROPPONGI  HILLS", "face": "#bbc7ce", "glass": "#41728b"},
+  "bldg_7663c672-a498-4d9f-8086-ffe4a31c9fe0": {"kind": "art", "label": "国立新美術館", "face": "#aac5c6", "glass": "#589395"},
+  "bldg_1f996cda-35a9-4c02-833c-2a7e33af12b2": {"kind": "kogei", "label": "東京工芸大学", "face": "#e0e2e2", "glass": "#5eabbf"}
+}

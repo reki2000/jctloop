@@ -55,3 +55,34 @@ indexPlateau({add(id,type,row,cells){
 }},data)
 assert.equal(roads.size,24)
 console.log(total,'PLATEAU buildings across',roads.size,'roads; three LODs and LRU eviction passed')
+
+// The catalogue keys are the PLATEAU feature IDs, independent of tile order.
+// Verify the full clipped footprint survives even at the far level.
+const {frontageSite,frontageMesh}=await import('./frontage-model.js')
+const {default:catalogue}=await import('./frontage-sites.json',{with:{type:'json'}})
+const named=new Set()
+indexPlateau({add(id,type,row){
+ const site=frontageSite(id)
+ if(!site)return
+ assert(!named.has(id))
+ named.add(id)
+ const {ring,front,height}=footprint(row)
+ let previous=Infinity
+ for(const lod of [0,1,2]){
+  const {geometry:g}=frontageMesh(site,lod,ring,front.y,height,front)
+  assert(g.index.count<previous,site.label)
+  previous=g.index.count
+  const p=g.attributes.position
+  for(const attr of Object.values(g.attributes))assert(attr.array.every(Number.isFinite))
+  g.computeBoundingBox()
+  assert(Math.abs(g.boundingBox.max.y-front.y-height)<.01,site.label)
+  for(const [x,z] of ring){
+   let found=false
+   for(let i=0;i<p.count;i++)if(Math.hypot(p.getX(i)-x,p.getZ(i)-z)<.01){found=true;break}
+   assert(found,site.label)
+  }
+  g.dispose()
+ }
+}},data)
+assert.deepEqual(named,new Set(Object.keys(catalogue).map(k=>'pt:'+k)))
+console.log(named.size,'named PLATEAU buildings checked at every LOD')

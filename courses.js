@@ -103,15 +103,19 @@ export const roadGroups=[
 ]
 // Starting points worth picking by name, on the road's own direction.
 export const sights={
+ SOTO:[['国立新美術館付近','The National Art Center, Tokyo',500,false],['二番町・セブン＆アイ','Nibancho',3200,false]],
+ UCHI:[['桜田門・警視庁','Sakuradamon',900,false],['東京国立近代美術館','National Museum of Modern Art',3025,false]],
+ YASU:[['共立女子大学','Kyoritsu Women’s University',5050,false]],
+ MEIJ:[['神宮前・ラフォーレ原宿','Laforet Harajuku',4200,false]],
  KASU:[['御徒町駅の高架','Okachimachi Station',3900,false]],
  KAN8:[['練馬高野台駅','Nerima-takanodai Station',975,false],['高井戸駅','Takaido Station',7425,false],['小田急線高架','Odakyu Line',11625,false]],
  KAN7:[['野方駅','Nogata Station',7025,false],['中央線高架','Chuo Line',8600,false]],
  HAKU:[['水道橋・東京ドームシティ','Suidobashi · Tokyo Dome City',300,false],['ラクーア・春日','LaQua · Kasuga',825,false]],
  NAKA:[['板橋本町・5号池袋線の高架下','Under Route 5 at Itabashi-honcho',2725,false]],
- YAMA:[['板橋・熊野町の高架下','Under the expressway at Itabashi',350,false]],
+ YAMA:[['板橋・熊野町の高架下','Under the expressway at Itabashi',350,false],['東京工芸大学','Tokyo Polytechnic University',7400,false]],
  SHOWA:[['秋葉原駅・総武線高架','Akihabara Station',4000,false],['首都高1号上野線の高架下','Under the Ueno Line',3000,false],['首都高1号上野線の高架下','Under the Ueno Line',800,true]],
  KOS:[['4号新宿線の高架下','Under the Shinjuku Line',1750,false]],
- ROPP:[['3号渋谷線の高架下','Under the Shibuya Line',1500,false]],
+ ROPP:[['3号渋谷線の高架下','Under the Shibuya Line',1500,false],['アークヒルズ','ARK Hills',1250,false],['六本木ヒルズ','Roppongi Hills',2500,false]],
  TAMA:[['3号渋谷線の高架下','Under the Shibuya Line',1300,false]],
  KEI2:[['中延・大井町線高架','Nakanobu',5175,false],['戸越の高架下','Under the Togoshi ramp',3625,false]],
  RB:[['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1825,false],['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1050,true]],

@@ -15,7 +15,7 @@ export async function loadPlateau(){
  return new Response(response.body.pipeThrough(new DecompressionStream('deflate'))).json()
 }
 export function indexPlateau(index,{cells,rows}){
- for(const [i,[ids,row]] of rows.entries()){
-  index.add('pt:'+i,'plateau',row,ids.map(id=>cells[id]))
+ for(const [i,[ids,row,gml]] of rows.entries()){
+  index.add('pt:'+(gml??i),'plateau',row,ids.map(id=>cells[id]))
  }
 }
