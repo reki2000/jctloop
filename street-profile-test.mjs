@@ -90,3 +90,61 @@ for(const reverse of [false,true]){
   assert.equal(nearby[0].name.ja,'東電荻窪支社前')
  }
 }
+
+// The evidence ledger covers reviewed approaches, including coincident signals
+// on another road. Exercise a full leg and clipped windows in both directions.
+const {default:reviews}=await import('./signal-review.json',{with:{type:'json'}})
+const {default:source}=await import('./osm-crossings.json',{with:{type:'json'}})
+for(const {code,m,id,exclude,prefer,name} of reviews){
+ const total=(roads.find(r=>r.code===code).path.length-1)*25
+ const selected=source[code].filter(r=>r[3]===(prefer??id))
+ if(exclude){
+  assert(exclude.includes(id))
+  assert(!source[code].some(r=>exclude.includes(r[3])))
+ }else{
+  assert.equal(selected.length,1,name)
+  assert.equal(selected[0][1],name)
+  if(prefer)assert(!source[code].some(r=>r[3]===id))
+ }
+ for(const reverse of [false,true]){
+  const d=reverse?total-m:m
+  const start=Math.max(0,d-120),end=Math.min(total,d+120)
+  for(const leg of [undefined,{start,end,junctions:[]}]){
+   const origin=leg?.start??0
+   const {crossings}=streetPlan({roadCode:code,total,reverse,origin,L:(leg?.end??total)-origin},leg)
+   if(exclude){
+    assert(!crossings.some(c=>Math.abs(origin+c.d-d)<55),code+' '+name)
+   }else{
+    const hits=crossings.filter(c=>c.name?.id===(prefer??id))
+    assert.equal(hits.length,1,code+' '+name)
+    assert.equal(passedCrossing(crossings,hits[0].d-1,hits[0].d)?.ja,name)
+   }
+  }
+ }
+}
+console.log(reviews.length,'reviewed OSM approaches checked')
+
+// Real tour transfers can retain an unnamed connection. Turnarounds suppress
+// crossings within 42 metres; neither case should revive a side-road label.
+for(const mixed of [false,true]){
+ const visits=new Set()
+ for(const leg of regionalTour(buildRoadMap(roads),mixed).legs){
+  const {code,rev,start,end}=leg
+  const total=(leg.points.length-1)*25
+  const {crossings}=streetPlan({roadCode:code,total,reverse:rev,L:end-start,origin:start},leg)
+  for(const r of reviews){
+   if(r.code!==code)continue
+   const d=rev?total-r.m:r.m
+   if(d<start||d>end)continue
+   visits.add(code+':'+r.id+':'+rev)
+   const hits=crossings.filter(c=>Math.abs(start+c.d-d)<55&&c.name)
+   if(r.exclude||(leg.turnIn&&d-start<42)||(leg.turnOut&&end-d<42)){
+    assert.equal(hits.length,0,r.name)
+   }else{
+    assert.deepEqual(hits.map(c=>c.name.id),[r.prefer??r.id],r.name)
+    assert.equal(passedCrossing(crossings,hits[0].d-1,hits[0].d)?.ja,r.name)
+   }
+  }
+ }
+ assert.equal(visits.size,reviews.length*2)
+}

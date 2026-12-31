@@ -36,6 +36,22 @@ for x in range(14545,14555):
 bins=collections.defaultdict(list)
 for (x,z),n in graph.items():
  if len(n)>=3:bins[x//50,z//50].append((x,z))
+# Optional independent cross-check against the same ground-level GSI network.
+# Use the reviewed OSM node, not the projected game station.
+if len(sys.argv)==3:
+ import osmium
+ reviews=json.load(open('signal-review.json'))
+ ids={r.get('prefer',r['id']) for r in reviews}
+ gaps={}
+ for n in osmium.FileProcessor(sys.argv[2],osmium.osm.NODE).with_filter(osmium.filter.IdFilter(ids)):
+  x,z=(n.location.lon-139.75)*90500,(35.68-n.location.lat)*111000
+  d=min((math.dist((x,z),q) for a in (-1,0,1) for b in (-1,0,1)
+         for q in bins[x//50+a,z//50+b]),default=math.inf)
+  gaps[n.id]=round(d,1) if d<=25 else None
+ for r in reviews:
+  r['gsiGap']=gaps[r.get('prefer',r['id'])]
+ Path('signal-review.json').write_text('[\n'+',\n'.join(json.dumps(r,ensure_ascii=False) for r in reviews)+'\n]\n')
+ sys.exit(0)
 out={}
 for r in roads:
  code=r['code']

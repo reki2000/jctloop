@@ -12,6 +12,11 @@ nodes=json.loads(Path('street-nodes.json').read_text())
 # Reviewed road/node pairs and projection limits (see STREET-SIGNALS.md).
 preferred={('KAN8',286841411):40}
 off_route={('KAN8',12319916321)}
+for rule in json.loads(Path('signal-review.json').read_text()):
+    code=rule['code']
+    off_route.update((code,nid) for nid in rule.get('exclude',[]))
+    if 'prefer' in rule:
+        preferred[code,rule['prefer']]=rule['limit']
 bins=defaultdict(list)
 for road in roads:
     code=road['code']

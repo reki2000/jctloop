@@ -7,6 +7,11 @@ import osmium
 def read(path):
     return json.loads(Path(path).read_text())
 
+rules=read('signal-review.json')
+evidence={r['way']:[] for r in rules}
+for r in rules:
+    evidence[r['way']].append(r)
+verified=set()
 signals=read('osm-crossings.json')
 for code in read('street-nodes.json'):
     signals.setdefault(code,[])
@@ -35,6 +40,12 @@ for n in nodes:
 arms={nid:set() for nid in set(ways).union(*unnamed.values())}
 source=osmium.FileProcessor(sys.argv[1],osmium.osm.WAY).with_filter(osmium.filter.KeyFilter('highway'))
 for w in source:
+    for r in evidence.get(w.id,()):
+        if 'exclude' in r:
+            valid=w.tags.get('layer','0')!='0' or w.tags.get('cutting')=='yes'
+        else:
+            valid=any(n.ref==r.get('prefer',r['id']) for n in w.nodes)
+        if valid:verified.add((r['code'],r['id']))
     if w.tags['highway'] not in ('primary','secondary','trunk','tertiary','primary_link','secondary_link','trunk_link','unclassified','residential'):continue
     for i,n in enumerate(w.nodes):
         if n.ref in arms:
@@ -66,6 +77,19 @@ for code,rows in signals.items():
     a,b,c=counts(unnamed[code])
     lines.append(f'|{title}|{len(rows)}|{len(rows)-missing}|{missing}|{a}|{b}|{c}|')
 lines+=['','## 現地位置を確認する候補','', '|通り|順方向 m|OSM|接続道路の名称・番号|車道の枝数|','|---|---:|---|---|---:|',*review]
+lines+=['','## 個別照合の記録','',
+        '上表の要確認は名称の機械的不一致です。以下は調査時点の候補ごとに車道の接続と階層を確認した結果です。距離は変更前の順方向距離です。保留は名称を維持し、路線の線形を別途確認します。地理院の列は[地理院地図ベクトル](https://maps.gsi.go.jp/vector/)の地上道路から抽出した3枝以上の最寄り分岐までの距離（25 m以内）です。変更先があれば変更先で計測。「—」は条件内に該当なし。異なる階層や別の道路の分岐もあり、距離だけでは道路名を確定できません。','',
+        '|通り|旧 m|調査対象|処理|根拠の車道|地理院 m|所見|','|---|---:|---|---|---|---:|---|']
+for r in rules:
+    code,nid=r['code'],r['id']
+    if (code,nid) not in verified:
+        raise ValueError(f'Recheck OSM way {r["way"]} for {code} {nid}')
+    gap=r["gsiGap"] if r["gsiGap"] is not None else "—"
+    action='保留'
+    if 'exclude' in r:action='立体交差・本線から除外'
+    elif 'prefer' in r:action=f'[変更先](https://www.openstreetmap.org/node/{r["prefer"]})'
+    elif code=='SHIBA':action='連絡路として維持'
+    lines.append(f'|{roads[code]["ja"]}|{r["m"]}|[{r["name"]}](https://www.openstreetmap.org/node/{nid})|{action}|[{r["way"]}](https://www.openstreetmap.org/way/{r["way"]})|{gap}|{r["note"]}|')
 lines+=['','## 無名信号の確認先（3枝以上）','']
 for code in sorted(unnamed):
     if not junctions[code]:continue

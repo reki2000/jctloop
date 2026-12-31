@@ -4,6 +4,10 @@ import {Vector3 as V} from 'three'
 import {surface} from './tunnel-depth.js'
 import {isStreet} from './tokyo-streets.js'
 import nodes from './street-nodes.json' with {type:'json'}
+import reviews from './signal-review.json' with {type:'json'}
+
+// Keep course transfers explicit, but do not build a surface crossing on the through road.
+const separated=new Set(reviews.filter(r=>r.exclude).map(r=>r.code+':'+r.m))
 
 // The sea surface is two metres above the base terrain plane.
 export const streetLevel=surface+2.35
@@ -41,6 +45,7 @@ export function streetPlan(plan,leg){
  }
  for(const [m,arms] of leg?.junctions||[])add(m,arms)
  for(const [m,...arms] of streetNodes(code)){
+  if(separated.has(code+":"+m))continue
   const directed=reverse?total-m:m
   if(!leg||directed>=leg.start&&directed<=leg.end)add(directed,arms)
  }
