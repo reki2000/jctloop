@@ -119,4 +119,4 @@ node building-lod-test.mjs
 
 ### 沿道の個別建築
 
-[沿道建築11棟の一覧と走行比較](STREET-FRONTAGE.md)を参照。通常の再取得後、pack-plateau.mjs は frontage-sites.json と一致する棟に GML ID を保持する。plateau.js が同じ ID で索引に登録し、building-lod.js が通常モデルの代わりに frontage-model.js のメッシュを生成する。3段階の詳細度と既存のLRUを共有する。更新で ID が変わった場合は底面と施設の照合をやり直し、node building-lod-test.mjs で登録した全棟を確認する。
+[沿道建築15棟の一覧と走行比較](STREET-FRONTAGE.md)を参照。通常の再取得後、pack-plateau.mjs は frontage-sites.json と一致する棟に GML ID を保持する。plateau.js が同じ ID で索引に登録し、building-lod.js が通常モデルの代わりに frontage-model.js のメッシュを生成する。3段階の詳細度と既存のLRUを共有する。更新で ID が変わった場合は底面と施設の照合をやり直し、node building-lod-test.mjs で登録した全棟を確認する。

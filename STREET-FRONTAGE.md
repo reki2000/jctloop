@@ -1,6 +1,6 @@
-# 東京の沿道建築 11棟
+# 東京の沿道建築 15棟
 
-「東京の通り・一般道」で各通りの★から開始できます。昭和通りは「秋葉原駅・総武線高架」、共立女子大学と博物館は共通の開始地点です。
+「東京の通り・一般道」で各通りの★から開始できます。ヨドバシAkibaは昭和通りの「秋葉原駅・総武線高架」、共立女子大学と博物館は共通の開始地点です。
 
 [PLATEAU](https://www.mlit.go.jp/plateau/) の建物底面に[地理院の地図](https://github.com/gsi-cyberjapan/experimental_bvmap)の注記や店舗の公開座標を重ね、[GML ID](frontage-sites.json)で通常棟を置き換えました。高さは建物データの値です。離れはゲーム用に簡略化し道路付近を切り取った底面から収録線までの最短距離で、実際の歩道幅や敷地の後退距離とは異なります。地図は底面の重心に開きます。
 
@@ -19,6 +19,10 @@
 |六本木通り|[六本木ヒルズ森タワー](https://maps.gsi.go.jp/#17/35.660098/139.728978/)|22 m|235.0 m|[写真](https://commons.wikimedia.org/wiki/File:Mori_Tower_-_Roppongi%2C_Tokyo%2C_Japan_-_DSC06760.JPG)|
 |外堀通り|[国立新美術館](https://maps.gsi.go.jp/#17/35.665132/139.726541/)|22 m|31.1 m|[写真](https://commons.wikimedia.org/wiki/File:2018_National_Art_Center%2C_Tokyo_2.jpg)|
 |山手通り|[東京工芸大学中野キャンパス](https://maps.gsi.go.jp/#17/35.693046/139.679862/)|35 m|20.7 m|[写真](https://commons.wikimedia.org/wiki/File:Tokyo_Polytechnic_University_Nakano_Campus_Building1.jpg)|
+|昭和通り|[日本橋郵便局](https://maps.gsi.go.jp/#17/35.679854/139.774086/)|22 m|53.2 m|[写真](https://commons.wikimedia.org/wiki/File:2019_Nihombashi_post_office.jpg)|
+|青山通り|[赤坂郵便局](https://maps.gsi.go.jp/#17/35.673073/139.726183/)|28 m|21.8 m|[写真](https://commons.wikimedia.org/wiki/File:Akasaka-Post-Office.jpg)|
+|目黒通り|[目黒郵便局](https://maps.gsi.go.jp/#17/35.627734/139.693851/)|26 m|25.2 m|[写真](https://commons.wikimedia.org/wiki/File:Meguro_Post_office_20260801.jpg)|
+|第二京浜|[五反田TOCビル](https://maps.gsi.go.jp/#17/35.621848/139.719017/)|28 m|58.7 m|[写真](https://commons.wikimedia.org/wiki/File:Gotanda_TOC-building.JPG)|
 
 ## 走行視点
 
@@ -46,3 +50,22 @@
 |内堀通り 900 m|![before](docs/street-frontage/before-18.jpg)|![after](docs/street-frontage/after-18.jpg)|
 |内堀通り 975 m|![before](docs/street-frontage/before-19.jpg)|![after](docs/street-frontage/after-19.jpg)|
 |内堀通り 3090 m|![before](docs/street-frontage/before-20.jpg)|![after](docs/street-frontage/after-20.jpg)|
+
+## 郵便局と五反田TOCビル
+
+7300236 と同じ地点から順方向で撮影。撮影条件は上記と同じです。地理院の施設注記が底面内にある棟を選びました。TOCビルは館内郵便局の注記を使いました。写真は窓や外装の参考です。建物の側面や別棟を含む施設全体の階数、各窓口の位置までは確認できていません。
+
+|比較地点|変更前|変更後|写真から反映した特徴|
+|---|---|---|---|
+|日本橋郵便局 1925 m|![変更前](docs/street-frontage/before-21.jpg)|![変更後](docs/street-frontage/after-21.jpg)|白い柱で窓を区切る|
+|赤坂郵便局 1675 m|![変更前](docs/street-frontage/before-22.jpg)|![変更後](docs/street-frontage/after-22.jpg)|暗い連続窓と淡色の水平帯|
+|目黒郵便局 4275 m|![変更前](docs/street-frontage/before-23.jpg)|![変更後](docs/street-frontage/after-23.jpg)|各階の深いひさしと太い柱|
+|五反田TOCビル 3450 m|![変更前](docs/street-frontage/before-24.jpg)|![変更後](docs/street-frontage/after-24.jpg)|赤茶色の壁と縦桟、上部のTOC看板|
+
+### ★開始地点の調整
+
+日本橋郵便局は昭和通りの順方向2,000 mで左側の看板が見えます。五反田TOCビルは第二京浜の順方向では手前の建物に隠れるため、池上から白金へ向かう逆方向6,050 mを選んでください。高架右側に赤茶色の壁が見えます。上部の看板はこの画角では見えません。
+
+|日本橋郵便局|五反田TOCビル|
+|---|---|
+|![日本橋](docs/street-frontage/nihonbashi.jpg)|![五反田](docs/street-frontage/toc-reverse.jpg)|

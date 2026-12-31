@@ -9,5 +9,9 @@
   "bldg_70d589f5-e165-4bad-8887-5130f6f1cde4": {"kind": "ark", "label": "ARK  HILLS", "face": "#bec6cd", "glass": "#2e475b"},
   "bldg_6006c155-ea28-4848-81b0-c37444f2bd96": {"kind": "mori", "label": "ROPPONGI  HILLS", "face": "#bbc7ce", "glass": "#41728b"},
   "bldg_7663c672-a498-4d9f-8086-ffe4a31c9fe0": {"kind": "art", "label": "国立新美術館", "face": "#aac5c6", "glass": "#589395"},
-  "bldg_1f996cda-35a9-4c02-833c-2a7e33af12b2": {"kind": "kogei", "label": "東京工芸大学", "face": "#e0e2e2", "glass": "#5eabbf"}
+  "bldg_1f996cda-35a9-4c02-833c-2a7e33af12b2": {"kind": "kogei", "label": "東京工芸大学", "face": "#e0e2e2", "glass": "#5eabbf"},
+  "bldg_9d91814a-38ca-4fc5-a7fc-aa591f10e359": {"kind": "nihonbashi", "label": "日本橋郵便局", "face": "#dddcd4", "glass": "#343941"},
+  "bldg_d8e9b32e-b456-4f4e-8b27-64596ab046af": {"kind": "akasaka", "label": "赤坂郵便局", "face": "#ded8cc", "glass": "#282733"},
+  "bldg_58bbba44-9084-4889-92a0-415095c336e5": {"kind": "meguro", "label": "目黒郵便局", "face": "#c6bba7", "glass": "#504e4d"},
+  "bldg_631e3689-0e7c-40b6-a83d-87add726e805": {"kind": "toc", "label": "T O C", "face": "#975746", "glass": "#95a5ad"}
 }

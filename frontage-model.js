@@ -15,7 +15,7 @@ function material(site){
   c.width=512;c.height=128
   const ctx=c.getContext('2d')
   ctx.fillStyle='#fff';ctx.fillRect(0,0,512,128)
-  ctx.fillStyle=site.kind==='akiba'?'#ab211c':'#172c38'
+  ctx.fillStyle=['akiba','nihonbashi','akasaka','meguro'].includes(site.kind)?'#ab211c':'#172c38'
   ctx.fillRect(0,0,512,92)
   ctx.fillStyle='#fff';ctx.font='bold 56px sans-serif'
   ctx.textAlign='center';ctx.fillText(site.label,256,65,484)
@@ -124,6 +124,28 @@ export function frontageMesh(site,lod,ring,base,height,front){
      panel(a,pt(i*w/n,0),0,podium-.7,light)
      for(let y=4;y<podium;y+=3.2)panel(a,b,y,.25,face)
     }
+   }else if(kind==='toc'){
+    // Continuous brick spandrels and pale mullions across the wholesale floors.
+    for(let y=6;y+2.6<podium-3;y+=4){
+     strip(y,2.6,.08,glass)
+     strip(y-.22,.24,.31,light)
+     if(near)for(let j=1.5;j<w;j+=1.5)strip(y,2.6,.18,dark,j,Math.min(w,j+.09))
+    }
+    for(let j=0;j<w;j+=7.5)strip(5.4,podium-5.4,.32,light,j,Math.min(w,j+.36))
+    strip(11,1.1,.56,face)
+   }else if(['nihonbashi','akasaka','meguro'].includes(kind)){
+    const meguro=kind==='meguro',continuous=kind==='akasaka'
+    const count=Math.max(1,Math.round(w/(meguro?8:6)))
+    for(let y=6;y+2.4<podium;y+=meguro?4.1:3.85){
+     strip(y,continuous?1.65:2.32,.08,glass)
+     if(!continuous)for(let j=0;j<count;j++){
+      const x=j*w/count
+      strip(y,2.32,.19,face,x,Math.min(w,x+(meguro?1:.5)))
+     }
+     if(near)for(let j=1.5;j<w;j+=1.5)strip(y,continuous?1.65:2.32,.15,metal,j,Math.min(w,j+.1))
+     if(meguro||continuous)strip(y-.36,.36,meguro?.86:.42,light)
+    }
+    strip(4.65,.22,.48,0xc63523)
    }else if(kind==='akiba'){
     strip(6,31,.12,dark)
     const palette=[0xc9422e,0x275174,0xe2e1d9,0x9e2f2b,0x2c343f]
@@ -158,7 +180,8 @@ export function frontageMesh(site,lod,ring,base,height,front){
   if(best){
    const {w,strip,pt}=best,span=Math.min(w*.94,24),l=(w-span)/2,r=w-l
    const height=kind==='akiba'?4:2.3
-   strip(kind==='art'?6:5.5,height,kind==='art'?3.1:.62,0xffffff,l,r,true)
+   const signBase=kind==='toc'?podium-height-.15:kind==='art'?6:5.5
+   strip(signBase,height,kind==='art'?3.1:.62,0xffffff,l,r,true)
    if(near){
     const canopy=[pt(l,.12),pt(r,.12),pt(r,3),pt(l,3)]
     volume(canopy,4.38,.44,metal,light)
