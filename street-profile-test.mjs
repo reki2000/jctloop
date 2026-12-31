@@ -75,3 +75,18 @@ const windowed=streetPlan({roadCode:'HAKU',origin:500,reverse:false,L:500,total:
 assert.equal(passedCrossing(windowed.crossings,74,76).ja,'水道橋')
 assert(count>200)
 console.log(count,'named signal locations passed in both directions')
+
+// KAN8 passes under Shimendo. The next signal uses the main-road junction.
+const kan8Total=(roads.find(r=>r.code==='KAN8').path.length-1)*25
+for(const reverse of [false,true]){
+ const station=m=>reverse?kan8Total-m:m
+ const origin=Math.min(station(4700),station(5500))
+ for(const leg of [undefined,{start:origin,end:origin+800,junctions:[]}]){
+  const {crossings}=streetPlan({roadCode:'KAN8',total:kan8Total,reverse,origin,L:800},leg)
+  assert(!crossings.some(c=>Math.abs(origin+c.d-station(4819))<55))
+  const nearby=crossings.filter(c=>Math.abs(origin+c.d-station(5377))<55)
+  assert.equal(nearby.length,1)
+  assert.equal(nearby[0].name.id,286841411)
+  assert.equal(nearby[0].name.ja,'東電荻窪支社前')
+ }
+}
