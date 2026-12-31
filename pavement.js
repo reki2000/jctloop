@@ -1,4 +1,5 @@
-import {tex,flat} from './kit.js'
+import {tex} from './kit.js'
+import {MeshLambertMaterial,DoubleSide} from 'three'
 
 // Four metres across, with a kerb, guide blocks and a border at the lot line.
 let materials
@@ -39,5 +40,6 @@ export function paving(){
   }
  })
  lot.repeat.x=8
- return materials={walk:flat(0xffffff,map),lot:flat(0xffffff,lot)}
+ const stone=map=>new MeshLambertMaterial({map,side:DoubleSide})
+ return materials={walk:stone(map),lot:stone(lot)}
 }

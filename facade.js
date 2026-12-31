@@ -414,13 +414,30 @@ export function facadeMaterial(){
         float units=max(1.,floor(span.x/8.+.5));
         vec2 shopUV=vec2((1.-p.x/span.x)*units,p.y/span.y);
         float shopId=mod(floor(seed*113.)+3.*min(floor(shopUV.x),units-1.),8.);
+        if(vPart>7.5)shopUV.y=.758+.204*shopUV.y;
         vec2 slot=vec2(mod(shopId,2.),floor(shopId*.5));
         vec2 tileUV=(slot+clamp(vec2(fract(shopUV.x),shopUV.y),.012,.988))*vec2(.5,.25);
         vec2 scaleUV=vec2(-.5*units,.25)/span;
         vec3 shop=textureGrad(shops,tileUV,wallDx*scaleUV,wallDy*scaleUV).rgb;
         float signLight=smoothstep(.73,.79,shopUV.y);
         float lamps=shopId==6.?0.:(.25+.5*signLight)*night+.22*dusk;
-        surface=shop*(exposure+lamps);
+        // Project the view into a shallow box behind each glazed bay.
+        // Leave frames, the awning, doors and metal shutters in wall space.
+        vec2 pane=vec2(fract(shopUV.x),shopUV.y);
+        float column=fract((pane.x*512.-24.)/117.);
+        float mask=smoothstep(.06,.11,column)*(1.-smoothstep(.88,.95,column));
+        if(shopId!=6. && detail>.01 && pane.y>.12 && pane.y<.66 && pane.x>.05 && pane.x<.95){
+          vec2 shift=vec2(-ray.x*units/span.x,ray.y/span.y)/ray.z;
+          vec2 travel=(step(vec2(0.),shift)-pane)/(sign(shift)*max(abs(shift),vec2(.0001))+vec2(1e-6));
+          float depth=min(1.65,min(abs(travel.x),abs(travel.y)));
+          vec2 farUV=clamp(pane+depth*shift,vec2(.045,.09),vec2(.95,.67));
+          vec3 interior=textureGrad(shops,(slot+farUV)*vec2(.5,.25),wallDx*scaleUV,wallDy*scaleUV).rgb;
+          shop=mix(shop,interior*(.59+.41*step(1.64,depth)),mask*detail*.62);
+        }
+        float closed=step(.79,fract(seed*87.+shopId*.27))*night;
+        surface=shop*(exposure+lamps*(1.-closed))*(1.-.36*closed);
+        surface*=.68+.32*smoothstep(0.,.17,shopUV.y);
+        surface+=shop*signLight*night*.15*(1.-closed);
         surface+=glass*.21*(1.-signLight)*step(.04,shopUV.y)*step(.5,abs(shopId-6.));
       }else if(vPart>.5)surface=rooftop(p,span,aa,seed,variant,steel,exposure,dusk+night*1.3);
       else if(span.y<2.||span.x<.95)surface=steel*exposure*.8;

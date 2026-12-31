@@ -59,7 +59,11 @@ export function buildingLayer(parent,materials,pool=cache){
  function build(tile,lod){
   const batch=blocks(lod),group=new T.Group()
   for(const params of tile.sites)batch.add(...params)
-  for(const [g,open] of batch.build())group.add(new T.Mesh(g,materials[+open]))
+  for(const [g,open] of batch.build()){
+   const mesh=new T.Mesh(g,materials[+open])
+   mesh.castShadow=lod===0&&!open
+   group.add(mesh)
+  }
   return group
  }
  function release(tile){

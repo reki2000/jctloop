@@ -1,3 +1,5 @@
+import {forecourts} from './forecourt.js'
+import {verge,randomStreet} from './street-detail.js'
 import {hasFrontage,streetBuildings,nearRamp} from './street-buildings.js'
 import {elevation} from './routes.js'
 import {mapped,terrain} from './relief.js'
@@ -174,24 +176,24 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    let count=0
    // Keep the guide strip clear. Tie tree pits to route stations between lamps.
    const soil=plan.street&&flat(0x54483b)
-   if(plan.street)for(let m=Math.ceil((offset-16)/32)*32+16;m<offset+L;m+=32){
-    const d=local(m)
-    if(!plan.street.ground(d)||plan.open(d)||plan.open(d-4)||plan.open(d+4)||fork&&Math.abs(d-plan.split)<300||overWater(m))continue
-    for(const side of [-1,1]){
-     const x=side<0?-6:carriageway.spacing+6
-     const seed=m+side*7,height=4.1+random(seed)*1.2
-     const foot=at(d,x,.16),top=at(d,x,height)
-     bar(m,x,.185,1.35,.06,1.8,soil)
-     beam(foot,top,.22,bark)
-     for(let i=0;i<3;i++){
-      const a=seed+i*2.1,leaf=model(crown,leaves)
-      leaf.position.copy(top)
-      leaf.position.x+=.57*Math.sin(a)
-      leaf.position.z+=.57*Math.cos(a)
-      leaf.position.y+=i*.43
-      leaf.scale.set(1.18,1.46,1.18)
-      leaf.userData.tint=palette[Math.floor(random(seed+i)*5.99)]
-     }
+   if(plan.street)for(const {tree,d,x,seed} of verge(plan)){
+    if(!tree||overWater(offset+d))continue
+    const scale=.82+.46*randomStreet(seed+33)
+    const spread=.84+.56*randomStreet(Math.floor(seed/160))
+    const height=3.65+1.4*scale
+    const foot=at(d,x,.16),top=at(d,x,height),joint=at(d,x,2.55+.52*scale)
+    bar(offset+d,x,.18,1.28,.04,1.85,soil)
+    beam(foot,top,.19*scale,bark)
+    for(let i=0;i<4;i++){
+     const a=seed+i*2.1,leaf=model(crown,leaves)
+     const radius=i===3?0:(.65+.35*randomStreet(a))*spread
+     leaf.position.copy(top)
+     leaf.position.x+=radius*Math.sin(a)
+     leaf.position.z+=radius*Math.cos(a)
+     leaf.position.y+=i===3?1.28*scale:randomStreet(a+7)-.5
+     leaf.scale.set(1.14*spread,1.53*scale,1.24*spread)
+     leaf.userData.tint=palette[Math.floor(randomStreet(a+19)*palette.length)]
+     if(i<3)beam(joint,leaf.position,.085*scale,bark)
     }
    }
    const nearby=plan.nearby
@@ -211,6 +213,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     }else lots.add(ring,front.y,height,front)
     if(++count%128===0)yield
    }
+   if(layer)yield* forecourts(plan,occupied)
    const candidates=nearby?(nearby.tower||[]).map(i=>i.value):[...grid.keys()].flatMap(tile=>towers.get(tile)||[])
    for(const [x,z,w,l,h] of candidates){
     const samples=grid.get(cell(x,z))

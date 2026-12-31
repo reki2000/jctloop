@@ -51,10 +51,15 @@ export function roadSurfaces(tex){
   side:T.DoubleSide,metalness:0})
  // Wear that never repeats with the 18 m sheet: slow changes of tone, square
  // repairs with a sealed rim, wandering cracks and now and then skid marks.
+ const climate={value:new T.Vector3()}
+ const bridges={value:Array.from({length:4},()=>new T.Vector2())}
  roadMat.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{climate,bridges})
   shader.uniforms.grains=grainSheet()
   underLamps(shader,'.5+.5*cos(vMapUv.y*18.*.5236)')
   shader.fragmentShader=`uniform sampler2D grains;
+  uniform vec3 climate;
+  uniform vec2 bridges[4];
   float pick(float n){return fract(sin(n*12.9898)*43758.5453);}
   `+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
   {
@@ -79,7 +84,30 @@ export function roadSurfaces(tex){
     float band=1.-smoothstep(.07,.13+px,abs(abs(x)-.74));
     worn*=1.-.42*band*smoothstep(0.,6.,t)*smoothstep(run,run-9.,t)*(.6+.6*texture2D(grains,q/3.).b);
    }
+   if(climate.z>.5){
+    float edge=abs(vMapUv.x-.5)*2.;
+    float kerb=smoothstep(.90,.99,edge);
+    float joint=1.-smoothstep(.015,.045+py,abs(fract(q.y/1.5)-.5)*1.5);
+    worn*=1.-.35*kerb-.24*joint*kerb;
+    float trench=abs(q.x+2.78+.10*sin(q.y*.05));
+    float seam=1.-smoothstep(.015,.04+px,abs(trench-.28));
+    worn*=1.-(.26*seam+.08*(1.-smoothstep(.27,.31,trench)))*smoothstep(.6,.8,texture2D(grains,q/76.).r);
+    float cover=0.;
+    for(int i=0;i<4;i++){
+     vec2 ends=bridges[i];
+     cover=max(cover,smoothstep(-6.,12.,q.y-ends.x)*smoothstep(-6.,12.,ends.y-q.y));
+    }
+    worn*=1.-.23*cover;
+   }
    diffuseColor.rgb*=worn;
+  }` ).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+  if(climate.x>.01){
+   vec2 ground=vPlace.xz;
+   float damp=texture2D(grains,ground/21.).r;
+   float drain=smoothstep(.31,.49,abs(vMapUv.x-.5));
+   float water=smoothstep(.39,.79,damp+.23*drain)*climate.x;
+   roughnessFactor=mix(roughnessFactor,.105,water);
+   diffuseColor.rgb*=1.-.18*water;
   }`)
  }
  const chalk=tex(64,512,(c,w,h)=>{
@@ -110,7 +138,9 @@ export function roadSurfaces(tex){
  })
  const parapetMat=new T.MeshStandardMaterial({map:wall,side:T.DoubleSide,vertexColors:true,roughness:.94})
  paint.onBeforeCompile=parapetMat.onBeforeCompile=shader=>underLamps(shader)
- function weather(rain,day){
+ function weather(rain,day,street=false,canopy=[]){
+  climate.value.set(rain,day,street?1:0)
+  bridges.value.forEach((v,i)=>canopy[i]?v.fromArray(canopy[i]):v.set(1e7,-1e7))
   roadMat.color.setRGB(.9,.95,1).multiplyScalar(1.22-.6*rain)
   roadMat.roughness=1-.72*rain
   roadMat.bumpScale=.014-.009*rain

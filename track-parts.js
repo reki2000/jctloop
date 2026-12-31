@@ -63,7 +63,7 @@ export function trackParts(plan){
  let a=pos(d,x,y),b=pos(d,X,Y),c=pos(d+4,X,Y),e=pos(d+4,x,y)
  for(let v of [a,b,c,a,c,e])p.push(v.x,v.y,v.z)
  const station=origin+d;let k=station/period,l=(station+4)/period;u.push(0,k,1,k,1,l,0,k,1,l,0,l)}
- let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=mat===roadMat||mat===lanePaint;ribbon.castShadow=mat===roadMat||mat===wall}
+ let g=geometry(p,u);g.computeVertexNormals();const ribbon=add(g,mat,track);ribbon.receiveShadow=!!plan.street||mat===roadMat||mat===lanePaint;ribbon.castShadow=mat===roadMat||mat===wall}
  // Fixed-size pages avoid resizing million-element JS arrays mid-frame.
  const pages=[],pageSize=6000
  let count=0,page
@@ -102,8 +102,24 @@ export function trackParts(plan){
   add(barriers,parapetMat,track).castShadow=true
  }
  function finishBlocks(){
+  if(!plan.street)return batch(parts)
+  const tiles=new Map()
+  for(const item of parts){
+   const e=item[0].elements
+   const key=Math.floor(e[12]/240)+','+Math.floor(e[14]/240)
+   if(!tiles.has(key))tiles.set(key,[])
+   tiles.get(key).push(item)
+  }
+  for(const items of tiles.values())batch(items)
+ }
+ function batch(parts){
   const mesh=new T.InstancedMesh(cube,fittings,parts.length)
   parts.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new T.Color(c))})
+  if(plan.street){
+   mesh.computeBoundingSphere()
+   mesh.userData.lod=eye=>{mesh.visible=mesh.boundingSphere.distanceToPoint(eye)<800}
+   plan.foliage.push(mesh)
+  }
   mesh.castShadow=true
   track.add(mesh)
  }

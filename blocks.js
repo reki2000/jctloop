@@ -32,7 +32,7 @@ function lid({p,n,uv,panel,index},ring,y,mark){
   const faces=ring.length===4?[[0,2,1],[0,3,2]]:T.ShapeUtils.triangulateShape(ring.map(([a,b])=>new T.Vector2(a,b)),[]).map(([a,b,c])=>[a,c,b])
   for(const f of faces)index.push(...f.map(i=>start+i))
 }
-function walls(sheet,ring,base,h,mark,front,upper=false,rear=mark,detail=true){
+function walls(sheet,ring,base,h,mark,front,upper=false,rear=mark,detail=true,decor=false){
   const {p,n,uv,panel,index}=sheet
   for(const {a,b,c,d,w,run,from} of runs(ring)){
     const dx=(c-a)/w,dz=(d-b)/w
@@ -72,6 +72,22 @@ function walls(sheet,ring,base,h,mark,front,upper=false,rear=mark,detail=true){
       }
     }
     face(cursor,w,0,h)
+    if(decor&&detail&&!upper&&front.distance<52&&w>=5){
+      const trim=mark+10*finish.wall
+      if(shop&&h>3.55&&mark<.72){
+        // Project a two-sided tenant sign above head height. Sample the
+        // same sign strip as the street-facing shop, including its seed.
+        const a=point(.42,.04),b=point(.42,.97)
+        walls(sheet,[a,b],base+h-.63,.52,80+mark)
+        walls(sheet,[b,a],base+h-.63,.52,80+mark)
+      }else if(!facing&&mark>.45){
+        const box=[point(.5,.06),point(1.45,.06),point(1.45,.42),point(.5,.42)]
+        walls(sheet,box,base+.35,.7,30+mark)
+        lid(sheet,box,base+1.05,trim)
+      }
+      const pipe=[point(.13,.02),point(.26,.02),point(.26,.14),point(.13,.14)]
+      walls(sheet,pipe,base,h,trim)
+    }
     if(!near)continue
     function slab(left,right,depth,y,thickness){
       const rim=[point(left,depth),point(right,depth),point(right,.02),point(left,.02)]
@@ -121,7 +137,7 @@ export function blocks(lod=0){
         const lobby=Math.min(4,height*.48)
         walls(solid,ring,-14,base+14,seed+10*finish.wall)
         const rear=spec?.rear??seed
-        walls(solid,ring,base,lobby,spec?.shop??seed,front,false,rear,lod===0)
+        walls(solid,ring,base,lobby,spec?.shop??seed,front,false,rear,lod===0,!!spec)
         const rise=height-lobby,split=spec?.change?rise*spec.change/spec.storeys:rise
         walls(solid,ring,base+lobby,split,seed,front,true,rear,lod===0)
         if(split<rise)walls(solid,ring,base+lobby+split,rise-split,spec.upper,front,true,rear,lod===0)

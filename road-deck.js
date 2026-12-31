@@ -1,3 +1,4 @@
+import {streetDetail} from "./street-detail.js"
 import {support} from './piers.js'
 import {paving as streetPaving} from './pavement.js'
 import {crossings} from './street-crossing.js'
@@ -23,14 +24,20 @@ export function* roadDeck(plan){
   const surfaces=streetPaving(),curb=flat(0x9b9991)
   const median=carriageway.spacing/2
   crossings(plan)
+  streetDetail(plan)
   yield* strip(-half,0,half,0,roadMat,18,false,true)
   const {turn}=plan.street
   yield* strip(half,.16,carriageway.spacing-half,.16,curb,1,false,false,d=>ground(d)&&turn(d)>=22)
   yield* strip(half,0,carriageway.spacing-half,0,roadMat,18,false,false,d=>turn(d)<22)
-  for(let d=Math.ceil(origin/8)*8-origin;d<L;d+=8){
+  const station=plan.reverse?origin-plan.total:origin
+  for(let d=Math.ceil(station/8)*8-station;d<L;d+=8){
    if(turn(d)<26||!ground(d)||atCrossing(d,21)||open(d)||fork&&Math.abs(d-split)<200)continue
    block(d,median,.08,1.24,.16,8,0xb6b5af)
-   block(d,median,.42,.86,.57,7.65,0x477141)
+   const m=plan.reverse?plan.total-origin-d:origin+d
+   if(Math.cos(m*.014)<.65){
+    const h=.55+.11*Math.sin(m*.85)
+    block(d,median,.16+h/2,.86,h,7.72,Math.sin(m*.17)>0?0x456035:0x526b36)
+   }else for(const k of [-3,0,3])block(d+k,median,.48,.12,.64,.12,0xdbd8ca)
   }
   for(const opposite of [false,true]){
    const side=opposite?1:-1
@@ -48,7 +55,7 @@ export function* roadDeck(plan){
     }
     yield* strip(-half,-.7,half,-.7,curb,1,false,opposite,span)
    }
-   for(let d=Math.ceil(origin/32)*32-origin;d<L;d+=32){
+   for(let d=Math.ceil(station/32)*32-station;d<L;d+=32){
     if(fork&&Math.abs(d-split)<300||open(d)||atCrossing(d,21))continue
     if(!ground(d)){
      if(!opposite){
@@ -62,7 +69,6 @@ export function* roadDeck(plan){
     const x=opposite?carriageway.spacing+6:-6
     post(d,x,.16,side)
     block(d,x,1,.32,1.9,.32,0x55616a)
-    for(const k of [7,24])if(turn(d+k)>24&&ground(d+k)&&!atCrossing(d+k,23))block(d+k,x,.51,1,.7,8,0x52744a)
    }
   }
   if(posts.length)track.add(lampPosts(posts))

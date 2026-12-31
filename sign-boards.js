@@ -5,7 +5,7 @@ import {extent} from './fork-width.js'
 import {advanceSign,directionSign,exitSign,parkingSign,hakoPanel,edoPanel,edoRingPanel,leftCurveWarning} from './guide-signs.js'
 
 // Overhead gantries and roadside boards for junctions, exits and towns.
-export function* signBoards({L,at,align,base,layout,widen,open,ramps,boards,roadCode,reverse,fork,split,added,lamps,block,plate,sign:board,rememberSign}){
+export function* signBoards({street,L,at,align,base,layout,widen,open,ramps,boards,roadCode,reverse,fork,split,added,lamps,block,plate,sign:board,rememberSign}){
  for(const {pos,j,e,hint,arrow,badge,town,signs,turn,shared,exitNumber,section} of boards){
   yield
   const {panel,centrePlate,curveWarning,gantry,laneColours}=sections[section]||{}
@@ -82,6 +82,22 @@ export function* signBoards({L,at,align,base,layout,widen,open,ramps,boards,road
   const t=tex(1024,256,c=>{
    if(j.endsWith("PA 入口")&&hasParkingLane(roadCode,j.slice(0,-3)))return parkingSign(c,j,e,badge==="300 m")
    if(exitNumber&&!j.includes('・'))return exitSign(c,j,e,exitNumber,badge.endsWith(' m')?badge:'')
+   if(street&&!town&&arrow==='↑'){
+    c.fillStyle='#10458d';c.fillRect(0,0,1024,256)
+    c.strokeStyle=c.fillStyle='#f3f4ec';c.lineWidth=6;c.strokeRect(8,8,1008,240)
+    c.beginPath();c.moveTo(100,31);c.lineTo(159,107);c.lineTo(116,89)
+    c.lineTo(116,217);c.lineTo(84,217);c.lineTo(84,89);c.lineTo(41,107);c.closePath();c.fill()
+    const number={KEI1:15,KEI2:1,NAKA:17,TAMA:246,AOYA:246,KOS:20}[roadCode]
+    const width=number?575:780
+    c.font='bold 105px sans-serif';c.fillText(j,186,128,width)
+    c.font='bold 49px Arial';c.fillText(e,188,206,width)
+    if(number){
+     c.beginPath();c.moveTo(782,56);c.quadraticCurveTo(880,31,978,56)
+     c.quadraticCurveTo(977,159,880,217);c.quadraticCurveTo(783,159,782,56);c.stroke()
+     c.textAlign='center';c.font='bold 69px Arial';c.fillText(number,880,148,159)
+    }
+    return
+   }
    c.fillStyle=town?'#164a95':'#006846';c.fillRect(0,0,1024,256)
    c.strokeStyle=c.fillStyle='white';c.lineWidth=6;c.strokeRect(7,7,1010,242)
    if(town){

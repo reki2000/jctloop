@@ -42,7 +42,7 @@ export function streetPlan(plan,leg){
   if(!leg||directed>=leg.start&&directed<=leg.end)add(directed,arms)
  }
  const atCrossing=(d,pad=16)=>crossings.some(c=>Math.abs(c.d-d)<pad)
- return {ground,turn,crossings,atCrossing,spans:!!spans[code],ends:[]}
+ return {ground,turn,junctions:(leg?.junctions||[]).map(([m])=>m),crossings,atCrossing,spans:!!spans[code],ends:[]}
 }
 
 // Sample the two carriageways and the selectable fork before blocking an arm.

@@ -67,7 +67,7 @@ export function draw(d,x,v,steer,day,wet,traffic,hood,brake,elapsed,showPins,net
  const precipitation=localRain(d,wet)
  sunlight(cam,at(d+30),day,wet,precipitation)
  setFacadeLight(day,wet,sunDirection);setWater(performance.now()/1000,day,wet)
- surfaceWeather(precipitation,day)
+ surfaceWeather(precipitation,day,!!active.street,active.canopy)
  lightTunnels(active.shelters,active.base+d,at(d),at(d+4))
  lampLights.update(day,elapsed)
  for(const set of foliage)set.userData.lod(cam.position)
