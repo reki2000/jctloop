@@ -13,6 +13,7 @@
 ```sh
 python3 -m pip install osmium
 python3 osm-crossings.py kanto-latest.osm.pbf
+python3 osm-signal-audit.py kanto-latest.osm.pbf
 node street-profile-test.mjs
 ```
 
@@ -53,3 +54,13 @@ node street-profile-test.mjs
 |春日通り|[本郷三丁目](https://www.openstreetmap.org/node/4543165503)|2825|2775|-50|
 |山手通り|[熊野町](https://www.openstreetmap.org/node/261020992)|1350|1325|-25|
 |白山通り|[白山下](https://www.openstreetmap.org/node/1172514825)|2525|2525|0|
+
+## 分岐と交差点の区別
+
+手動走行で同じ名前の分岐と信号が異なる地点にあれば、案内一覧と地点送りに両方を表示します。甲州街道の順方向では初台交差点が1,550 m、首都高への初台分岐が1,900 mです。分岐の誘導内容は分岐側に保持します。同じ距離なら一度だけ表示します。周回で指定された乗り換えの判定は変更しません。
+
+[白山通り](https://www.openstreetmap.org/node/1478206243)と[春日通り](https://www.openstreetmap.org/node/888744905)では、道路の案内地点「春日」に信号の「春日町」を対応付けました。他の道路に一律に「町」を付ける処理はありません。
+
+[OSM道路名照合表](SIGNAL-AUDIT.md)の道路名は車道に登録された名称です。名称の一致だけでは進行方向や高さを確定できません。無名信号の一覧は現地調査用で、ゲーム本体には追加していません。
+
+![オフライン版で初台交差点へ移動し、次の初台分岐を表示](docs/hatsudai-skip.png)

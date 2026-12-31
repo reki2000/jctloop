@@ -80,9 +80,24 @@ export function alignStreetGuidance(rows,roadCode,total,reverse,leg){
  for(const {d,name} of crossings){
   if(name)signals.set(name.ja,signals.has(name.ja)?null:d)
  }
- return rows.map(row=>{
-  const d=signals.get(row[1])
-  if(d==null||row[9]!=='link'||leg?.turns?.some(t=>t.name===row[1]))return row
-  return [d,...row.slice(1)]
- }).sort((a,b)=>a[0]-b[0])
+ const aligned=[]
+ for(const row of rows){
+  // The two roads use the short district name for the same OSM junction.
+  const alias=(roadCode==='HAKU'||roadCode==='KASU')&&row[1]==='春日'
+  const ja=alias?'春日町':row[1]
+  const en=alias?'Kasugacho':row[2]
+  const d=signals.get(ja)
+  if(d==null||leg?.turns?.some(t=>t.name===row[1])){
+   aligned.push(row)
+   continue
+  }
+  if(row[9]==='choice'&&row[0]!==d){
+   // Keep the original branch instructions and station on the decision row.
+   aligned.push([row[0],row[1]+'分岐',row[2]+' fork',...row.slice(3)])
+   aligned.push([d,ja+'交差点',en+' intersection','signal'])
+  }else if(row[9]==='link'){
+   aligned.push([d,ja,en,...row.slice(3)])
+  }else aligned.push(row)
+ }
+ return aligned.sort((a,b)=>a[0]-b[0])
 }

@@ -1,4 +1,5 @@
-import {exitStreet} from './tokyo-streets.js'
+import {geographic} from './geography.js'
+import {exitStreet,isStreet} from './tokyo-streets.js'
 import {rampType} from './interchanges.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -82,7 +83,27 @@ const rotary=links.map(({access:{src,options}})=>{
  return [approach(src.rid,src.rev),exits.join('、')]
 })
 const table=(header,body)=>[header,header.map(()=>'---'),...body].map(row=>'| '+row.join(' | ')+' |').join('\n')
-const streetRows=[]
+// The event's x,z attributes locate the nearby station, not the exit.
+// Compare the actual through-road sample to each surface polyline.
+const streets=roads.filter(r=>isStreet(r.code)||r.code==='RB')
+const streetRows=[],survey=[]
+function nearestStreet(road,m,direction,name){
+ const point=road.path[m/25]
+ assert(point,road.code+' '+name+' '+m)
+ const [lon,lat]=geographic(...point.slice(0,2))
+ const [x,z]=point
+ let best=Infinity,street,station
+ for(const r of streets)for(let i=1;i<r.path.length;i++){
+  const [u,v]=r.path[i-1],dx=r.path[i][0]-u,dz=r.path[i][1]-v
+  const t=Math.min(1,Math.max(0,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)))
+  const dist=(x-u-t*dx)**2+(z-v-t*dz)**2
+  if(dist<best){
+   best=dist;street=r.ja;station=Math.round((i-1+t)*25)
+  }
+ }
+ const map='['+name+'](https://maps.gsi.go.jp/#17/'+lat.toFixed(6)+'/'+lon.toFixed(6)+'/)'
+ return [road.code,direction,map,street,station,Math.round(Math.sqrt(best))]
+}
 for(const road of roads)for(const [m,name,,,,,,,,,ramps] of road.ev){
  if(!ramps||name.includes('JCT')||road.code==='C2'&&m>46125||road.code==='B'&&name==='中環大井南')continue
  for(const rev of [false,true]){
@@ -90,10 +111,13 @@ for(const road of roads)for(const [m,name,,,,,,,,,ramps] of road.ev){
   const code=exitStreet(road.code,rev,name)
   if(code)assert(Object.values(east).some(f=>roads[f.rid]===road&&f.rev===rev&&f.name===name&&roads[f.left?.rid]?.code===code),name)
   const direction=['C1','C2','8'].includes(road.code)?['内回り','外回り']:road.code==='B'?['東行き','西行き']:road.code==='Y'?['南行き','北行き']:['下り','上り']
+  if(!code)survey.push(nearestStreet(road,m,direction[+rev],name))
   streetRows.push([road.code,direction[+rev],name,code?roads.find(r=>r.code===code).ja:'未接続'])
  }
 }
 const missing=streetRows.filter(row=>row[3]==='未接続')
+assert.equal(survey.length,missing.length)
+survey.sort((a,b)=>a[5]-b[5])
 const byRoute=Object.entries(Object.groupBy(missing,row=>row[0]))
  .sort(([a,x],[b,y])=>y.length-x.length||(a<b?-1:1))
  .map(([route,items])=>[route,items.length,items.map(([,dir,name])=>name+'（'+dir+'）').join('、')])
@@ -124,6 +148,12 @@ ${table(['路線','方向','出口','手動走行の接続先'],streetRows)}
 [依頼台帳の R04](ROADMAP.md#依頼別の作業順) で追跡。方向別に全${streetRows.length}件、接続済み${streetRows.length-missing.length}件、未接続${missing.length}件。未接続の多い路線から表示する。同名でも進行方向が異なれば別の作業とする。地図と実走で接続を確認し、接続データを更新して再生成する。
 
 ${table(['路線','残件','出口と方向'],byRoute)}
+
+### 未接続出口の調査順
+
+収録した本線の出口イベント位置から一般道の中心線までの平面距離で並べた。出口名は本線側の地理院地図へのリンク。一般道の距離は順方向の起点基準。数値はメートル単位で四捨五入。高架の直下や川の対岸も近くなるため、実際のランプの着地点、接続可否、進行方向は別途確認する。
+
+${table(['路線','方向','出口','最寄りの収録一般道','一般道の距離','離れ'],survey)}
 
 道幅・高低差の確認やブラウザでの実走は個別の検証項目。台帳を更新するには \`npm run junctions:ledger --silent > JUNCTIONS.md\` を実行する。\`npm test\` で台帳と進路判定の一致を確認する。
 `

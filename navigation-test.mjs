@@ -100,3 +100,43 @@ assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],6610)
 leg.turns.push({name:'水道橋'})
 assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],7075)
 console.log(matched,'directional waypoint matches checked')
+
+// Manual fork decisions and same-named traffic signals can be hundreds of
+// metres apart. A coincident decision must not create a second skip stop.
+const waypoint=(m,ja,en)=>[m,ja,en,'street',null,null,null,null,null,'link']
+const hatsudai=[1900,'初台','Hatsudai','KOS',null,null,null,'左へ','Left','choice']
+const split=alignStreetGuidance([hatsudai],'KOS',10625,false)
+assert.deepEqual(split.map(r=>r.slice(0,2)),[[1550,'初台交差点'],[1900,'初台分岐']])
+assert.deepEqual(split[1].slice(3),hatsudai.slice(3))
+assert.equal(split[0][7],undefined)
+assert.equal(nextPoint(split,1550,10625,null,false).station,1900)
+assert.equal(alignStreetGuidance([[1550,...hatsudai.slice(1)]],'KOS',10625,false).length,1)
+for(const [code,total,m] of [['HAKU',6150,1250],['KASU',4875,2100]]){
+ for(const rev of [false,true]){
+  const [row]=alignStreetGuidance([waypoint(1200,'春日','Kasuga')],code,total,rev)
+  assert.deepEqual(row.slice(0,3),[rev?total-m:m,'春日町','Kasugacho'])
+ }
+}
+
+// Exercise the authored decision points as well as the isolated example.
+const {buildRoadMap}=await import('./road-map.js')
+const {eastJunctions}=await import('./east-junctions.js')
+const fullNetwork=buildRoadMap(network)
+let checkedForks=0
+for(const {rid,rev,name,at} of Object.values(eastJunctions(fullNetwork))){
+ const {code,path}=fullNetwork[rid]
+ if(!['KOS','ROPP','TAMA','HAKU','KASU'].includes(code))continue
+ const total=(path.length-1)*25
+ const target=name==='春日'?'春日町':name
+ const signal=streetPlan({roadCode:code,total,L:total,origin:0,reverse:rev})
+  .crossings.find(c=>c.name?.ja===target)
+ if(!signal)continue
+ const event=waypoint(at,name,'Decision')
+ event[9]='choice'
+ const stops=alignStreetGuidance([event],code,total,rev)
+ assert.equal(stops.filter(row=>row[9]==='choice'&&row[0]===at).length,1)
+ assert.deepEqual(stops.map(row=>row[0]),[...new Set([at,signal.d])].sort((a,b)=>a-b))
+ checkedForks++
+}
+assert(checkedForks>=8)
+console.log(checkedForks,'manual decisions checked against named crossings')
