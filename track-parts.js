@@ -1,3 +1,4 @@
+import {riverZ} from "./korakuen.js"
 import * as T from 'three'
 import {add,flat,tex,geometry,cube} from './kit.js'
 import {carriageway} from './cross-section.js'
@@ -44,6 +45,10 @@ export function trackParts(plan){
  if(plan.street?.turn(d+2)<0)continue
  if(plan.street?.turn(d+2)<22&&mat===lanePaint)continue
  if(visible&&!visible(d+2))continue
+ if(plan.roadCode==="HAKU"&&Math.abs(X)===36){
+  const q=at(d+2,x,y,opp)
+  if(Math.abs(q.z-riverZ(q.x))<17)continue
+ }
  if(plan.street?.atCrossing(d+2)&&mat!==roadMat)continue
  if(!opp&&fork&&d>=split-4&&d<split+228){
   if(dashed&&extent(d-split,fork.own,fork)<4.5)continue

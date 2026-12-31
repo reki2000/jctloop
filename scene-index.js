@@ -94,6 +94,9 @@ export function sceneIndex(){
 
 export function buildSceneIndex(network,towers,forks,branches){
  const index=sceneIndex(),cuts=network.map(r=>new Set([0,r.path.length-1]))
+ index.add('district:korakuen','korakuen',true,cellsFor([
+  [139.7505,35.7013],[139.7579,35.7013],[139.7579,35.7106],[139.7505,35.7106]
+ ],true))
  function cut({rid,rev},m){
   const last=network[rid]?.path.length-1,i=Math.round(m/25)
   if(i>=0&&i<=last)cuts[rid].add(rev?last-i:i)

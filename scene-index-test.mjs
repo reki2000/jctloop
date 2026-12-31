@@ -33,3 +33,8 @@ assert.equal(blocks.length,1)
 const [,,y,,height]=blocks[0]
 assert.equal(y+42-height/2,-14)
 assert.equal(y+42+height/2,41)
+for(const code of ['KASU','SOTO','HAKU']){
+ const path=network.find(r=>r.code===code).path
+ for(const line of [path,path.slice().reverse()])
+  assert.equal(index.along(line).filter(i=>i.type==='korakuen').length,1)
+}

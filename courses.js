@@ -103,6 +103,7 @@ export const roadGroups=[
 ]
 // Starting points worth picking by name, on the road's own direction.
 export const sights={
+ HAKU:[['水道橋・東京ドームシティ','Suidobashi · Tokyo Dome City',300,false],['ラクーア・春日','LaQua · Kasuga',825,false]],
  NAKA:[['板橋本町・5号池袋線の高架下','Under Route 5 at Itabashi-honcho',2725,false]],
  YAMA:[['板橋・熊野町の高架下','Under the expressway at Itabashi',350,false]],
  SHOWA:[['首都高1号上野線の高架下','Under the Ueno Line',3000,false],['首都高1号上野線の高架下','Under the Ueno Line',800,true]],

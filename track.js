@@ -1,8 +1,9 @@
+import {korakuen} from './korakuen.js'
 import {turnPath} from './street-turn.js'
 import {urban,streetPlan} from './street-profile.js'
 import {mapped} from './relief.js'
 import {elevation} from './routes.js'
-import {cube} from './kit.js'
+import {cube,tex} from './kit.js'
 import {renderer,soft} from './stage.js'
 import {matchesContinuation} from './road-window.js'
 import {branchLaneShift} from './fork-width.js'
@@ -66,6 +67,17 @@ function* structure(plan){
  const bays=plan.street?[]:equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode,fork:plan.fork})
  const open=d=>plan.street?.turn(d)<23||plan.street?.atCrossing(d)||opening(d)||bays.some(m=>Math.abs(m-d)<46)
  Object.assign(plan,{boards,open,bays})
+ if(plan.street&&plan.nearby?.korakuen){
+  korakuen(plan,(name,position,w,h,angle)=>{
+   const label=plan.sign(tex(512,96,c=>{
+    c.fillStyle='#1b414e';c.fillRect(0,0,512,96)
+    c.fillStyle='#fff7eb';c.font='bold 68px sans-serif'
+    c.textAlign='center';c.fillText(name,256,72,480)
+   }),w,h)
+   label.position.copy(position)
+   label.rotation.y=angle
+  })
+ }
  yield* earthworks(plan)
  yield* roadDeck(plan)
  yield* roadPaint(plan)

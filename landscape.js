@@ -1,3 +1,4 @@
+import {reserved,hill} from './korakuen.js'
 import {forecourts} from './forecourt.js'
 import {verge,randomStreet} from './street-detail.js'
 import {hasFrontage,streetBuildings,nearRamp} from './street-buildings.js'
@@ -197,16 +198,19 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
     }
    }
    const nearby=plan.nearby
+   const district=plan.street&&nearby?.korakuen
    const surveyed=layer&&nearby?.plateau
    const occupied=new Map()
    const footprints=surveyed?surveyed.map(({id,value})=>({id,...footprint(value)})):nearby?(nearby.front||[]).map(i=>i.value):street?.sites||[]
    for(const {id,x,z,ring,front,height} of footprints){
     const samples=grid.get(cell(x,z))
-    if(!samples||overlapsLandmark(x,z,10,10))continue
+    if(!samples||district&&reserved(x,z)||overlapsLandmark(x,z,10,10))continue
     // A ramp may diverge from the reference street.
     if((plan.street||fork)&&samples.some(p=>nearRamp(ring,p)))continue
     if(layer){
-     layer.add(id??'gsi:'+x+','+z,ring,front.y,height,front)
+     const rise=district?hill(x,z):0
+     const keyId=id??'gsi:'+x+','+z
+     layer.add(rise?keyId+':hongo':keyId,ring,front.y+rise,height,front)
      const key=cell(x,z)
      if(!occupied.has(key))occupied.set(key,[])
      occupied.get(key).push(ring)
@@ -217,7 +221,7 @@ export function* landscape(plan,offset,west,bridge,events,net,towers,reverse=fal
    const candidates=nearby?(nearby.tower||[]).map(i=>i.value):[...grid.keys()].flatMap(tile=>towers.get(tile)||[])
    for(const [x,z,w,l,h] of candidates){
     const samples=grid.get(cell(x,z))
-    if(!samples||!nearby&&street&&street.nearest(x,z).distance<=90)continue
+    if(!samples||district&&reserved(x,z,w,l)||!nearby&&street&&street.nearest(x,z).distance<=90)continue
     if(Math.abs(x-3410)<240&&Math.abs(z+215)<165)continue
     if(samples.some(p=>Math.abs(p.x-x)<w/2+14&&Math.abs(p.z-z)<l/2+14))continue
     if(layer){
