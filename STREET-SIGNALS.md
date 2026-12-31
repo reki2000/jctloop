@@ -36,3 +36,11 @@ node street-profile-test.mjs
 [OSM道路名照合表](SIGNAL-AUDIT.md)の道路名は車道に登録された名称です。名称の一致だけでは進行方向や高さを確定できません。無名信号の一覧は現地調査用で、ゲーム本体には追加していません。
 
 ![オフライン版で初台交差点へ移動し、次の初台分岐を表示](docs/hatsudai-skip.png)
+
+### 無名信号の再調査
+
+`osm-crossings.py` と同じ関東PBFで `python3 osm-signal-audit.py kanto-latest.osm.pbf` を実行します。`street-nodes.json` の路線は名称採用が0件でも調査します。件数は路線別の延べノード数です。
+
+- 対象車道は OSM の primary、secondary、trunk と各 link、tertiary、unclassified、residential。信号ノードの直前・直後にある異なるノードIDを数えます。way の分割や同じ枝の重複では数が増えません。
+- 3枝以上を現地照合リストに残します。2枝以下では crossing タグ（no を除く）または traffic_signals=crossing の有無も集計します。タグなしでも横断歩道の可能性があります。
+- 枝数だけでは走行中の道路と平面交差するか判断できません。とくに陸橋・地下道では道路の高さと信号のある側道を別々に確認します。交差点名を確認できるまで、近隣の町名による補完は行いません。
