@@ -69,3 +69,34 @@ demo.index=2
 assert.deepEqual(nextPoint([],105,0,demo),{row:demo.ahead[2],station:600,index:1,wrap:true})
 demo.ahead.unshift([250,'lap'])
 assert.deepEqual(nextPoint([],105,0,demo),{row:demo.ahead[0],station:20,index:0,wrap:true})
+
+const {alignStreetGuidance,streetPlan}=await import('./street-profile.js')
+const network=JSON.parse(fs.readFileSync('data/network.json'))
+let matched=0
+for(const {code,path,ev} of network){
+ const total=(path.length-1)*25
+ for(const reverse of [false,true]){
+  const rows=ev.map(([d,ja,en])=>[reverse?total-d:d,ja,en,,,,,,,'link'])
+  const original=structuredClone(rows)
+  const result=alignStreetGuidance(rows,code,total,reverse)
+  if(result===rows)continue
+  assert.deepEqual(rows,original)
+  const {crossings}=streetPlan({roadCode:code,origin:0,total,L:total,reverse})
+  for(const {name,d} of crossings){
+   if(!name)continue
+   const row=result.find(r=>r[1]===name.ja)
+   if(!row)continue
+   assert.equal(row[0],d,code+' '+name.ja)
+   assert.equal(nextPoint(result,d-.1,total,null,false).station,d)
+   assert.notEqual(nextPoint(result,d,total,null,false)?.station,d)
+   matched++
+  }
+ }
+}
+assert(matched>=46)
+const soto=[[7075,'水道橋','Suidobashi',,,,,,,'link'],[7800,'goal']]
+const leg={start:6200,end:7400,turns:[],junctions:[[6610,[]]]}
+assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],6610)
+leg.turns.push({name:'水道橋'})
+assert.equal(alignStreetGuidance(soto,'SOTO',7850,false,leg)[0][0],7075)
+console.log(matched,'directional waypoint matches checked')

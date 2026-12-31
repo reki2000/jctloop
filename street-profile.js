@@ -70,3 +70,19 @@ export function closedArms(center,d,arms,fork,split){
  }
  return directions
 }
+
+// Change only the navigator's copy. Ramp decisions, signs and traffic still
+// use the authored network stations. A tour turn owns its transfer position.
+export function alignStreetGuidance(rows,roadCode,total,reverse,leg){
+ if(!urban(roadCode))return rows
+ const {crossings}=streetPlan({roadCode,total,reverse,L:total,origin:0},leg)
+ const signals=new Map()
+ for(const {d,name} of crossings){
+  if(name)signals.set(name.ja,signals.has(name.ja)?null:d)
+ }
+ return rows.map(row=>{
+  const d=signals.get(row[1])
+  if(d==null||row[9]!=='link'||leg?.turns?.some(t=>t.name===row[1]))return row
+  return [d,...row.slice(1)]
+ }).sort((a,b)=>a[0]-b[0])
+}

@@ -1,6 +1,6 @@
 import {passedCrossing} from './named-crossings.js'
 import {indexPlateau} from './plateau.js'
-import {urban} from './street-profile.js'
+import {urban,alignStreetGuidance} from './street-profile.js'
 import {buildSceneIndex,indexCity} from './scene-index.js'
 import {regionalBranches,regionalTour} from './regional-tour.js'
 import {isStreet} from './tokyo-streets.js'
@@ -363,6 +363,7 @@ function reset(start=0,link=false,continuing=false,rerouting=false,wrapFrom=null
  const code=idx===6?network[rid].code:idx===5?'E1':''
  const rural=idx>=5&&/^[EC][0-9]/.test(code)&&!['C1','C2'].includes(code)
  trips=itineraries(junctions(markers,L,rural).ramps,tunnels(code,L,idx>=5&&reverse))
+ guidance=alignStreetGuidance(guidance,code,length,reverse,tour?.regional?tour.current:null)
  const pa=code.startsWith('HR')&&guidance.find(e=>e[1]==='箱崎PA')
  parkingQueue=auto||pa||link?.stop?[]:guidance
   .filter(e=>e[0]-48>d&&(isUrayasu(e)||e[3]==='rest'&&hasParkingLane(code,e[1])))
@@ -424,7 +425,7 @@ function start(demo,archive=false,course=null,lesson=false){
     if(leg.turns.some(f=>f.name===event[1]))rows.push(event)
     else if(event[1]==='葛西JCT'&&leg.code==='C2'&&leg.end===length)rows.push([length,...event.slice(1)])
    }
-   return rows
+   return alignStreetGuidance(rows,leg.code,length,leg.rev,leg)
   })
   tour.plan=tourProfile(tour,profile,fast)
  }

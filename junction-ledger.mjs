@@ -93,6 +93,10 @@ for(const road of roads)for(const [m,name,,,,,,,,,ramps] of road.ev){
   streetRows.push([road.code,direction[+rev],name,code?roads.find(r=>r.code===code).ja:'未接続'])
  }
 }
+const missing=streetRows.filter(row=>row[3]==='未接続')
+const byRoute=Object.entries(Object.groupBy(missing,row=>row[0]))
+ .sort(([a,x],[b,y])=>y.length-x.length||(a<b?-1:1))
+ .map(([route,items])=>[route,items.length,items.map(([,dir,name])=>name+'（'+dir+'）').join('、')])
 const markdown=`# 手動走行のJCT接続台帳
 
 広域道路の手動走行に登録された${sites.size}か所のJCTの進路を、${rows.length}件の進入方向・分岐段階に分けて掲載する。C2と湾岸線の共用区間は、ゲーム内で選んだ路線ごとに距離と分岐が登録されるため、両方を掲載する。路線記号はゲーム内のデータに対応する。6Mは向島線、6Sは三郷線、1Hは羽田線、1Uは上野線。
@@ -114,6 +118,12 @@ ${table(['進入方向','復帰方向'],rotary)}
 ゲームの出入口方向データがある出口を方向別に掲載。C2と湾岸線の共用部は湾岸線側に集計。未接続は一般道へ手動で走り抜けられないことを表します。箱崎ロータリーから高速へ戻る進路は上表を参照してください。
 
 ${table(['路線','方向','出口','手動走行の接続先'],streetRows)}
+
+## 一般道未接続の作業一覧
+
+[依頼台帳の R04](ROADMAP.md#依頼別の作業順) で追跡。方向別に全${streetRows.length}件、接続済み${streetRows.length-missing.length}件、未接続${missing.length}件。未接続の多い路線から表示する。同名でも進行方向が異なれば別の作業とする。地図と実走で接続を確認し、接続データを更新して再生成する。
+
+${table(['路線','残件','出口と方向'],byRoute)}
 
 道幅・高低差の確認やブラウザでの実走は個別の検証項目。台帳を更新するには \`npm run junctions:ledger --silent > JUNCTIONS.md\` を実行する。\`npm test\` で台帳と進路判定の一致を確認する。
 `
