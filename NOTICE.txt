@@ -82,3 +82,7 @@ https://www.openstreetmap.org/copyright
 osm-crossings.json is adapted from Geofabrik's Kanto extract under the Open Database License 1.0.
 https://opendatacommons.org/licenses/odbl/1-0/
 https://github.com/reki2000/jctloop/blob/main/osm-crossings.json
+
+東京23区の町丁表示　総務省統計局「令和2年国勢調査 小地域（町丁・字等）境界データ」（e-Stat）を加工
+https://www.e-stat.go.jp/gis/statmap-search?type=2
+street-areas.json は収録道路の中心線と統計境界が重なる区間です。現在の住所や敷地の境界を保証するものではありません。
