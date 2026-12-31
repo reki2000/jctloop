@@ -89,24 +89,22 @@ def load_glb(p):
  data=g['meshes'][0]['primitives'][0]['extensions']['KHR_draco_mesh_compression']
  return {},{'gml_id':names,'bldg:measuredHeight':heights},g,view(data['bufferView'])
 tf=pyproj.Transformer.from_crs(4978,4979,always_xy=True)
-area=unary_union([l.buffer(131) for l in lines]);sh.prepare(area)
+
+area=unary_union([l.buffer(91) for l in lines]);sh.prepare(area)
 def coords(v,c):
  x,y,z=v.T
  a,b,h=tf.transform(x+c[0],-z+c[1],y+c[2])
  return np.stack(((a-139.75)*90500,(35.68-b)*111000,h),axis=1)
-def extract(p):
+def extract(p,limit=True):
  f,t,g,b=load_glb(p) if p.suffix==".glb" else load(p)
  c=g['extensions']['CESIUM_RTC']['center']
  m=DracoPy.decode(b)
  xyz,norm,ids=[a['data'] for a in sorted(m.attributes,key=lambda a:a['unique_id'])]
  ids=ids.ravel().astype(int)
- batches,first=np.unique(ids,return_index=True)
- X=coords(xyz[first].astype(float),c)
- mask=np.zeros(int(ids.max())+1,bool)
- mask[batches]=sh.contains_xy(area,X[:,0],X[:,1])
+ # Downward LOD1 faces only. Check proximity against the polygon in clip().
  up=np.array([c[0],c[2],-c[1]])/6371000
  tri=m.faces
- tri=tri[mask[ids[tri[:,0]]]&((norm[tri[:,0]]*up).sum(axis=1)>.9)]
+ tri=tri[(norm[tri[:,0]]*up).sum(axis=1)<-.9]
  if len(tri)==0:return []
  i=ids[tri[:,0]]
  order=np.argsort(i)
@@ -117,6 +115,7 @@ def extract(p):
   geom=sh.union_all(polys[j:j+k],grid_size=.1)
   if geom.geom_type=='MultiPolygon':geom=max(geom.geoms,key=lambda q:q.area)
   if geom.geom_type!='Polygon' or geom.area<24:continue
+  if limit and not area.intersects(geom):continue
   h=t['bldg:measuredHeight'][idx]
   if not h or h<3 or h>500:continue
   rows.append([t['gml_id'][idx],round(h,1),list(geom.exterior.coords)])
@@ -128,8 +127,8 @@ def clip(row):
  p=Polygon(coords)
  if not p.is_valid:return
  mid=p.centroid
- i=tree.nearest(mid)
- if tree.geometries[i].distance(mid)>90:return
+ i=tree.nearest(p)
+ if tree.geometries[i].distance(p)>90:return
  candidates=tree.query(p,predicate='dwithin',distance=23)
  if len(candidates):
   cut=sh.union_all([tree.geometries[i].buffer(22,quad_segs=4) for i in candidates])
@@ -145,7 +144,7 @@ def clip(row):
  return [code,round(h*10),x,z,round(front.x*10)-x,round(front.y*10)-z,*[c for a,b in list(orient(p).exterior.coords)[:-1] for c in (round(a*10)-x,round(b*10)-z)]]
 
 def prepare(p):
- out=p.with_suffix('.rows')
+ out=p.with_suffix('.floor.rows')
  if out.exists():return
  rows={}
  for raw in extract(p):

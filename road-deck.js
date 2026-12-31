@@ -57,6 +57,7 @@ export function* roadDeck(plan){
    }
    for(let d=Math.ceil(station/32)*32-station;d<L;d+=32){
     if(fork&&Math.abs(d-split)<300||open(d)||atCrossing(d,21))continue
+    if(plan.street.underRail(d))continue
     if(!ground(d)){
      if(!opposite){
       const {x}=layout(origin+d)

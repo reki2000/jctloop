@@ -21,7 +21,22 @@ export function viaducts(code,total,reverse){
 export function streetViaduct(plan){
  const {roadCode,total,reverse,origin,L,open,fork,split,at,nearby}=plan
  // Girder offsets are physical dimensions, independent of lane tapers.
- const block=(d,x,y,w,h,z,c,r,u)=>plan.block(d,x,y,w,h,z,c,r,u,true)
+ // The Sobu tracks pass below the Ueno Line. Rise gradually on both
+ // approaches and leave the entire rail corridor free of median piers.
+ const station=d=>reverse?total-origin-d:origin+d
+ const distance=d=>Math.abs(station(d)-4161)
+ const lift=d=>roadCode==='SHOWA'?6*Math.max(0,Math.min(1,(180-distance(d))/150)):0
+ const block=(d,x,y,w,h,z,c,r,u)=>{
+  const rise=lift(d)
+  if(rise&&y>6&&z>8){
+   const {o,piece}=plan
+   const end=k=>at(k,x,y+lift(k),false,true)
+   const a=end(d-z/2),b=end(d+z/2)
+   o.position.lerpVectors(a,b,.5);o.lookAt(b);o.scale.set(w,h,a.distanceTo(b));piece(c)
+  }else if(y>6)plan.block(d,x,y+rise,w,h,z,c,r,u,true)
+  else if(h>7)plan.block(d,x,y+rise/2,w,h+rise,z,c,r,u,true)
+  else plan.block(d,x,y,w,h,z,c,r,u,true)
+ }
  const center=carriageway.spacing/2
  plan.canopy=viaducts(roadCode,total,reverse)
  for(const [a,b] of plan.canopy){
@@ -43,7 +58,7 @@ export function streetViaduct(plan){
      block(m,center+s*9.1,8.85,.64,.1,bay/4+.24,0x646c71)
     }
    }
-   if(open(d)||fork&&Math.abs(d-split)<150)continue
+   if(roadCode==='SHOWA'&&distance(d)<23||open(d)||fork&&Math.abs(d-split)<150)continue
    // Co-linear expressway data describes the deck being supported.
    const above={SHOWA:'1U',ROPP:'3',TAMA:'3',KOS:'4',KEI2:'2'}[roadCode]
    if(nearby&&!pierClear(nearby.road?.filter(({value})=>value.code!==above),at(d,center),roadCode,reverse?total-origin-d:origin+d))continue

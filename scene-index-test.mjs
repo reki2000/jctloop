@@ -38,3 +38,44 @@ for(const code of ['KASU','SOTO','HAKU']){
  for(const line of [path,path.slice().reverse()])
   assert.equal(index.along(line).filter(i=>i.type==='korakuen').length,1)
 }
+
+// One shared rail model from either approach. Check actual girder and
+// support transforms against the street, not the district label.
+const {streetRail}=await import('./street-rail.js')
+const {streetLevel}=await import('./street-profile.js')
+const {default:rails}=await import('./street-rail.json',{with:{type:'json'}})
+const THREE=await import('three')
+assert.equal(rails.length,8)
+assert.equal(new Set(rails.filter(r=>r.gml).map(r=>r.gml)).size,5)
+for(const rail of rails){
+ const {code,m}=rail
+ const path=network.find(r=>r.code===code).path
+ const d=Math.floor(m/25),part=path.slice(d-5,d+6)
+ const id='rail:'+code+':'+m
+ const near=index.along(part)
+ const get=list=>list.filter(item=>item.id===id)
+ assert.equal(get(near).length,1)
+ assert.equal(get(index.along(part.reverse())).length,1)
+ const {value}=get(near)[0]
+ const o=new THREE.Object3D(),track=new THREE.Group()
+ const positions=[]
+ const plan={o,track,nearby:{road:near.filter(i=>i.type==='road')},street:{ends:[]},piece(){
+  o.updateMatrix()
+  assert(o.matrix.elements.every(Number.isFinite),id)
+  if(o.position.y-o.scale.y/2<streetLevel+5)positions.push(o.position.clone())
+ }}
+ const signs=[]
+ streetRail(plan,value,(_,p)=>signs.push(p))
+ assert(signs.length>=2)
+ const centre=signs.at(-2).lerp(signs.at(-1),.5)
+ const v=path[d].map((x,i)=>x+(path[d+1][i]-x)*(m/25-d))
+ assert(Math.hypot(centre.x-v[0],centre.z-v[1])<2,id)
+ assert(positions.length>=4,id)
+ assert(positions.every(p=>pierClear(plan.nearby.road,p,'',0)),id)
+ if(rail.gml){
+  assert.equal(track.children.length,1)
+  const roof=track.children[0].geometry.getAttribute('position')
+  for(const [x,z] of value.floor.ring)
+   assert(Array.from({length:roof.count},(_,i)=>i).some(i=>Math.hypot(x-roof.getX(i),z-roof.getZ(i))<.01),id)
+ }
+}

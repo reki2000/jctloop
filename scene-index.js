@@ -1,3 +1,5 @@
+import rails from './street-rail.json' with {type:'json'}
+import floors from './station-floors.json' with {type:'json'}
 import {streetNodes} from './street-profile.js'
 import {latLngToCell,cellToBoundary,gridDisk,polygonToCellsExperimental,POLYGON_TO_CELLS_FLAGS} from 'h3-js'
 import {geographic} from './geography.js'
@@ -94,6 +96,12 @@ export function sceneIndex(){
 
 export function buildSceneIndex(network,towers,forks,branches){
  const index=sceneIndex(),cuts=network.map(r=>new Set([0,r.path.length-1]))
+ for(const rail of rails){
+  const floor=floors[rail.gml]
+  const ids=new Set(cellsFor(rail.path.map(geo)))
+  if(floor)for(const id of cellsFor(floor.ring.map(geo),true))ids.add(id)
+  index.add('rail:'+rail.code+':'+rail.m,'streetRail',{...rail,floor},[...ids].sort())
+ }
  index.add('district:korakuen','korakuen',true,cellsFor([
   [139.7505,35.7013],[139.7579,35.7013],[139.7579,35.7106],[139.7505,35.7106]
  ],true))

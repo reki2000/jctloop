@@ -27,6 +27,8 @@ export const streetNodes=code=>nodes[code]||[]
 export function streetPlan(plan,leg){
  const {roadCode:code,origin,reverse,total,L}=plan
  const station=d=>reverse?total-origin-d:origin+d
+ const rails=(plan.nearby?.streetRail||[]).filter(({value})=>value.code===code)
+ const underRail=d=>rails.some(({value})=>Math.abs(station(d)-value.m)<22)
  const ground=d=>!elevated(code,station(d))
  const distance=turnaround(leg)
  const turn=d=>distance?distance(origin+d):Infinity
@@ -42,7 +44,7 @@ export function streetPlan(plan,leg){
   if(!leg||directed>=leg.start&&directed<=leg.end)add(directed,arms)
  }
  const atCrossing=(d,pad=16)=>crossings.some(c=>Math.abs(c.d-d)<pad)
- return {ground,turn,junctions:(leg?.junctions||[]).map(([m])=>m),crossings,atCrossing,spans:!!spans[code],ends:[]}
+ return {ground,underRail,turn,junctions:(leg?.junctions||[]).map(([m])=>m),crossings,atCrossing,spans:!!spans[code],ends:[]}
 }
 
 // Sample the two carriageways and the selectable fork before blocking an arm.

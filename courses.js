@@ -103,14 +103,17 @@ export const roadGroups=[
 ]
 // Starting points worth picking by name, on the road's own direction.
 export const sights={
+ KASU:[['御徒町駅の高架','Okachimachi Station',3900,false]],
+ KAN8:[['練馬高野台駅','Nerima-takanodai Station',975,false],['高井戸駅','Takaido Station',7425,false],['小田急線高架','Odakyu Line',11625,false]],
+ KAN7:[['野方駅','Nogata Station',7025,false],['中央線高架','Chuo Line',8600,false]],
  HAKU:[['水道橋・東京ドームシティ','Suidobashi · Tokyo Dome City',300,false],['ラクーア・春日','LaQua · Kasuga',825,false]],
  NAKA:[['板橋本町・5号池袋線の高架下','Under Route 5 at Itabashi-honcho',2725,false]],
  YAMA:[['板橋・熊野町の高架下','Under the expressway at Itabashi',350,false]],
- SHOWA:[['首都高1号上野線の高架下','Under the Ueno Line',3000,false],['首都高1号上野線の高架下','Under the Ueno Line',800,true]],
+ SHOWA:[['秋葉原駅・総武線高架','Akihabara Station',4000,false],['首都高1号上野線の高架下','Under the Ueno Line',3000,false],['首都高1号上野線の高架下','Under the Ueno Line',800,true]],
  KOS:[['4号新宿線の高架下','Under the Shinjuku Line',1750,false]],
  ROPP:[['3号渋谷線の高架下','Under the Shibuya Line',1500,false]],
  TAMA:[['3号渋谷線の高架下','Under the Shibuya Line',1300,false]],
- KEI2:[['戸越の高架下','Under the Togoshi ramp',3625,false]],
+ KEI2:[['中延・大井町線高架','Nakanobu',5175,false],['戸越の高架下','Under the Togoshi ramp',3625,false]],
  RB:[['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1825,false],['ゆりかもめと並走','Rainbow Bridge · Yurikamome',1050,true]],
  SN:[['諏訪湖','Lake Suwa',25500,false]],
  HU:[['ゲートタワービル直前','Gate Tower approach',1375,false]],

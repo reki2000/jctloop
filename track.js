@@ -1,3 +1,4 @@
+import {streetRail} from './street-rail.js'
 import {korakuen} from './korakuen.js'
 import {turnPath} from './street-turn.js'
 import {urban,streetPlan} from './street-profile.js'
@@ -67,8 +68,8 @@ function* structure(plan){
  const bays=plan.street?[]:equipment({widen,tubes:ranges,origin,length:L,at,block,events,boards,ramps,layout,plate,code:roadCode,fork:plan.fork})
  const open=d=>plan.street?.turn(d)<23||plan.street?.atCrossing(d)||opening(d)||bays.some(m=>Math.abs(m-d)<46)
  Object.assign(plan,{boards,open,bays})
- if(plan.street&&plan.nearby?.korakuen){
-  korakuen(plan,(name,position,w,h,angle)=>{
+ if(plan.street&&plan.nearby){
+  const labelAt=(name,position,w,h,angle)=>{
    const label=plan.sign(tex(512,96,c=>{
     c.fillStyle='#1b414e';c.fillRect(0,0,512,96)
     c.fillStyle='#fff7eb';c.font='bold 68px sans-serif'
@@ -76,7 +77,12 @@ function* structure(plan){
    }),w,h)
    label.position.copy(position)
    label.rotation.y=angle
-  })
+  }
+  if(plan.nearby.korakuen)korakuen(plan,labelAt)
+  for(const {value} of plan.nearby.streetRail||[]){
+   streetRail(plan,value,labelAt)
+   yield
+  }
  }
  yield* earthworks(plan)
  yield* roadDeck(plan)

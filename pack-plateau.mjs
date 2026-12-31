@@ -4,12 +4,14 @@ import {cellsFor} from './scene-index.js'
 import {geographic} from './geography.js'
 import {footprint} from './plateau.js'
 
+const stations=JSON.parse(readFileSync('station-floors.json'))
 const dir=process.argv[2],buildings=new Map(),keys=new Map()
 for(const file of readdirSync(dir).sort()){
- if(!file.endsWith('.rows'))continue
+ if(!file.endsWith('.floor.rows'))continue
  const data=JSON.parse(readFileSync(dir+'/'+file))
- for(const [id,row] of Object.entries(data))buildings.set(id,row)
+ for(const [id,row] of Object.entries(data))if(!Object.hasOwn(stations,id))buildings.set(id,row)
 }
+if(!buildings.size)throw Error("No PLATEAU bottom faces. Re-run plateau-frontage.py in a fresh cache.")
 const rows=[]
 for(const row of buildings.values()){
  const {ring}=footprint(row)
