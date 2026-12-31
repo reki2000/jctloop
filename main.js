@@ -1,3 +1,4 @@
+import {passedCrossing} from './named-crossings.js'
 import {indexPlateau} from './plateau.js'
 import {urban} from './street-profile.js'
 import {buildSceneIndex,indexCity} from './scene-index.js'
@@ -128,11 +129,14 @@ function requestSection(distance,next=choice,view=visibleFork,rolling=false){
   return [road,len=>[origin,west,idx===5?1055250:idx===4?len-385:0,landmarks,net,buildings,rev,view,hakoApproach?.access]]
  })
 }
+let namedSignals=[]
 function section(distance=d,rolling=false,next=null){
  if(!next){
   requestSection(distance,choice,visibleFork,rolling)
   next=windows.take()
  }
+ namedSignals=next.street?.crossings.filter(c=>c.name)??[]
+ el('osmCredit').hidden=!namedSignals.length
  offset=next.base
  const len=showTrack(next)
  L=idx>=5?(paths[idx].length-1)*(idx===6?25:75):len
@@ -587,7 +591,7 @@ function toggleHeading(){
  prev=-Infinity
 }
 function showMap(){
- article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅、ピンクはランドマークです。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways, yellow stations and pink landmarks.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
+ article.innerHTML='<h2>'+lessons[idx][en]+'</h2><canvas width="1000" height="650"></canvas><p>'+t('ドラッグで移動、ピンチで拡大縮小。水色は走行ルート、緑は次の接続路、青灰色は周辺の高速道路、黄色は鉄道駅、ピンクはランドマークです。','Drag to pan, pinch or scroll to zoom. Cyan route, green connectors, muted highways, yellow stations and pink landmarks.')+'</p>'+ev.map((e,i)=>'<p><b>'+(i+1)+'　'+e[1+en]+'</b>　'+km(e[0])+(e[4]!=null?'　'+stops[e[4]][2+en]+t('駅',' Station')+'<br>'+e[5+en]:(e[5+en]?'　'+e[5+en]:''))+'</p>').join('')+'<small>© <a href="https://www.mlit.go.jp/plateau/" target="_blank">国土交通省 PLATEAU</a> 東京23区 2025 / <a href="https://nlftp.mlit.go.jp/ksj/" target="_blank">国土数値情報</a> N06-23 / N02-23 · 国土地理院ベクトルタイル・標高タイル · <a href="https://www.openstreetmap.org/copyright" target="_blank">© OpenStreetMap contributors</a> · <a href="./NOTICE.txt" target="_blank">出典・利用条件 / Credits</a> '+t('を加工。ゲーム用の概略表示です。','adapted for game use.')+'</small>'
  if(globalThis.jctFiles){
   const notice=article.querySelector('a[href="./NOTICE.txt"]')
   if(notice)notice.onclick=e=>{e.preventDefault();const pre=document.createElement('pre');pre.style.whiteSpace='pre-wrap';pre.textContent=globalThis.jctCredits;notice.replaceWith(pre)}
@@ -893,6 +897,8 @@ function driveStep(dt){
  if(!inside&&!auto&&(x>carriageway.shoulder||x< -carriageway.shoulder-lanes.extra(d)-added))v=shoulderSpeed(v,dt)
  const before=d
  d+=v*dt
+ const passed=passedCrossing(namedSignals,before-offset,d-offset)
+ if(passed)log.say(t(passed.ja+'　通過','Passed · '+(passed.en||passed.ja)))
  // Sound each painted joint as the front axle reaches it.
  const axle=wheelbase/2-offset
  if(!inside&&!muted&&ctx?.state==='running'&&crossedJoint(before+axle,d+axle))thump(v,localRain(d-offset,wet))

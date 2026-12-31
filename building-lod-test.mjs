@@ -64,6 +64,7 @@ const named=new Set()
 indexPlateau({add(id,type,row){
  const site=frontageSite(id)
  if(!site)return
+ assert.equal(frontageSite(id+':hongo'),site)
  assert(!named.has(id))
  named.add(id)
  const {ring,front,height}=footprint(row)

@@ -1,3 +1,4 @@
+import {nameCrossings} from './named-crossings.js'
 import {turnaround} from './street-turn.js'
 import {Vector3 as V} from 'three'
 import {surface} from './tunnel-depth.js'
@@ -43,6 +44,7 @@ export function streetPlan(plan,leg){
   const directed=reverse?total-m:m
   if(!leg||directed>=leg.start&&directed<=leg.end)add(directed,arms)
  }
+ nameCrossings(code,m=>(reverse?total-m:m)-origin,leg,origin,crossings,add)
  const atCrossing=(d,pad=16)=>crossings.some(c=>Math.abs(c.d-d)<pad)
  return {ground,underRail,turn,junctions:(leg?.junctions||[]).map(([m])=>m),crossings,atCrossing,spans:!!spans[code],ends:[]}
 }

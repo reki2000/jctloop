@@ -76,3 +76,9 @@ https://maps.gsi.go.jp/development/ichiran.html
 https://github.com/gsi-cyberjapan/gsimaps-vector-experiment
 
 street-rail.json は国土地理院ベクトルタイル提供実験（experimental_bvmap、ズーム14）の railway を加工。鉄道の高さ、列車、駅名表示、支持構造は独自の推定表現。
+
+交差点名称 / Intersection names © OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+osm-crossings.json is adapted from Geofabrik's Kanto extract under the Open Database License 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+https://github.com/reki2000/jctloop/blob/main/osm-crossings.json

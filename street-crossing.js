@@ -20,7 +20,7 @@ function signMaterial(){
 export function crossings(plan){
  const {street,at,block,o,piece,track,fork,split}=plan
  const center=m=>at(m,mid,0,false,true)
- for(const {d,arms} of street.crossings){
+ for(const {d,arms,name} of street.crossings){
   const p=center(d),extra=plan.widen(d)
   function box(dir,m,x,y,w,h,l,color){
    o.position.copy(p).addScaledVector(dir,m)
@@ -44,6 +44,7 @@ export function crossings(plan){
    sign.position.copy(end);sign.position.y+=1.93
    sign.lookAt(p.clone().setY(sign.position.y))
   }
+  const label=name&&crossingMaterial(name)
   // Zebra stripes, stop lines and signals on the left of each approach.
   for(const s of [-1,1]){
    const half=10+Math.round(plan.widen(d+s*13))
@@ -53,7 +54,29 @@ export function crossings(plan){
    block(d-s*16,x,2.85,.16,5.7,.16,0x515c63,0,false,true)
    block(d-s*16,x-s*2.3,5.55,4.75,.12,.13,0x515c63,0,false,true)
    block(d-s*16,x-s*4,5.15,1.55,.63,.36,0x253335,0,false,true)
+   if(label){
+    const pos=d-s*16
+    const board=add(new T.PlaneGeometry(3.8,.96),label,track)
+    board.position.copy(at(pos,x-s*2.5,6.11,false,true))
+    board.lookAt(at(pos+s*8,x-s*2.5,6.11,false,true))
+   }
    for(let i=-1;i<=1;i++)block(d-s*16+s*.2,x-s*4+i*.47,5.15,.32,.32,.09,i===-1?0x23ff9f:0x363d3a,0,false,true)
   }
  }
+}
+
+// Both signal arms share a texture. discardTrack releases it with the road.
+function crossingMaterial({ja,en}){
+ const map=tex(512,128,c=>{
+  c.fillStyle='#f9faf6';c.fillRect(0,0,512,128)
+  c.strokeStyle=c.fillStyle='#123c72'
+  c.lineWidth=6;c.strokeRect(4,4,504,120)
+  c.textAlign='center';c.font='bold 68px sans-serif'
+  c.fillText(ja,256,en?73:89,476)
+  if(en){c.font='bold 32px sans-serif';c.fillText(en,256,111,476)}
+ })
+ map.userData.sign=true
+ const material=flat(0xffffff,map)
+ material.side=T.FrontSide
+ return material
 }

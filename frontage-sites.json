@@ -13,5 +13,9 @@
   "bldg_9d91814a-38ca-4fc5-a7fc-aa591f10e359": {"kind": "nihonbashi", "label": "日本橋郵便局", "face": "#dddcd4", "glass": "#343941"},
   "bldg_d8e9b32e-b456-4f4e-8b27-64596ab046af": {"kind": "akasaka", "label": "赤坂郵便局", "face": "#ded8cc", "glass": "#282733"},
   "bldg_58bbba44-9084-4889-92a0-415095c336e5": {"kind": "meguro", "label": "目黒郵便局", "face": "#c6bba7", "glass": "#504e4d"},
-  "bldg_631e3689-0e7c-40b6-a83d-87add726e805": {"kind": "toc", "label": "T O C", "face": "#975746", "glass": "#95a5ad"}
+  "bldg_631e3689-0e7c-40b6-a83d-87add726e805": {"kind": "toc", "label": "T O C", "face": "#975746", "glass": "#95a5ad"},
+  "bldg_7c92bf0f-36dd-4752-8704-5ec6b71cf171": {"kind": "keika", "label": "京華学園", "face": "#b4997e", "glass": "#41505a"},
+  "bldg_54725c51-7099-4f3e-9f9e-b1f72f79464c": {"kind": "craft", "label": "都立工芸高校", "face": "#cec6bb", "glass": "#57738d"},
+  "bldg_7bcd44e5-136f-4456-9fb2-7a628bf7583a": {"kind": "hiroo", "label": "都立広尾病院", "face": "#dededb", "glass": "#394149"},
+  "bldg_496cc747-d2ec-4d9b-96b2-850dad92b733": {"kind": "okubo", "label": "都立大久保病院", "face": "#e3d6b9", "glass": "#8497a6"}
 }

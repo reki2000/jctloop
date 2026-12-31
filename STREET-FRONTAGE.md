@@ -1,4 +1,4 @@
-# 東京の沿道建築 15棟
+# 東京の沿道建築 19棟
 
 「東京の通り・一般道」で各通りの★から開始できます。ヨドバシAkibaは昭和通りの「秋葉原駅・総武線高架」、共立女子大学と博物館は共通の開始地点です。
 
@@ -23,6 +23,10 @@
 |青山通り|[赤坂郵便局](https://maps.gsi.go.jp/#17/35.673073/139.726183/)|28 m|21.8 m|[写真](https://commons.wikimedia.org/wiki/File:Akasaka-Post-Office.jpg)|
 |目黒通り|[目黒郵便局](https://maps.gsi.go.jp/#17/35.627734/139.693851/)|26 m|25.2 m|[写真](https://commons.wikimedia.org/wiki/File:Meguro_Post_office_20260801.jpg)|
 |第二京浜|[五反田TOCビル](https://maps.gsi.go.jp/#17/35.621848/139.719017/)|28 m|58.7 m|[写真](https://commons.wikimedia.org/wiki/File:Gotanda_TOC-building.JPG)|
+|白山通り|[京華学園](https://maps.gsi.go.jp/#17/35.721775/139.749869/)|22 m|34.3 m|[写真](https://commons.wikimedia.org/wiki/File:Keika_Gakuen-202504.JPG)|
+|外堀通り|[都立工芸高校](https://maps.gsi.go.jp/#17/35.702549/139.756315/)|22 m|46.1 m|[写真](https://commons.wikimedia.org/wiki/File:2024_Tokyo_Metropolitan_Kogei_High_School.jpg)|
+|明治通り|[都立広尾病院](https://maps.gsi.go.jp/#17/35.646709/139.721768/)|21 m|46.3 m|[写真](https://commons.wikimedia.org/wiki/File:Tokyo_Metropolitan_Hiroo_Hospital_h.JPG)|
+|明治通り|[都立大久保病院](https://maps.gsi.go.jp/#17/35.696893/139.701624/)|21 m|73.0 m|[写真](https://commons.wikimedia.org/wiki/File:Okubo_hospital_shinjuku.JPG)|
 
 ## 走行視点
 
@@ -69,3 +73,14 @@
 |日本橋郵便局|五反田TOCビル|
 |---|---|
 |![日本橋](docs/street-frontage/nihonbashi.jpg)|![五反田](docs/street-frontage/toc-reverse.jpg)|
+
+## 沿道の学校と病院
+
+98b57b9 と同じ地点から順方向で撮影。撮影条件は上記と同じです。地理院の施設注記が底面内にある棟を選びました。写真は窓や外装の参考です。建物の側面や別棟を含む施設全体の階数、正面玄関の位置までは確認できていません。
+
+|★開始地点|変更前|変更後|写真から反映した特徴|
+|---|---|---|---|
+|京華学園 2675 m|![変更前](docs/street-frontage/before-25.jpg)|![変更後](docs/street-frontage/after-25.jpg)|茶色の壁と各階の手すり|
+|都立工芸高校 6550 m|![変更前](docs/street-frontage/before-26.jpg)|![変更後](docs/street-frontage/after-26.jpg)|縦枠のある大きなガラス面|
+|都立広尾病院 7850 m|![変更前](docs/street-frontage/before-27.jpg)|![変更後](docs/street-frontage/after-27.jpg)|白い壁と連続する暗い窓|
+|都立大久保病院 925 m|![変更前](docs/street-frontage/before-28.jpg)|![変更後](docs/street-frontage/after-28.jpg)|淡い外壁と縦に並ぶ小窓|

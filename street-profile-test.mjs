@@ -53,3 +53,25 @@ const turn=d=>d<0?straight(d):new Vector3(d,0,0)
 const blocked=closedArms(turn,0,headings)
 assert.equal(blocked.length,2)
 assert(blocked.every(v=>v.x<-.99||v.z>.99))
+
+// Labels are shared by the physical approaches and the passing log.
+const {passedCrossing}=await import('./named-crossings.js')
+let count=0
+for(const {code:roadCode,path} of roads.filter(r=>urban(r.code))){
+ const total=(path.length-1)*25
+ const signals=reverse=>streetPlan({roadCode,total,reverse,L:total,origin:0}).crossings.filter(c=>c.name)
+ const reverse=signals(true)
+ const forward=signals(false)
+ assert.equal(reverse.length,forward.length)
+ for(const {d,name} of forward){
+  assert(name.ja&&Number.isInteger(name.id))
+  assert.deepEqual(passedCrossing(forward,d-1,d),name)
+  assert.equal(passedCrossing(forward,d,d+1),undefined)
+  assert.deepEqual(passedCrossing(reverse,total-d-1,total-d),name)
+  count++
+ }
+}
+const windowed=streetPlan({roadCode:'HAKU',origin:500,reverse:false,L:500,total:6000})
+assert.equal(passedCrossing(windowed.crossings,74,76).ja,'水道橋')
+assert(count>200)
+console.log(count,'named signal locations passed in both directions')

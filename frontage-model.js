@@ -4,7 +4,7 @@ import * as T from 'three'
 import sites from './frontage-sites.json' with {type:'json'}
 
 export function frontageSite(id){
- return id.startsWith('pt:bldg_')?sites[id.slice(3)]:undefined
+ return id.startsWith('pt:bldg_')?sites[id.slice(3).replace(/:hongo$/,'')]:undefined
 }
 const materials=new Map()
 function material(site){
@@ -123,6 +123,39 @@ export function frontageMesh(site,lod,ring,base,height,front){
      panel(a,b,0,podium-.7,glass)
      panel(a,pt(i*w/n,0),0,podium-.7,light)
      for(let y=4;y<podium;y+=3.2)panel(a,b,y,.25,face)
+    }
+   }else if(kind==='keika'||kind==='craft'){
+    const craft=kind==='craft'
+    const bays=Math.max(1,Math.round(w/(craft?7:6)))
+    for(let y=6;y+2.75<podium-1;y+=4.1){
+     strip(y,2.75,.09,glass)
+     if(near)for(let j=1.5;j<w;j+=1.5)strip(y,2.75,.16,metal,j,Math.min(w,j+.1))
+     strip(y-.35,.35,craft?.28:.95,light)
+     if(!craft)strip(y+.62,.12,.98,metal)
+    }
+    for(let i=0;i<bays;i++){
+     const x=i*w/bays
+     strip(5.36,podium-5.36,.38,face,x,Math.min(w,x+.68))
+    }
+    if(craft&&w>24){
+     const l=w*.36,r=w*.64
+     strip(podium-15,14,.52,glass,l,r)
+     for(let j=l;j<r;j+=1.7)strip(podium-15,14,.63,light,j,Math.min(r,j+.16))
+     strip(podium-1,.66,1.1,dark,l-.8,r+.8)
+    }
+   }else if(kind==='hiroo'||kind==='okubo'){
+    const hiroo=kind==='hiroo'
+    for(let y=6;y+1.7<podium-2;y+=hiroo?4.1:3.8){
+     strip(y,hiroo?1.7:1.28,.08,glass,w*.07,w*.93)
+     strip(y-.22,.22,.24,light)
+     if(near)for(let j=w*.07;j<w*.93;j+=2.25)
+      strip(y,1.7,.15,face,j,Math.min(w,j+.22))
+    }
+    if(w>10){
+     const left=w*(hiroo?.56:.68)
+     strip(5.36,podium-5.36,.33,face,left,left+w*.18)
+     if(!hiroo)for(let y=8;y+1.2<podium-3;y+=3.8)
+      strip(y,1.2,.38,glass,left+w*.05,left+w*.13)
     }
    }else if(kind==='toc'){
     // Continuous brick spandrels and pale mullions across the wholesale floors.
