@@ -12,8 +12,9 @@
 <select id="theme" aria-label="分類"><option value="">全分類</option></select>
 <input id="word" type="search" placeholder="例　都電、大学、森タワー" aria-label="キーワード">
 <button id="reset">解除</button><button id="csv">CSV保存</button><output id="count" aria-live="polite"></output></nav>
-<details open><summary>地図と距離の読み方</summary>
-<p>左から街区・候補・造形のポイントの順に掲載。街区名を押すと地理院地図が開きます。街区の代表点は調査用の概略位置です。距離は収録線の順方向の起点から最寄りのサンプルまで、離れは代表点とそのサンプルの直線距離です。<em>250 m超は配置前に線形を要確認</em>。脇道・遠景・終点付近の候補も含み、個々の施設の位置や車窓からの視認を保証しません。</p></details>
+<p><a href="https://github.com/reki2000/jctloop/blob/main/STREET-RAIL.md">鉄道と道路の交差8か所・駅の底面から測った距離と走行画像</a>　御徒町、高井戸、野方、練馬高野台、秋葉原ほか</p>
+<details><summary>地図と距離の読み方</summary>
+<p>左から街区・候補・造形のポイントの順に掲載。街区名を押すと地理院地図が開きます。街区の代表点は調査用の概略位置です。距離は収録線の順方向の起点から最寄りのサンプルまで、離れは代表点とそのサンプルの直線距離です。<em>代表点の距離は採用順に使いません。施設の底面と線路の位置で判断します</em>。脇道・遠景・終点付近の候補も含み、個々の施設の位置や車窓からの視認を保証しません。</p></details>
 <details><summary>調査範囲・実装済み街区・出典</summary>
 <p>対象は <a href="https://github.com/reki2000/jctloop/blob/6f828b2/courses.js">収録メニュー</a>の東京の通り・一般道。<a href="https://github.com/reki2000/jctloop/blob/6f828b2/data/network.json">収録道路</a>を25 mごとに照合。距離は100 m、離れは10 m単位に丸めました。既存の<a href="https://github.com/reki2000/jctloop/blob/main/KORAKUEN.md">後楽園街区</a>やレインボーブリッジを含みます。同じ施設は周辺の通りからも参照するため、行数は施設数と異なります。</p>
 <p>国土地理院の<a href="https://maps.gsi.go.jp/">標準地図</a>で各路線1地点周辺の地図タイルを参照しました。全施設の現況、看板、建替え、地盤高、Street Viewでの視認は未確認です。分類は本文のキーワードから抽出。都電荒川線は新庚申塚付近が候補。環七の若林踏切と三軒茶屋は東急世田谷線です。</p></details>
