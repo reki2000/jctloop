@@ -45,7 +45,7 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
     }
     // Highway ramps and the dedicated RB alignment still use the lane axis.
     const gap=Math.min(leg?.axisIn?m-leg.start:Infinity,leg?.axisOut?leg.end-m:Infinity,
-     fork?Math.abs(m-fork.at):Infinity,joinHeight?m-joinHeight.start:Infinity)
+     fork?Math.abs(m-fork.at):Infinity,!leg&&joinHeight?m-joinHeight.start:Infinity)
     const t=Math.max(0,Math.min(1,gap/140))
     weight=t*t*(3-2*t)
    }else if(turn){

@@ -14,17 +14,21 @@ registerHooks({load(url,ctx,next){if(url.endsWith('/routes.js'))return {shortCir
 const {alignment}=await import('./alignment.js')
 const out='street-audit'
 mkdirSync(out,{recursive:true})
-const {legs}=regionalTour(buildRoadMap(rows))
+const {legs}=regionalTour(buildRoadMap(rows),process.argv.includes('--mixed'))
 let prev,first,results=[],seams=[],n=0
 function seam(a,b,l){let gap=a.distanceTo(b);seams.push([l.code,l.visit+1,gap])}
 for(const l of legs){
  let {start,end,code,rev,points}=l,total=(points.length-1)*25
+ // The game forwards the preceding deck height on every regional transfer.
+ const joinHeight=prev?{start,y:prev.y}:null
  for(let m=start;m<end;){
  const origin=roadOrigin(m,null,l),stop=Math.min(end,(Math.floor(m/3000)+1)*3000)
  const path=renderRoad((l.deck??points).slice(0,end/25+1),null,l.turnOut?null:l.wrap,origin/25,origin/25+193)
- const plan=alignment(new T.Group(),path,[],origin,true,25,code,total,rev,[],laneProfile(code,total,rev),null,null,null,null,null,l)
+ const plan=alignment(new T.Group(),path,[],origin,true,25,code,total,rev,[],laneProfile(code,total,rev),null,null,null,joinHeight,null,l)
  const {at,L}=plan,s=streetPlan(plan,l),drive=turnPath(plan,l),car=d=>drive(d,-2,0,false,true)
  if(m===start){if(prev)seam(prev,car(m-origin),l);else first=car(m-origin)}
+ // Keep motorway approaches for seam checks but they have no street walks.
+ if(!l.limit){prev=car(stop-origin);m=stop;continue}
  // Use the same four-metre triangles and crossing gaps as track-parts.strip.
  const mesh=[]
  const grid=new Map(),cell=x=>Math.floor(x/16),key=(x,z)=>x*100000+z
