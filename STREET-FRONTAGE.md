@@ -10,23 +10,23 @@
 |---|---|---:|---:|---|
 |昭和通り|[ヨドバシAkiba](https://maps.gsi.go.jp/#17/35.698815/139.774746/)|45 m|59.1 m|[写真](https://commons.wikimedia.org/wiki/File:Yodobashi-Akiba_2015.JPG)|
 |明治通り|[ラフォーレ原宿](https://maps.gsi.go.jp/#17/35.669142/139.705409/)|24 m|39.1 m|[写真](https://commons.wikimedia.org/wiki/File:Laforet_Harajuku_2024_%281%29.jpg)|
-|外堀通り|[セブン＆アイ本社](https://maps.gsi.go.jp/#17/35.685772/139.734226/)|21 m|64.6 m|[写真](https://commons.wikimedia.org/wiki/File:Seven_%26_i_Holdings_Headquaters.jpg)|
-|内堀通り|[警視庁本部](https://maps.gsi.go.jp/#17/35.676664/139.751991/)|21 m|120.4 m|[写真](https://commons.wikimedia.org/wiki/File:Keishicho.jpg)|
-|靖国通り|[共立女子大学](https://maps.gsi.go.jp/#17/35.693542/139.758085/)|22 m|69.8 m|[写真](https://commons.wikimedia.org/wiki/File:Kyoritsu_Women%27s_Educational_Institution_%28Kanda-Hitotsubashi_Campus%29.jpg)|
-|靖国通り|[共立女子大学博物館](https://maps.gsi.go.jp/#17/35.693877/139.756360/)|22 m|36.8 m|[写真](https://commons.wikimedia.org/wiki/File:Kyoritsu_Women%27s_Educational_Institution_%28Kanda-Hitotsubashi_Campus%29.jpg)|
-|内堀通り|[東京国立近代美術館](https://maps.gsi.go.jp/#17/35.690498/139.754579/)|22 m|24.1 m|[写真](https://commons.wikimedia.org/wiki/File:National_Museum_of_Modern_Art_Tokyo.jpg)|
+|外堀通り|[セブン＆アイ本社](https://maps.gsi.go.jp/#17/35.685771/139.734176/)|15 m|64.6 m|[写真](https://commons.wikimedia.org/wiki/File:Seven_%26_i_Holdings_Headquaters.jpg)|
+|内堀通り|[警視庁本部](https://maps.gsi.go.jp/#17/35.676691/139.752006/)|15 m|120.4 m|[写真](https://commons.wikimedia.org/wiki/File:Keishicho.jpg)|
+|靖国通り|[共立女子大学](https://maps.gsi.go.jp/#17/35.693520/139.758074/)|15 m|69.8 m|[写真](https://commons.wikimedia.org/wiki/File:Kyoritsu_Women%27s_Educational_Institution_%28Kanda-Hitotsubashi_Campus%29.jpg)|
+|靖国通り|[共立女子大学博物館](https://maps.gsi.go.jp/#17/35.693876/139.756360/)|21 m|36.8 m|[写真](https://commons.wikimedia.org/wiki/File:Kyoritsu_Women%27s_Educational_Institution_%28Kanda-Hitotsubashi_Campus%29.jpg)|
+|内堀通り|[東京国立近代美術館](https://maps.gsi.go.jp/#17/35.690527/139.754593/)|15 m|24.1 m|[写真](https://commons.wikimedia.org/wiki/File:National_Museum_of_Modern_Art_Tokyo.jpg)|
 |六本木通り|[アーク森ビル](https://maps.gsi.go.jp/#17/35.667606/139.740499/)|23 m|147.4 m|[写真](https://commons.wikimedia.org/wiki/File:ARK_Mori_Building_2018.jpg)|
-|六本木通り|[六本木ヒルズ森タワー](https://maps.gsi.go.jp/#17/35.660098/139.728978/)|22 m|235.0 m|[写真](https://commons.wikimedia.org/wiki/File:Mori_Tower_-_Roppongi%2C_Tokyo%2C_Japan_-_DSC06760.JPG)|
-|外堀通り|[国立新美術館](https://maps.gsi.go.jp/#17/35.665132/139.726541/)|22 m|31.1 m|[写真](https://commons.wikimedia.org/wiki/File:2018_National_Art_Center%2C_Tokyo_2.jpg)|
+|六本木通り|[六本木ヒルズ森タワー](https://maps.gsi.go.jp/#17/35.660099/139.728978/)|18 m|235.0 m|[写真](https://commons.wikimedia.org/wiki/File:Mori_Tower_-_Roppongi%2C_Tokyo%2C_Japan_-_DSC06760.JPG)|
+|外堀通り|[国立新美術館](https://maps.gsi.go.jp/#17/35.665144/139.726505/)|15 m|31.1 m|[写真](https://commons.wikimedia.org/wiki/File:2018_National_Art_Center%2C_Tokyo_2.jpg)|
 |山手通り|[東京工芸大学中野キャンパス](https://maps.gsi.go.jp/#17/35.693046/139.679862/)|35 m|20.7 m|[写真](https://commons.wikimedia.org/wiki/File:Tokyo_Polytechnic_University_Nakano_Campus_Building1.jpg)|
-|昭和通り|[日本橋郵便局](https://maps.gsi.go.jp/#17/35.679854/139.774086/)|22 m|53.2 m|[写真](https://commons.wikimedia.org/wiki/File:2019_Nihombashi_post_office.jpg)|
+|昭和通り|[日本橋郵便局](https://maps.gsi.go.jp/#17/35.679833/139.774116/)|15 m|53.2 m|[写真](https://commons.wikimedia.org/wiki/File:2019_Nihombashi_post_office.jpg)|
 |青山通り|[赤坂郵便局](https://maps.gsi.go.jp/#17/35.673073/139.726183/)|28 m|21.8 m|[写真](https://commons.wikimedia.org/wiki/File:Akasaka-Post-Office.jpg)|
 |目黒通り|[目黒郵便局](https://maps.gsi.go.jp/#17/35.627734/139.693851/)|26 m|25.2 m|[写真](https://commons.wikimedia.org/wiki/File:Meguro_Post_office_20260801.jpg)|
 |第二京浜|[五反田TOCビル](https://maps.gsi.go.jp/#17/35.621848/139.719017/)|28 m|58.7 m|[写真](https://commons.wikimedia.org/wiki/File:Gotanda_TOC-building.JPG)|
-|白山通り|[京華学園](https://maps.gsi.go.jp/#17/35.721775/139.749869/)|22 m|34.3 m|[写真](https://commons.wikimedia.org/wiki/File:Keika_Gakuen-202504.JPG)|
-|外堀通り|[都立工芸高校](https://maps.gsi.go.jp/#17/35.702549/139.756315/)|22 m|46.1 m|[写真](https://commons.wikimedia.org/wiki/File:2024_Tokyo_Metropolitan_Kogei_High_School.jpg)|
-|明治通り|[都立広尾病院](https://maps.gsi.go.jp/#17/35.646709/139.721768/)|21 m|46.3 m|[写真](https://commons.wikimedia.org/wiki/File:Tokyo_Metropolitan_Hiroo_Hospital_h.JPG)|
-|明治通り|[都立大久保病院](https://maps.gsi.go.jp/#17/35.696893/139.701624/)|21 m|73.0 m|[写真](https://commons.wikimedia.org/wiki/File:Okubo_hospital_shinjuku.JPG)|
+|白山通り|[京華学園](https://maps.gsi.go.jp/#17/35.721760/139.749836/)|15 m|34.3 m|[写真](https://commons.wikimedia.org/wiki/File:Keika_Gakuen-202504.JPG)|
+|外堀通り|[都立工芸高校](https://maps.gsi.go.jp/#17/35.702547/139.756318/)|20 m|46.1 m|[写真](https://commons.wikimedia.org/wiki/File:2024_Tokyo_Metropolitan_Kogei_High_School.jpg)|
+|明治通り|[都立広尾病院](https://maps.gsi.go.jp/#17/35.646733/139.721765/)|15 m|46.3 m|[写真](https://commons.wikimedia.org/wiki/File:Tokyo_Metropolitan_Hiroo_Hospital_h.JPG)|
+|明治通り|[都立大久保病院](https://maps.gsi.go.jp/#17/35.696885/139.701588/)|15 m|73.0 m|[写真](https://commons.wikimedia.org/wiki/File:Okubo_hospital_shinjuku.JPG)|
 
 ## 走行視点
 

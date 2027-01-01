@@ -1,3 +1,5 @@
+import {urban} from './street-profile.js'
+import {streetOffset,streetSection} from './street-width.js'
 import {turnaround} from './street-turn.js'
 import * as T from 'three'
 import {carriageway} from './cross-section.js'
@@ -17,6 +19,7 @@ const {laneWidth,half}=carriageway
 // Fit the centre line, heights and widths of one window. Everything drawn
 // later takes its positions from the returned plan.
 export function alignment(track,path,events,origin=0,west=false,spacing=75,roadCode="",total=0,reverse=false,allEvents=[],lanes,fork=null,spiral=null,slope=null,joinHeight=null,continuation=null,leg=null){
+ const centred=urban(roadCode)&&roadCode!=='RB'
  const turn=turnaround(leg)
  // Repeated stations are cached until the window is complete.
  let samples=new Map()
@@ -28,12 +31,29 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
    const dir=west?curve.getTangent(t):curve.getTangentAt(t)
    center.addScaledVector(dir,d<0?d:d>L?d-L:0)
    const right=dir.cross(up).normalize()
-   if(turn){
+   let section,weight=1
+   if(centred){
+    const m=origin+d
+    section=streetSection(roadCode,reverse?total-m:m,widen(d))
+    // Match lane centres through a turn between roads of different widths.
+    const approach=Math.min(leg?.turnIn?Infinity:m-(leg?.start??-Infinity),
+     leg?.turnOut?Infinity:(leg?.end??Infinity)-m)
+    if(approach<85){
+     const t=Math.max(0,approach/85)
+     section.scale=.8+(section.scale-.8)*t*t*(3-2*t)
+     section.pavement=section.scale*(2*carriageway.half+widen(d))
+    }
+    // Highway ramps and the dedicated RB alignment still use the lane axis.
+    const gap=Math.min(leg?.axisIn?m-leg.start:Infinity,leg?.axisOut?leg.end-m:Infinity,
+     fork?Math.abs(m-fork.at):Infinity,joinHeight?m-joinHeight.start:Infinity)
+    const t=Math.max(0,Math.min(1,gap/140))
+    weight=t*t*(3-2*t)
+   }else if(turn){
     // Align the physical median with the survey on both sides of a return.
     const t=Math.max(0,Math.min(1,(turn(origin+d)-180)/85))
     center.addScaledVector(right,-carriageway.spacing/2*(1-t*t*(3-2*t)))
    }
-   sample={center,right,deck:layout(origin+d)}
+   sample={center,right,deck:layout(origin+d),section,weight}
    samples?.set(d,sample)
   }
   const {center,right,deck}=sample
@@ -45,6 +65,7 @@ export function alignment(track,path,events,origin=0,west=false,spacing=75,roadC
    if(!opposite&&x>=14.5)x+=widen(d)
   }
   if(opposite){x+=deck.x;y+=deck.other}else y+=deck.own
+  if(sample.section)x+=sample.weight*(streetOffset(sample.section,x)-x)
   const p=center.clone().addScaledVector(right,x);p.y+=y
   return p
  }

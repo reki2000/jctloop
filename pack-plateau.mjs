@@ -8,7 +8,7 @@ const sites=JSON.parse(readFileSync('frontage-sites.json'))
 const stations=JSON.parse(readFileSync('station-floors.json'))
 const dir=process.argv[2],buildings=new Map(),keys=new Map()
 for(const file of readdirSync(dir).sort()){
- if(!file.endsWith('.floor.rows'))continue
+ if(!file.endsWith('.clear.floor.rows'))continue
  const data=JSON.parse(readFileSync(dir+'/'+file))
  for(const [id,row] of Object.entries(data))if(!Object.hasOwn(stations,id))buildings.set(id,row)
 }

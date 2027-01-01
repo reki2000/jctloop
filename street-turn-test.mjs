@@ -62,3 +62,23 @@ for(const mixed of [false,true]){
  }
  assert.ok(checked)
 }
+
+// Both driving directions share a median and the same outside sidewalk edge.
+// Exercise every sampled lane taper, not just the constant-width stretches.
+const {urban}=await import('./street-profile.js')
+const {walkEdge,streetSection}=await import('./street-width.js')
+for(const {code,path} of net.filter(r=>urban(r.code)&&r.code!=='RB')){
+ const total=(path.length-1)*25
+ const make=rev=>alignment(new T.Group(),rev?path.slice().reverse():path,[],0,true,25,code,total,rev,[],laneProfile(code,total,rev))
+ const f=make(false),b=make(true)
+ for(let m=0;m<=total;m+=25){
+  const middle=f.at(m,carriageway.spacing/2)
+  const left=f.at(m,-walkEdge),right=f.at(m,walkEdge,0,true)
+  const half=streetSection(code,m,f.widen(m)).half
+  assert(Math.abs(left.distanceTo(middle)-half)<.001,code)
+  assert(Math.abs(right.distanceTo(middle)-half)<.001,code)
+  assert(left.distanceTo(b.at(total-m,walkEdge,0,true))<.02,code+' '+m)
+  assert(right.distanceTo(b.at(total-m,-walkEdge))<.02,code+' '+m)
+  assert(middle.distanceTo(b.at(total-m,carriageway.spacing/2))<.001,code)
+ }
+}

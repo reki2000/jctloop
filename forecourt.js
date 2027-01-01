@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {walkEdge} from './street-width.js'
 import {cell} from './city-map.js'
 
 // First facade reached along the outward pavement normal. Keys are the
@@ -33,8 +34,8 @@ export function* forecourts({at,L,street,track,open},grid){
   for(let d=0;d<L;d+=2){
    if(d%500===0)yield
    if(!street.ground(d)||street.turn(d)<28||open(d)||street.atCrossing(d,19)){last=null;continue}
-   const p=at(d,sign*9,.18,opposite)
-   const axis=p.clone().sub(at(d,sign*8,.18,opposite)).setY(0).normalize()
+   const p=at(d,sign*walkEdge,.18,opposite)
+   const axis=p.clone().sub(at(d,sign*(walkEdge-1),.18,opposite)).setY(0).normalize()
    const hit=frontageHit(grid,p,axis)
    if(!hit){last=null;continue}
    const start=xyz.length/3

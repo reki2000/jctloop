@@ -7,6 +7,11 @@ export function joinChapters(path,legs){
  const mid=(a,b)=>a.map((x,i)=>(x+b[i])/2)
  for(const [j,next] of legs.entries()){
   const prev=legs.at(j-1),k=next.base/25
+  const centred=leg=>urban(leg.code)&&leg.code!=='RB'
+  if(centred(prev)!==centred(next)){
+   prev.axisOut=true
+   next.axisIn=true
+  }
   const a=prev.points[prev.end/25],b=next.points[next.start/25]
   if(Math.hypot(a[0]-b[0],a[1]-b[1])>100)throw Error('Missing road '+prev.code+' → '+next.code)
   if(next.code!==prev.code&&urban(next.code)&&urban(prev.code)){

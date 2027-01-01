@@ -1,3 +1,5 @@
 node_modules/
 dist/
 street-audit/
+
+__pycache__/

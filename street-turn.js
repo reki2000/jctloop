@@ -22,7 +22,7 @@ export function turnPath(plan,leg){
   const forward=at(base+1,median,y,false,true).sub(at(base-1,median,y,false,true)).setY(0).normalize()
   const right=at(base,median+1,y,false,true).sub(center).normalize()
   const theta=Math.min(Math.PI,(1-remaining/run)*Math.PI/2)
-  const radius=median-x
+  const radius=center.distanceTo(at(base,x,y,false,physical))
   return center.addScaledVector(right,-radius*Math.cos(theta))
    .addScaledVector(forward,dir*radius*Math.sin(theta))
    .addScaledVector(forward,dir*Math.min(0,remaining+run))

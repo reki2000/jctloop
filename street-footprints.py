@@ -8,10 +8,13 @@ from shapely.geometry import Polygon,LineString,box
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 from shapely import STRtree
+from building_clearance import road_fragment
+import street_corridors
 
 cache=Path(sys.argv[1])
 cache.mkdir(parents=True,exist_ok=True)
-roads={r['code']:LineString([p[:2] for p in r['path']]) for r in json.load(open('data/network.json')) if r['code'] in ['ROPP','SHOWA','SHIBA']}
+profiles=street_corridors.profiles()
+roads={code:LineString([(x,z) for x,z,_ in profiles[code]]) for code in ['ROPP','SHOWA','SHIBA']}
 region=unary_union(list(roads.values())).buffer(105)
 def xy(a,b):
  return ((a/16384*360-319.75)*90500,(35.68-math.degrees(math.atan(math.sinh(math.pi*(1-b/8192)))))*111000)
@@ -36,7 +39,7 @@ sites=[box(x-w/2,z-l/2,x+w/2,z+l/2) for x,z,w,l,h in towers]
 tree=STRtree(sites)
 seen={}
 rows={k:[] for k in roads}
-corridors={code:line.buffer(22) for code,line in roads.items()}
+corridors={code:unary_union([seg.buffer(w) for seg,w in street_corridors.segments(profiles[code])]) for code in roads}
 for p in sorted(out,key=lambda p:-p.area):
  key=min(roads,key=lambda k:roads[k].distance(p.centroid))
  line=roads[key]
@@ -52,6 +55,7 @@ for p in sorted(out,key=lambda p:-p.area):
  if shape.is_empty:continue
  if shape.geom_type=='MultiPolygon':shape=max(shape.geoms,key=lambda q:q.area)
  if shape.geom_type!='Polygon' or shape.area<24 or shape.buffer(-1.4).is_empty:continue
+ if corridors[key].intersects(p) and road_fragment(p,shape,height):continue
  ring=list(orient(shape).exterior.coords)[:-1]
  rows[key].append([height,*[v for x,z in ring for v in (round(139.75+x/90500,6),round(35.68-z/111000,6))]])
 print({k:(len(v),sum(bool(r[0]) for r in v)) for k,v in rows.items()})

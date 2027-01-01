@@ -1,5 +1,6 @@
 import {bayOffset,bayLimits} from './bay-stations.js'
-import {smoothRoad} from './centerline.js'
+import {urban} from './street-profile.js'
+import {smoothRoad,streetLine} from './centerline.js'
 import {roundSeam} from './road-window.js'
 
 // Chainage differs between the C2 itinerary and the Bayshore mainline.
@@ -18,7 +19,7 @@ export function bayAlignment(roads){
 }
 
 export function buildRoadMap(rows){
- const roads=rows.map(r=>({...r,path:smoothRoad(r.path)}))
+ const roads=rows.map(r=>({...r,path:urban(r.code)&&r.code!=='RB'?streetLine(r.path):smoothRoad(r.path)}))
  const {ring,bay,first,last,delta}=bayAlignment(roads)
  // Keep Oi's turning point separate. Ease the small survey offset back
  // to the C2 endpoint at Kasai, where the ring closes on its first point.

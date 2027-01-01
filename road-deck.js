@@ -1,3 +1,4 @@
+import {walkEdge} from './street-width.js'
 import {streetDetail} from "./street-detail.js"
 import {support} from './piers.js'
 import {paving as streetPaving} from './pavement.js'
@@ -43,8 +44,8 @@ export function* roadDeck(plan){
    const side=opposite?1:-1
    for(const edge of [-edgeLine,edgeLine])yield* strip(edge,.02,edge+.12,.02,lanePaint,1,false,opposite)
    yield* strip(side*half,0,side*half,.16,curb,1,false,opposite,ground)
-   yield* strip(side*half,.16,side*9,.16,surfaces.walk,4,false,opposite,ground)
-   yield* strip(side*9,.16,side*36,.16,surfaces.lot,4.125,false,opposite,ground)
+   yield* strip(side*half,.16,side*walkEdge,.16,surfaces.walk,4,false,opposite,ground)
+   yield* strip(side*walkEdge,.16,side*36,.16,surfaces.lot,4.125,false,opposite,ground)
    yield* strip(side*36,.16,side*46,-2.5,curb,1,false,opposite,ground)
    if(plan.street.spans){
     const span=d=>!ground(d)

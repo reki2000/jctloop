@@ -9,10 +9,12 @@ import math
 from pathlib import Path
 import struct
 import subprocess
+import street_corridors
 import sys
 import urllib.parse
 import urllib.request
 
+from building_clearance import road_fragment
 import DracoPy
 import numpy as np
 import pyproj
@@ -23,14 +25,9 @@ from shapely.ops import unary_union
 
 root=Path(sys.argv[1])
 root.mkdir(parents=True,exist_ok=True)
-codes=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
-import {urban} from './street-profile.js'
-import rows from './data/network.json' with {type:'json'}
-console.log(JSON.stringify(rows.map(r=>r.code).filter(urban)))
-"""]))
-roads=[r for r in json.load(open('data/network.json')) if r['code'] in codes]
-lines=[LineString([p[:2] for p in r['path']]) for r in roads]
-# The catalogue uses both legacy batched models and glTF feature tables.
+profiles=street_corridors.profiles()
+lines=[LineString([(x,z) for x,z,_ in path]) for path in profiles.values()]
+
 def tiles():
  catalogue='https://api.plateauview.mlit.go.jp/datacatalog/plateau-datasets'
  datasets=json.load(urllib.request.urlopen(catalogue))['datasets']
@@ -120,31 +117,34 @@ def extract(p,limit=True):
   if not h or h<3 or h>500:continue
   rows.append([t['gml_id'][idx],round(h,1),list(geom.exterior.coords)])
  return rows
-segments=[(r['code'],LineString([a,b])) for r,l in zip(roads,lines) for a,b in zip(l.coords,list(l.coords)[1:]) if a!=b]
-tree=sh.STRtree([s for _,s in segments])
+segments=[(code,seg,width) for code,path in profiles.items() for seg,width in street_corridors.segments(path)]
+tree=sh.STRtree([s for _,s,_ in segments])
+max_width=max(w for _,_,w in segments)
+buffers=[s.buffer(w,quad_segs=12) for _,s,w in segments]
 def clip(row):
  id,h,coords=row
  p=Polygon(coords)
  if not p.is_valid:return
- mid=p.centroid
+ original=p
  i=tree.nearest(p)
  if tree.geometries[i].distance(p)>90:return
- candidates=tree.query(p,predicate='dwithin',distance=23)
+ candidates=tree.query(p,predicate='dwithin',distance=max_width)
  if len(candidates):
-  cut=sh.union_all([tree.geometries[i].buffer(22,quad_segs=4) for i in candidates])
+  cut=sh.union_all([buffers[i] for i in candidates])
   p=p.difference(cut)
   if p.geom_type=='MultiPolygon':p=max(p.geoms,key=lambda q:q.area)
  if p.geom_type!='Polygon' or p.area<24 or p.buffer(-1.35).is_empty:return
  p=sh.set_precision(p.simplify(.45),.1)
  if p.geom_type!='Polygon' or p.is_empty:return
+ if len(candidates) and road_fragment(original,p,h) and cut.intersects(original):return
  mid=p.centroid
- code,seg=segments[tree.nearest(mid)]
+ code,seg,_=segments[tree.nearest(mid)]
  front=seg.interpolate(seg.project(mid))
  x,z=round(mid.x*10),round(mid.y*10)
  return [code,round(h*10),x,z,round(front.x*10)-x,round(front.y*10)-z,*[c for a,b in list(orient(p).exterior.coords)[:-1] for c in (round(a*10)-x,round(b*10)-z)]]
 
 def prepare(p):
- out=p.with_suffix('.floor.rows')
+ out=p.with_suffix('.clear.floor.rows')
  if out.exists():return
  rows={}
  for raw in extract(p):

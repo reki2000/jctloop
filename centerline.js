@@ -38,3 +38,16 @@ export function smoothRoad(path,limit=.9){
   return q
  })
 }
+
+// An offset sidewalk folds across the inside lane at an abrupt right angle.
+// Round just the apex of sharp street corners on the 25 m reference grid.
+export function streetLine(path){
+ const line=smoothRoad(path)
+ return line.map((p,i)=>{
+  if(!i||i===line.length-1)return p
+  const a=line[i-1],b=line[i+1]
+  const x=a[0]-p[0],z=a[1]-p[1],u=b[0]-p[0],v=b[1]-p[1]
+  if(x*u+z*v<=-.34*Math.hypot(x,z)*Math.hypot(u,v))return p
+  return [p[0]+.25*(x+u),p[1]+.25*(z+v),...p.slice(2)]
+ })
+}

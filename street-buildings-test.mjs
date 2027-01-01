@@ -1,18 +1,25 @@
 import assert from 'node:assert/strict'
 import roads from './data/network.json' with {type:'json'}
-import {smoothRoad} from './centerline.js'
+import {streetSection} from './street-width.js'
+import {laneProfile} from './lanes.js'
+import {streetLine} from './centerline.js'
 import {blocks} from './blocks.js'
 import {area} from './rooftops.js'
 import {streetBuildings,hasFrontage,nearRamp} from './street-buildings.js'
 
 for(const road of roads.filter(r=>hasFrontage(r.code))){
- const route={...road,path:smoothRoad(road.path)}
+ const route={...road,path:streetLine(road.path)}
  const strip=streetBuildings(route),lots=blocks()
  assert.equal(streetBuildings(route),strip)
+ const lanes=laneProfile(road.code,(route.path.length-1)*25)
  let clearance=Infinity,fronts=0
  for(const {ring,front,height} of strip.sites){
   assert(area(ring)>0&&height>=6&&Number.isFinite(front.y))
-  for(const [x,z] of ring)clearance=Math.min(clearance,strip.nearest(x,z).distance)
+  for(const [x,z] of ring){
+   const {distance,station}=strip.nearest(x,z)
+   const half=streetSection(road.code,station,lanes.extra(station)).half
+   clearance=Math.min(clearance,distance-half)
+  }
   lots.add(ring,front.y,height,front)
  }
  for(const [g] of lots.build()){
@@ -23,8 +30,8 @@ for(const road of roads.filter(r=>hasFrontage(r.code))){
    assert(panel.getX(i)>=3&&panel.getY(i)<=4)
   }
  }
- console.log(road.code,strip.sites.length,'buildings,',fronts,'street panels, minimum corner distance',clearance)
- assert(fronts>0&&clearance>17)
+ console.log(road.code,strip.sites.length,'buildings,',fronts,'street panels, minimum clearance outside sidewalk',clearance)
+ assert(fronts>0&&clearance>=0)
 }
 const box=[[0,0],[40,0],[40,40],[0,40]]
 assert(nearRamp(box,{x:20,z:20}))
