@@ -87,3 +87,17 @@ indexPlateau({add(id,type,row){
 }},data)
 assert.deepEqual(named,new Set(Object.keys(catalogue).map(k=>'pt:'+k)))
 console.log(named.size,'named PLATEAU buildings checked at every LOD')
+
+// Measured LOD1 bottoms previously crossed by the Showa and Aoyama routes.
+// Locate by a real wall corner, then check the complete ring's area and
+// centroid distance to the street. The game need not carry every GML ID.
+for(const [code,corner,height,metres2,minGap] of [
+ ['SHOWA',[1158,1441.6],119.2,2125.12,18], // bldg_0ad6bb45-22c0-452c-832f-a5bb57a28e55
+ ['AOYA',[-3334.4,1366.1],98.2,1251.965,78] // bldg_ecbbf228-7ff8-4089-887d-975573a1cda9
+]){
+ const matches=data.rows.filter(([,r])=>r[1]===height*10).map(([,r])=>footprint(r))
+  .filter(({ring})=>ring.some(([x,z])=>x===corner[0]&&z===corner[1]))
+ assert.equal(matches.length,1,code+' original building')
+ assert(Math.abs(area(matches[0].ring)-metres2)<.1,code+' complete floor')
+ assert(matches[0].front.distance>minGap,code+' street clearance')
+}

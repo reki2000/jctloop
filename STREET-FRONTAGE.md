@@ -19,7 +19,7 @@
 |六本木通り|[六本木ヒルズ森タワー](https://maps.gsi.go.jp/#17/35.660099/139.728978/)|18 m|235.0 m|[写真](https://commons.wikimedia.org/wiki/File:Mori_Tower_-_Roppongi%2C_Tokyo%2C_Japan_-_DSC06760.JPG)|
 |外堀通り|[国立新美術館](https://maps.gsi.go.jp/#17/35.665144/139.726505/)|15 m|31.1 m|[写真](https://commons.wikimedia.org/wiki/File:2018_National_Art_Center%2C_Tokyo_2.jpg)|
 |山手通り|[東京工芸大学中野キャンパス](https://maps.gsi.go.jp/#17/35.693046/139.679862/)|35 m|20.7 m|[写真](https://commons.wikimedia.org/wiki/File:Tokyo_Polytechnic_University_Nakano_Campus_Building1.jpg)|
-|昭和通り|[日本橋郵便局](https://maps.gsi.go.jp/#17/35.679833/139.774116/)|15 m|53.2 m|[写真](https://commons.wikimedia.org/wiki/File:2019_Nihombashi_post_office.jpg)|
+|昭和通り|[日本橋郵便局](https://maps.gsi.go.jp/#17/35.679821/139.774134/)|23 m|53.2 m|[写真](https://commons.wikimedia.org/wiki/File:2019_Nihombashi_post_office.jpg)|
 |青山通り|[赤坂郵便局](https://maps.gsi.go.jp/#17/35.673073/139.726183/)|28 m|21.8 m|[写真](https://commons.wikimedia.org/wiki/File:Akasaka-Post-Office.jpg)|
 |目黒通り|[目黒郵便局](https://maps.gsi.go.jp/#17/35.627734/139.693851/)|26 m|25.2 m|[写真](https://commons.wikimedia.org/wiki/File:Meguro_Post_office_20260801.jpg)|
 |第二京浜|[五反田TOCビル](https://maps.gsi.go.jp/#17/35.621848/139.719017/)|28 m|58.7 m|[写真](https://commons.wikimedia.org/wiki/File:Gotanda_TOC-building.JPG)|
