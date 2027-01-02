@@ -148,3 +148,20 @@ Node 24 で `npm run audit:streets` を実行すると `street-audit/report.json
 車道部から中央帯を引き、上下に等分します。中央帯のモデルは1.25 mに固定し、広い高架用地は車線に加えません。歩道は左右の平均幅を使います。未照合の断面は既存の車道片側10 mと歩道4 mを基本に、追加車線1本につき3.5 mを加えます。拡幅の途中は車線と歩道の幅を連続的に変えます。山手通りの7,450 m付近では、内側の歩道が車線に折り返さないように急角度の折れを丸めました。
 
 [沿道用の出力](street-corridors.mjs)では描画と同じ中心線と断面から、最大25 m間隔、カーブ・拡幅部は5 m間隔で歩道外端を計算します。PLATEAUと地理院の建物に同じ幅を適用します。単独区間の両方向は street-turn-test.mjs、地上の基準断面と建物の離隔は street_corridors.py で検査します。分岐や周回の接続用に変形した道路は後者の対象外です。
+
+### 昭和通りの歩道橋
+
+© OpenStreetMap contributors（[ODbL](https://www.openstreetmap.org/copyright)）。関東のOSMデータから道路と交差する橋の線、両端につながる階段を確認した。距離はゲーム内の新橋側からの順方向。階段の符号は順方向に距離が増える向きを＋とし、長さは橋の中心から歩道に降りるまでの概算。
+
+|橋名とOSM way|距離|左側の階段（m）|右側の階段（m）|
+|---|---:|---|---|
+|[銀座東八丁目歩道橋](https://www.openstreetmap.org/way/207104355)|257.5 m|[−13、＋14](https://www.openstreetmap.org/way/207104361)|[−13](https://www.openstreetmap.org/way/207104358)|
+|[銀座一歩道橋](https://www.openstreetmap.org/way/207104346)|1,189.6 m|[−15.5、＋15.8](https://www.openstreetmap.org/way/207104360)|[−24.8、＋14.2](https://www.openstreetmap.org/way/207104357)|
+|[宝町歩道橋](https://www.openstreetmap.org/way/220825146)|1,688.5 m|[＋13](https://www.openstreetmap.org/way/220825147)|[＋13](https://www.openstreetmap.org/way/313628929)|
+|[江戸橋歩道橋](https://www.openstreetmap.org/way/220821805)|2,102.6 m|[−18](https://www.openstreetmap.org/way/313628934)、[＋13](https://www.openstreetmap.org/way/1315733726)|[−22](https://www.openstreetmap.org/way/220821807)、[＋14](https://www.openstreetmap.org/way/1315733692)|
+
+橋は描画時の道路に直交させ、支柱と階段を左右の歩道幅に収める。橋桁下面5.14 m、歩廊幅2.4 m、階段幅1.74 m、34段、色と案内板は推定。銀座東八丁目の横方向の連絡路・分岐階段は省略。Street Viewでの外観、昇降機・スロープの有無は未確認。信号と橋桁が重なるときは信号と交差点中心の距離を16 mから22 mに広げ、前後32 mは植栽・街灯の配置を避ける。
+
+別の道路に追加するときも、OSMの橋と階段を別々に照合し、順方向の道路距離、左右の階段の向きと出典をここに記録する。street-detail-test.mjs で往復と分割描画時の階段位置、車道の上空と歩道の余裕を検査する。
+
+![昭和通りの銀座一歩道橋を入谷方面へ走行](docs/ginza-footbridge.png)

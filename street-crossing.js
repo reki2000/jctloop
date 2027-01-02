@@ -50,17 +50,17 @@ export function crossings(plan){
    const half=10+Math.round(plan.widen(d+s*13))
    for(let i=-half;i<=half;i++)block(d+s*13,mid+i,.035,.49,.035,3.5,0xf0efe6,0,false,true)
    block(d+s*16,s<0?-extra/2:2*mid+extra/2,.035,9+extra,.035,.4,0xf0efe6,0,false,true)
-   const x=(s<0?-6:2*mid+6)+s*plan.widen(d-s*16)
-   block(d-s*16,x,2.85,.16,5.7,.16,0x515c63,0,false,true)
-   block(d-s*16,x-s*2.3,5.55,4.75,.12,.13,0x515c63,0,false,true)
-   block(d-s*16,x-s*4,5.15,1.55,.63,.36,0x253335,0,false,true)
+   const pos=d-s*(street.nearBridge(d-s*16,3)?22:16)
+   const x=(s<0?-6:2*mid+6)+s*plan.widen(pos)
+   block(pos,x,2.85,.16,5.7,.16,0x515c63,0,false,true)
+   block(pos,x-s*2.3,5.55,4.75,.12,.13,0x515c63,0,false,true)
+   block(pos,x-s*4,5.15,1.55,.63,.36,0x253335,0,false,true)
    if(label){
-    const pos=d-s*16
     const board=add(new T.PlaneGeometry(3.8,.96),label,track)
     board.position.copy(at(pos,x-s*2.5,6.11,false,true))
     board.lookAt(at(pos+s*8,x-s*2.5,6.11,false,true))
    }
-   for(let i=-1;i<=1;i++)block(d-s*16+s*.2,x-s*4+i*.47,5.15,.32,.32,.09,i===-1?0x23ff9f:0x363d3a,0,false,true)
+   for(let i=-1;i<=1;i++)block(pos+s*.2,x-s*4+i*.47,5.15,.32,.32,.09,i===-1?0x23ff9f:0x363d3a,0,false,true)
   }
  }
 }

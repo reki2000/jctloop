@@ -1,3 +1,4 @@
+import {drawFootbridge} from './footbridges.js'
 import {walkEdge} from './street-width.js'
 import {streetDetail} from "./street-detail.js"
 import {support} from './piers.js'
@@ -25,6 +26,9 @@ export function* roadDeck(plan){
   const surfaces=streetPaving(),curb=flat(0x9b9991)
   const median=carriageway.spacing/2
   crossings(plan)
+  for(const bridge of plan.street.bridges){
+   if(bridge.d>=0&&bridge.d<L&&plan.street.turn(bridge.d)>30)drawFootbridge(plan,bridge)
+  }
   streetDetail(plan)
   yield* strip(-half,0,half,0,roadMat,18,false,true)
   const {turn}=plan.street
@@ -58,7 +62,7 @@ export function* roadDeck(plan){
    }
    for(let d=Math.ceil(station/32)*32-station;d<L;d+=32){
     if(fork&&Math.abs(d-split)<300||open(d)||atCrossing(d,21))continue
-    if(plan.street.underRail(d))continue
+    if(plan.street.underRail(d)||plan.street.nearBridge(d))continue
     if(!ground(d)){
      if(!opposite){
       const {x}=layout(origin+d)

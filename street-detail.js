@@ -15,7 +15,7 @@ export function* verge(plan){
   for(const side of [-1,1]){
    const seed=m+93*(reverse?-side:side)
    const d=(reverse?total-m:m)-origin
-   if(!street.ground(d)||street.turn(d)<35||street.atCrossing(d,29)||
+   if(street.nearBridge?.(d)||!street.ground(d)||street.turn(d)<35||street.atCrossing(d,29)||
     fork&&Math.abs(d-split)<300||[-7,0,7].some(k=>open(d+k)))continue
    const x=side<0?-6:road.spacing+6
    yield {d,side,x,seed,tree:!street.underRail?.(d)&&m%32!==0&&randomStreet(seed)>.16,rail:randomStreet(seed+13)}

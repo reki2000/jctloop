@@ -1,3 +1,4 @@
+import {footbridges} from './footbridges.js'
 import {nameCrossings} from './named-crossings.js'
 import {turnaround} from './street-turn.js'
 import {Vector3 as V} from 'three'
@@ -51,7 +52,9 @@ export function streetPlan(plan,leg){
  }
  nameCrossings(code,m=>(reverse?total-m:m)-origin,leg,origin,crossings,add)
  const atCrossing=(d,pad=16)=>crossings.some(c=>Math.abs(c.d-d)<pad)
- return {ground,underRail,turn,junctions:(leg?.junctions||[]).map(([m])=>m),crossings,atCrossing,spans:!!spans[code],ends:[]}
+ const bridges=footbridges(plan)
+ const nearBridge=(d,r=32)=>bridges.some(b=>Math.abs(b.d-d)<r)
+ return {bridges,nearBridge,ground,underRail,turn,junctions:(leg?.junctions||[]).map(([m])=>m),crossings,atCrossing,spans:!!spans[code],ends:[]}
 }
 
 // Sample the two carriageways and the selectable fork before blocking an arm.

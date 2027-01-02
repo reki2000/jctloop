@@ -92,7 +92,7 @@ def coords(v,c):
  x,y,z=v.T
  a,b,h=tf.transform(x+c[0],-z+c[1],y+c[2])
  return np.stack(((a-139.75)*90500,(35.68-b)*111000,h),axis=1)
-def extract(p,limit=True):
+def extract(p,limit=True,ids_of_interest=None):
  f,t,g,b=load_glb(p) if p.suffix==".glb" else load(p)
  c=g['extensions']['CESIUM_RTC']['center']
  m=DracoPy.decode(b)
@@ -109,6 +109,7 @@ def extract(p,limit=True):
  polys=sh.polygons(v[:,:,:2])
  rows=[]
  for idx,j,k in zip(*np.unique(i[order],return_index=True,return_counts=True)):
+  if ids_of_interest is not None and t["gml_id"][idx] not in ids_of_interest:continue
   geom=sh.union_all(polys[j:j+k],grid_size=.1)
   if geom.geom_type=='MultiPolygon':geom=max(geom.geoms,key=lambda q:q.area)
   if geom.geom_type!='Polygon' or geom.area<24:continue
